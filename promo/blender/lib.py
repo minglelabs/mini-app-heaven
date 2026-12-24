@@ -408,7 +408,7 @@ def phone(footage=None, first=0, still=None, body="#fff4e2", glow=1.0, parent=No
     scr = mesh_obj("screen", v, [tuple(range(len(v)))], m, root, False, uv)
     if scr.data.polygons[0].normal.y > 0:
         scr.data.flip_normals()
-    cylinder(0.035, 0.006, mat("lens", "#050507", 0.05, coat=1), root, (0, -PHONE_D / 2 - 0.018, SCREEN_H / 2 - 0.11), (math.pi / 2, 0, 0))
+    cylinder(0.035, 0.006, mat("lens", "#050507", 0.05, coat=1), root, (0, -PHONE_D / 2 - 0.018, SCREEN_H / 2 - 0.11), (math.pi / 2, 0, 0)).name = "lens"
     for z, h in ((0.62, 0.42), (0.1, 0.26)):  # 옆 버튼
         rbox(0.03, 0.07, h, 0.014, mat("btn", body, 0.3, coat=0.8), root, (PHONE_W / 2 + 0.008, 0, z))
     back = logo(root, (0, PHONE_D / 2 + 0.062, 0.1), 0.95, (0, 0, math.pi))

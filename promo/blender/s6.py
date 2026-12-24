@@ -27,6 +27,8 @@ move(old, lambda f: dict(loc=(0, 0, -climb(f)), show=f < UP + 14))
 move(new, lambda f: dict(loc=(0, 0, 13 - climb(f)), show=f >= UP - 1))
 
 ph = phone("create")
+# 올리기 화면의 제목이 카메라 구멍과 겹친다. 피드로 돌아온 다음에야 구멍을 보인다
+move(next(o for o in ph.children if o.name.startswith("lens")), lambda f: dict(show=f >= PRESS + 2))
 move(ph, lambda f: dict(loc=(0, 0, PHONE_Z + hop(f, DROP, 0.16) + hop(f, PRESS, 0.09) + 0.55 * math.sin(math.pi * seg(f, UP, UP + 20)) + hop(f, 120, 0.1)),
                         rot=(-0.05 + hop(f, DROP, 0.12) - 0.25 * math.sin(math.pi * seg(f, UP, UP + 20)), 0.02 * math.sin(f * 0.13), -0.14 + 0.05 * math.sin(f * 0.06))))
 log = json.load(open(os.path.join(WORK, "clips", "create.json")))["touch"]
