@@ -219,7 +219,11 @@ def smash(at, big=1.0, slow=1.0, bias=0.0):
         put("sfx", at, lp(noise(len(t)), 900 + 5200 * np.exp(-t / 0.05)) * env(len(t), 0.0005, 0.12), 1.5 * big, s, 0.35)
     t = T(0.05)
     put("sfx", at, hp(noise(len(t)), 3000) * np.exp(-t / 0.008), 1.1 * big, 0, 0.3)
-    crunch(at + 400, int(90 * big), 1.1 * slow, slow=slow, gain=0.5 * big, bias=bias)
+    t = T(0.5)  # 휴대폰 스피커에서도 들리는 파열음
+    for s in (-0.6, 0.6):
+        y = np.tanh(6 * bp(noise(len(t)), 700 + 1700 * np.exp(-t / 0.04), 0.9)) * env(len(t), 0.0005, 0.085)
+        put("sfx", at, y, 0.8 * big, s, 0.3)
+    crunch(at + 400, int(110 * big), 1.1 * slow, slow=slow, gain=0.8 * big, bias=bias)
 
 
 def whoosh(at, d=0.34, f0=500, f1=5200, gain=0.6, p0=0.0, p1=0.0, peak=0.45, q=1.1):
@@ -321,14 +325,16 @@ def song():
     # 0–4초: 월요일이 부서진다
     put("sfx", 0, boom(80, 36, 0.6), 0.75, 0, 0.3)
     put("music", 0, stab([33, 45, 52, 57], 0.35, 0.35, 0.3), 1.0, 0, 0.4)
+    t = T(0.4)
+    put("sfx", 0, np.tanh(5 * bp(noise(len(t)), 420, 0.8)) * env(len(t), 0.001, 0.07), 0.7, 0, 0.5)
     for f in (7.5, 11.25, 13.1):
-        click(fr(f), 1900, 0.2)
+        click(fr(f), 1900, 0.4)
     whoosh(fr(8), 0.24, 200, 1800, 0.5)
     smash(fr(15), 1.25, 2.0)
     n = int(1.35 * SR)  # 느린 화면: 깊게 가라앉는 음
     put("sfx", fr(16), sine(np.linspace(78, 30, n), n) * env(n, 0.02, 0.6), 0.75, 0, 0.1)
-    put("voice", fr(16), choir((57, 64, 71, 72), 1.0, 0.3, 0.25), 0.5, 0, 0.6)
-    crunch(fr(20), 36, 0.9, 260, 1400, 0.4, 2.2)
+    put("voice", fr(16), choir((57, 64, 69, 71, 76), 1.0, 0.3, 0.25), 1.1, 0, 0.6)
+    crunch(fr(20), 60, 0.95, 400, 2200, 0.9, 1.8)
     whoosh(fr(38), 0.62, 180, 4200, 0.75, -0.3, 0.3, 0.8)
     put("drum", fr(60), crash(0.5), 0.35, 0, 0.2)
     drums(4, 8, 0.8, hats=False, claps=False)
@@ -526,7 +532,7 @@ def song():
     smash(fr(855), 1.2, 1.7)
     n = int(0.75 * SR)
     put("sfx", fr(857), sine(np.linspace(85, 32, n), n) * env(n, 0.02, 0.4), 0.8, 0, 0.1)
-    put("voice", fr(857), choir((59, 62, 67, 74), 0.7, 0.15, 0.12), 0.5, 0, 0.6)
+    put("voice", fr(857), choir((59, 62, 67, 74), 0.7, 0.15, 0.12), 1.0, 0, 0.6)
     riser(fr(870), 1.0, 0.7)
     fill(58.5, 60, (4, 4, 8))
 
@@ -666,6 +672,8 @@ def mix():
                  voice=bus["voice"] * 1.5 * (0.45 + 0.55 * d), sfx=fx * 0.5, lofi=lofi * 0.8, wet=wet * 0.5 * (0.5 + 0.5 * d))
     x = sum(parts.values())[:N]
     x = balance(sosfilt(butter(2, 28, "hp", fs=SR, output="sos"), x, axis=0))
+    side = sosfilt(butter(1, 250, "hp", fs=SR, output="sos"), (x[:, 0] - x[:, 1]) / 2) * 0.8  # 좌우로 조금 더 넓게
+    x = x + np.stack([side, -side], 1)
     env_ = np.sqrt(sosfilt(butter(1, 18, fs=SR, output="sos"), (x ** 2).mean(1)).clip(0))
     x *= _glue(env_, -14.0, 1.7, 0.004, 0.0002)[:, None]
     x = np.tanh(x * GAIN * 0.8) / 0.8

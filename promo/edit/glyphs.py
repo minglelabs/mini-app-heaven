@@ -1,5 +1,5 @@
 """글자를 풍선처럼 부풀린 3D 모양으로 만든다. 옆에서 본 두께만 둥글고 앞에서 본 윤곽은 글꼴 그대로라, "르"나 "들"의 틈도 메워지지 않는다.
-  python3 promo/edit/glyphs.py   →  promo/work/glyphs/<글자 코드>.npz"""
+  python3 promo/edit/glyphs.py   →  promo/work/glyphs/<글자 코드>.npz, promo/work/tex/skip.png"""
 import glob, os, re
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
@@ -96,8 +96,24 @@ def make(ch):
     return ch, len(out["face_v"]), len(out["rim_v"])
 
 
+def skip_button():
+    """"건너뛰기" 단추 그림. 블록 34×11 개에 나눠 입힌다."""
+    w, h, s = 34 * 60, 11 * 60, 108
+    im = Image.new("RGB", (w, h), "#33363d")
+    g = ImageDraw.Draw(im)
+    f = ImageFont.truetype(FONT, 330)
+    b = g.textbbox((0, 0), "건너뛰기", font=f)
+    x, c = (w - (b[2] - b[0]) - 290) // 2, h // 2
+    g.text((x - b[0], (h - (b[3] - b[1])) // 2 - b[1]), "건너뛰기", font=f, fill="#ffffff")
+    x += b[2] - b[0] + 70
+    g.polygon([(x, c - s), (x, c + s), (x + 170, c)], fill="#ffffff")
+    g.rounded_rectangle((x + 176, c - s, x + 214, c + s), 8, fill="#ffffff")
+    im.save("promo/work/tex/skip.png")
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
+    skip_button()
     text = "".join(open(p).read() for p in glob.glob("promo/blender/s*.py"))
     want = sorted(set("".join(re.findall(r'(?:letters|sticker)\("([^"]+)"', text)) + "하는숏폼넘기면바로플레이") - {" "})
     with ProcessPoolExecutor(6) as ex:
