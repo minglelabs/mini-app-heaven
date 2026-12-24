@@ -171,18 +171,18 @@ const hit = (x, y) => {
   return best?.j
 }
 const fingers = new Map()
+const press = (id, j) => {
+  const old = fingers.get(id)
+  if (old === j) return
+  if (old) setTimeout(() => stop(old), Math.max(0, 260 - old.held * 1000))
+  j ? fingers.set(id, j) : fingers.delete(id)
+  if (j && !j.on) start(j)
+}
 heaven.pointer({
-  down(x, y, id) {
-    const j = hit(x, y)
-    if (!j) return
-    fingers.set(id, j)
-    start(j)
-  },
-  up(x, y, id) {
-    const j = fingers.get(id)
-    fingers.delete(id)
-    if (j) setTimeout(() => stop(j), Math.max(0, 260 - j.held * 1000))
-  },
+  down: (x, y, id) => press(id, hit(x, y)),
+  // 옆으로 쓸면 하프처럼 차례로 노래한다
+  move: (x, y, id) => { const j = hit(x, y); if (j) press(id, j) },
+  up: (x, y, id) => press(id, null),
 })
 
 stage.fit((w, h) => {

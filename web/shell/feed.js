@@ -3,7 +3,6 @@ import { icon } from './icons.js'
 import { countUp, getStats, isLiked, loadSave, saveSave, toggleLike } from './store.js'
 
 const GAP = 132
-const KEEP = 1 // 앞뒤로 몇 층까지 미리 불러둘지
 
 export class Feed {
   constructor(root, apps, { onFloor, onEnd }) {
@@ -16,6 +15,7 @@ export class Feed {
     this.vel = 0
     this.target = 0
     this.current = -1
+    this.keep = 1 // 앞뒤로 몇 층까지 살려 둘지
     this.drag = null
     this.wheelLock = 0
     this.shownAt = 0
@@ -113,7 +113,7 @@ export class Feed {
       this.tell(this.current, 'leave')
       this.current = this.target
       this.shownAt = performance.now()
-      for (let k = this.current - KEEP; k <= this.current + KEEP; k++) this.mount(k)
+      for (let k = this.current - this.keep; k <= this.current + this.keep; k++) this.mount(k)
       this.tell(this.current, 'enter')
       countUp(this.appAt(this.current).id, 'play')
       this.refreshMine(this.current)
@@ -141,7 +141,7 @@ export class Feed {
       this.vel = 0
       this.moving = false
       this.place()
-      for (const i of [...this.floors.keys()]) if (Math.abs(i - this.current) > KEEP) this.unmount(i)
+      for (const i of [...this.floors.keys()]) if (Math.abs(i - this.current) > this.keep) this.unmount(i)
       return
     }
     this.place()

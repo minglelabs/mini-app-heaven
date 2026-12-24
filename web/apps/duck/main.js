@@ -442,7 +442,7 @@ heaven.pointer({ move: (x, y, id, dx) => { want = clamp(want + dx * 0.0125, -1.4
 stage.fit(() => {})
 reset()
 window.probe = () => ({
-  s, phi, want, family: family.length, done,
+  s, phi, want, family: family.length, done, stun, boost,
   next: things.filter((o) => !o.gone && o.kind !== 'used' && o.s > s + 1 && o.s < s + 26).map((o) => ({ kind: o.kind, ds: o.s - s, phi: o.phi })),
 })
 heaven.ready()
