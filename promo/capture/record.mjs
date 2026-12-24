@@ -6,7 +6,7 @@ import { spawn } from 'node:child_process'
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { open, serve } from './browser.mjs'
 
-const OUT = 'promo/work/clips'
+const OUT = process.env.OUT ?? 'promo/work/clips'
 const PHONE = { width: 390, height: 844, scale: 2.25 }
 const FULL = { width: 405, height: 720, scale: 1080 / 405 }
 const TICK = 1000 / 60

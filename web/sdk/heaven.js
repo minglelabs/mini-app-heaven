@@ -24,6 +24,15 @@
       canvas { display: block }
     </style>`)
 
+  // ── 글꼴: 이 앱에 적힌 글자를 미리 받아 둔다. 처음 나오는 글자가 다른 글꼴로 깜빡이지 않는다 ──
+  addEventListener('load', async () => { // 글꼴 목록(fonts.css)까지 받아진 뒤여야 한다
+    const files = [...document.scripts].filter((s) => s.src && !/\/(sdk|vendor)\//.test(s.src)).map((s) => fetch(s.src).then((r) => r.text()).catch(() => ''))
+    const text = [document.documentElement.outerHTML, ...await Promise.all(files)].join('\n')
+    if (!text.includes('Bagel Fat One')) return
+    const shown = text.replace(/\/\*[^]*?\*\/|<!--[^]*?-->|(^|\s)\/\/.*$/gm, '')
+    document.fonts.load("40px 'Bagel Fat One'", [...new Set(shown.match(/[가-힣\w×!?.,%+-]/g))].join('')).catch(() => {})
+  })
+
   // ── 보일 때만 돈다 ─────────────────────────────────────────────
   const loops = []
   const handlers = { enter: [], leave: [] }
