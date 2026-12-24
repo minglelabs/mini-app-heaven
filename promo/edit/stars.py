@@ -17,6 +17,9 @@ w = rng.random(N)
 dirs = rng.normal(0, 1, (N, 3))
 dirs /= np.linalg.norm(dirs, axis=1, keepdims=True)
 big = w > 0.992
+BOOM = 45  # 손끝에서 은하가 터지는 순간
+burst = 0.4 + 9 * rng.random(N) ** 0.9  # 터질 때 저마다 날아가는 거리
+spark = rng.random(N) < 0.045  # 끝까지 남아 불꽃이 되는 별
 inner, mid, outer = np.array([1, 0.62, 0.22]), np.array([1, 0.16, 0.16]), np.array([0.05, 0.45, 0.95])
 
 
@@ -44,12 +47,12 @@ def at(f):
     c, s = np.cos(0.5 - 0.22 * e), np.sin(0.5 - 0.22 * e)
     y, z = p[:, 1] * c - p[:, 2] * s, p[:, 1] * s + p[:, 2] * c
     p = np.stack([p[:, 0], y, z - 0.3], -1)
-    if f > 45:
-        t = (f - 45) / 30
-        p = p + dirs * ((2.4 + 9 * w)[:, None]) * (1 - np.exp(-t * 3.4)) * np.array([1, 1.1, 1.25])
-    heat = 0.05 + 0.8 * e * np.exp(-(r0 - 1.1) * 0.9) + (2.0 * np.exp(-(f - 45) * 0.35) if f > 45 else 0)
-    # 터진 뒤에는 굵은 별만 불꽃처럼 남는다
-    dim = np.ones(N) if f <= 45 else np.where(w > 0.93, 1.5, np.exp(-(f - 45) * 0.75))
+    if f > BOOM:  # 제자리에서 손끝으로 빨려 들었다가 사방으로 날아간다
+        t = (f - BOOM) / 30
+        k = np.exp(-t * 14)
+        p = p * k + (np.array([0, -0.3, -0.3]) + dirs * burst[:, None] * (1 - np.exp(-t * 3.4)) * np.array([1, 0.9, 1.35])) * (1 - k)
+    heat = 0.05 + 0.8 * e * np.exp(-(r0 - 1.1) * 0.9) * (np.exp(-(f - BOOM) * 0.3) if f > BOOM else 1) + (0.7 * np.exp(-(f - BOOM) * 0.4) if f > BOOM else 0)
+    dim = np.ones(N) if f <= BOOM else np.where(spark, 9.0, np.exp(-(f - BOOM) * 1.1))
     return p, heat, dim
 
 
@@ -71,9 +74,9 @@ def frame(a):
     rgb, al = im[..., 2::-1], np.clip(im[..., 3:4], 0, 1)
     S = H / 1920
     back, front, bigs = (np.zeros((H, W, 3)) for _ in range(3))
-    subs = 6
+    subs, open_ = (6, 0.6) if f < BOOM else (22, 1.5)  # 터진 뒤에는 셔터를 오래 열어 꼬리를 길게 끈다
     for k in range(subs):
-        ff = f + (k / (subs - 1) - 0.5) * 0.6
+        ff = f + (k / (subs - 1) - 0.5) * open_
         p, heat, dim = at(ff)
         i = ff - cam["start"]
         i0 = int(np.floor(i))
@@ -91,7 +94,7 @@ def frame(a):
         splat(back, x[~near], y[~near], c[~near], W, H)
         # 화면 앞을 지날 때는 게임이 보이도록 옅게
         px, pz = np.abs(pp[near, 0]), np.abs(pp[near, 2] + 0.2)
-        thin = 1 - 0.78 * E(ff) * (1 - smooth(0.7, 1.5, px)) * (1 - smooth(1.4, 2.3, pz)) * (f < 45)
+        thin = 1 - 0.78 * E(ff) * (1 - smooth(0.7, 1.5, px)) * (1 - smooth(1.4, 2.3, pz)) * (f < BOOM)
         splat(front, x[near], y[near], c[near] * thin[:, None], W, H)
 
     def bloom(b):
@@ -105,13 +108,17 @@ def frame(a):
     yy = np.linspace(0, 1, H)[:, None, None]
     sky = np.array([0.0030, 0.0030, 0.0144]) * (1 - yy) + np.array([0.0015, 0.0015, 0.0048]) * yy
     out = rgb + (bloom(back) + sky) * (1 - al) + bloom(front)
-    white = smooth(52, 59.5, f) ** 2
-    if f >= 45:  # 폰에서 터져 나오는 빛
-        xx = (np.linspace(-0.5, 0.5, W)[None, :, None] * W / H) ** 2 + (yy - 0.52 - cam["shift"]) ** 2
-        k = (f - 45) / 15
-        rr = np.sqrt(xx)
-        out = out + np.exp(-(f - 45) * 0.42) * (9 * np.exp(-rr / (0.05 + 0.28 * k)) + 1.2 * np.exp(-rr / (0.25 + 0.6 * k))) * np.array([1, 0.74, 0.42])
-    out = out + white * 9
+    if f >= BOOM:  # 폰에서 터져 나오는 빛과 충격파
+        rr = np.sqrt((np.linspace(-0.5, 0.5, W)[None, :, None] * W / H) ** 2 + (yy - 0.52 - cam["shift"]) ** 2)
+        t = f - BOOM
+        out = out + 16 * np.exp(-t * 0.62) * np.exp(-rr / (0.05 + 0.02 * t)) * np.array([1, 0.9, 0.74])
+        out = out + 5 * np.exp(-t * 0.95) * np.exp(-rr / (0.2 + 0.05 * t)) * np.array([1, 0.55, 0.3])
+        out = out + 0.16 * np.exp(-t * 0.2) * np.exp(-rr / 0.34) * np.array([0.42, 0.22, 1.0])
+        reach = 0.78 * (1 - np.exp(-(t + 0.5) * 0.19))
+        ring = np.exp(-((rr - reach * np.array([1.0, 0.985, 0.97])) / (0.007 + 0.0016 * t)) ** 2) + 0.35 * np.exp(-np.clip(reach - rr, 0, None) / 0.05) * (rr < reach)
+        out = out + ring * 2.6 * np.exp(-t * 0.26) * np.array([1, 0.86, 0.72])
+        swell = smooth(48, 58.5, f)  # 빛이 폰에서부터 번져 화면을 다 덮는다
+        out = out + 22 * swell ** 2 * np.exp(-rr / (0.05 + 0.75 * swell ** 2)) * np.array([1, 0.95, 0.88]) + 12 * smooth(54, 59, f) ** 2
     c = tone(out.astype(np.float32), 0.05) * 255
     g = np.random.default_rng(f)
     c += (g.random(c.shape) - g.random(c.shape)) * 0.6
