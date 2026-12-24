@@ -64,9 +64,9 @@ def net(s, origin):
     return v.astype(np.float32), q[(q >= 0).all(1)].astype(np.int32)
 
 
-def solid(d, soft, half, r, puff):
+def solid(d, soft, half, r, puff, fall=0.05):
     """둥근 모서리로 뽑아낸 입체의 거리장. d 는 윤곽까지의 거리(안쪽이 +)"""
-    lift = puff * (1 - np.exp(-np.clip(soft, 0, None) / 0.05))
+    lift = puff * (1 - np.exp(-np.clip(soft, 0, None) / fall))
     top = half + r + puff + 4 * STEP
     z = np.arange(-top, top + STEP, STEP)
     w0 = (r - np.where(d > 0.012, soft, d))[..., None]
@@ -96,6 +96,33 @@ def make(ch):
     return ch, len(out["face_v"]), len(out["rim_v"])
 
 
+def badge():
+    """로고의 세모. 글자와 같은 풍선으로 만들어 "▲" 자리에 둔다. 크기는 lib.logo 의 납작한 세모와 같다."""
+    x, y = np.arange(-0.9, 0.9, STEP), np.arange(-0.7, 0.9, STEP)
+    P = np.stack(np.meshgrid(x, y, indexing="ij"), -1)
+    r = 0.2
+    tri = np.array([(0, 0.62), (-0.62, -0.42), (0.62, -0.42)])
+    mid = tri.mean(0)
+    n = [np.array([a[1] - b[1], b[0] - a[0]]) / np.hypot(*(b - a)) for a, b in zip(tri, np.roll(tri, -1, 0))]
+    lines = [(k if (mid - a) @ k < 0 else -k, a) for k, a in zip(n, tri)]  # 바깥을 보는 변
+    side = np.stack([(P - a) @ k + r for k, a in lines], -1)  # 모서리 반지름만큼 안으로 들인 세모까지의 거리
+    inner = []
+    for i in range(3):  # 들인 세모의 꼭짓점 = 이웃한 두 변의 교점
+        (k0, a0), (k1, a1) = lines[i - 1], lines[i]
+        inner.append(np.linalg.solve([k0, k1], [k0 @ a0 - r, k1 @ a1 - r]))
+    far = np.full(P.shape[:2], np.inf)
+    for a, b in zip(inner, inner[1:] + inner[:1]):
+        t = np.clip(((P - a) @ (b - a)) / ((b - a) @ (b - a)), 0, 1)
+        far = np.minimum(far, np.linalg.norm(P - a - t[..., None] * (b - a), axis=-1))
+    d = r - np.where(side.max(-1) > 0, far, side.max(-1))
+    soft = gaussian_filter(d, 0.06 / STEP)
+    k = smooth(0.0, 0.16, d)
+    s, z0 = solid(d, d * (1 - k) + soft * k, 0.03, 0.14, 0.2, 0.17)
+    v, q = net(s, np.array([x[0], y[0], z0]))
+    np.savez(f"{OUT}/{ord('▲'):x}.npz", face_v=v, face_q=q)
+    print("로고", len(v), v.min(0), v.max(0))
+
+
 def skip_button():
     """"건너뛰기" 단추 그림. 블록 34×11 개에 나눠 입힌다."""
     w, h, s = 34 * 60, 11 * 60, 108
@@ -114,6 +141,7 @@ def skip_button():
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     skip_button()
+    badge()
     text = "".join(open(p).read() for p in glob.glob("promo/blender/s*.py"))
     want = sorted(set("".join(re.findall(r'(?:letters|sticker)\("([^"]+)"', text)) + "하는숏폼넘기면바로플레이") - {" "})
     with ProcessPoolExecutor(6) as ex:
