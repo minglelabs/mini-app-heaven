@@ -89,13 +89,14 @@ puff(old, slot + Vector((0, -0.2, 0)), DROP, 26, 3.6, 0.05, mat("bit1", "#2fd36f
 puff(old, slot + Vector((0, -0.2, 0)), DROP, 18, 3.2, 0.045, mat("bit2", "#ff5410", 0.35, coat=0.6), 2, 1.0, spread=(1.4, 0.8, 1.2))
 
 ink = mat("cap", "#3a1a08", 0.24, coat=1)
-pop(letters("직접", 1.0, ink, old, (0, -0.1, 2.5)), -2, 2)
-pop(letters("만들어", 1.0, ink, old, (0, -0.1, 1.64)), 3, 2)
+row = lambda i, m, g, at, y=0.0: pop(line("s6", i, m, g, y), at, min(2, 6 / len(SAY["s6"][i][0])))
+row(0, ink, old, -2, -0.1)
+row(1, ink, old, 3, -0.1)
 ink2 = mat("cap2", "#06331a", 0.24, coat=1)
 sign = empty("sign", new)  # 카메라가 물러나도 글자는 작아지지 않게
 move(sign, lambda f: dict(loc=(0, -0.1, 1.2), scale=1 + 0.2 * io(seg(f, 96, 132))))
-pop(letters("바로", 1.0, ink2, sign, (0, 0, 1.3)), 90, 2)
-pop(letters("올리고", 1.0, ink2, sign, (0, 0, 0.44)), 94, 2)
+row(2, ink2, sign, 90)
+row(3, ink2, sign, 94)
 
 for g, hue in ((old, 0), (new, 1)):
     rnd = random.Random(3 + hue)

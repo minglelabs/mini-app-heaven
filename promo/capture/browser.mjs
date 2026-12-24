@@ -1,9 +1,12 @@
 // 앱을 가상 시계로 한 프레임씩 돌려 녹화한다. 실제 앱을 그대로 쓰되 시간만 우리가 민다.
 import { chromium } from 'playwright-core'
 import { spawn } from 'node:child_process'
-import { mkdir } from 'node:fs/promises'
+import { mkdir, readFile } from 'node:fs/promises'
 
 export const URL_BASE = 'http://localhost:4190/'
+export const FILM = process.env.FILM ?? 'en' // 영어판이 기본. FILM=ko 는 한국어판
+export const SAY = JSON.parse(await readFile('promo/words.json', 'utf8'))[FILM]
+export const WORK = `promo/work/${FILM}`
 
 export const serve = async () => {
   const p = spawn('node', ['scripts/serve.mjs'], { env: { ...process.env, PORT: '4190' }, stdio: ['ignore', 'pipe', 'inherit'] })
@@ -61,7 +64,7 @@ export const open = async ({ width = 390, height = 844, scale = 3, clock = true,
       // 미니앱 iframe 이 다른 프로세스로 떨어지면 화면 배율이 어긋난다
       '--disable-site-isolation-trials', '--disable-features=IsolateOrigins,site-per-process,IsolateSandboxedIframes'],
   })
-  const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: scale, hasTouch: true, isMobile: true, locale: 'ko-KR', colorScheme: 'light' })
+  const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: scale, hasTouch: true, isMobile: true, locale: SAY.locale, colorScheme: 'light' })
   if (clock) await ctx.addInitScript(virtualClock)
   const page = await ctx.newPage()
   const errors = []

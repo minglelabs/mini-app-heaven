@@ -1,6 +1,7 @@
 """홍보 영상 소리. 120BPM 오리지널 곡과 화면 프레임에 맞춘 효과음을 모두 코드로 합성한다.
-  python3 promo/edit/score.py   →  promo/work/score.wav (48kHz, 38초)"""
+  python3 promo/edit/score.py   →  promo/work/<언어>/score.wav (48kHz, 38초)"""
 import json
+import os
 import sys
 import numpy as np
 from numba import njit
@@ -95,7 +96,8 @@ def put(name, at, x, gain=1.0, pan=0.0, wet=0.0):
 fr = lambda f: f * F
 
 # 손가락이 실제로 닿은 순간은 녹화 기록에서 읽는다. 다시 녹화해도 소리가 어긋나지 않는다
-_log = lambda name: json.load(open(f"promo/work/clips/{name}.json"))
+WORK = f"promo/work/{os.environ.get('FILM', 'en')}"
+_log = lambda name: json.load(open(f"{WORK}/clips/{name}.json"))
 STACK = [240 + h for h in _log("stairs")["hits"][:3]]
 FEED = [570 + _log("feed")[k] for k in ("1", "2")]  # 김밥, 계단
 bt = lambda b: b * BEAT
@@ -695,13 +697,13 @@ def mix():
     x *= _limit(np.abs(x).max(1), 0.8, 240, 0.0006)[:, None]
     n = int(0.45 * SR)
     x[-n:] *= (np.linspace(1, 0, n) ** 1.5)[:, None]
-    return x, parts
+    return x * 0.87, parts  # AAC 로 줄일 때 봉우리가 넘치지 않게 1dB 남긴다
 
 
 if __name__ == "__main__":
     song()
     x, parts = mix()
-    out = sys.argv[1] if len(sys.argv) > 1 else "promo/work/score.wav"
+    out = sys.argv[1] if len(sys.argv) > 1 else f"{WORK}/score.wav"
     wavfile.write(out, SR, (np.clip(x, -1, 1) * 32767).astype(np.int16))
     rms = lambda v: 20 * np.log10(np.sqrt((v ** 2).mean()) + 1e-9)
     print("최대", round(float(np.abs(x).max()), 3))

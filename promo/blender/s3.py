@@ -38,8 +38,8 @@ move(spot, lambda f: dict(loc=(0, 0, PHONE_Z - math.sin(math.pi * seg(f, GO - 6,
 touch_hand(spot, log["touch"])
 
 ink = mat("cap", "#ff5410", 0.25, coat=1)
-pop(letters("위로", 1.02, ink, world_, (0, -0.3, 2.46)), -5, 2)
-pop(letters("넘기면", 1.02, ink, world_, (0, -0.3, 1.57)), -1, 2)
+pop(line("s3", 0, ink, world_, -0.3), -5, 2)
+pop(line("s3", 1, ink, world_, -0.3), -1, 2)
 
 rnd = random.Random(5)
 z = -3.2

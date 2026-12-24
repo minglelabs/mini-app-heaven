@@ -6,7 +6,7 @@ import numpy as np
 from grade import cv2, load, tone
 
 N = 260_000
-cam = json.load(open("promo/work/s4e_cam.json"))
+cam = json.load(open(f"promo/work/{os.environ.get('FILM', 'en')}/s4e_cam.json"))
 rng = np.random.default_rng(3)
 u = rng.random(N)
 r0 = 1.12 + 2.7 * rng.random(N) ** 1.25

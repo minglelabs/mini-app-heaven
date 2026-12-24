@@ -50,9 +50,10 @@ for i, (fr, n) in enumerate(NOTES + [(47, 3), (49, 3), (51, 3), (52, 3)]):
     x = rnd.choice((-1, 1)) * rnd.uniform(0.95, 1.45)
     note((x, -0.9, rnd.uniform(-1.6, 0.4)), fr, rnd.uniform(-0.5, 0.5), i, rnd.uniform(0.17, 0.26))
 
-hs = letters("부르고", 1.2, mat("ink", "#4d0a2c", 0.2, coat=1), st, (0, -0.2, 2.2))
+hs = line("s4d", 0, mat("ink", "#4d0a2c", 0.2, coat=1), st, -0.2)
 for i, h in enumerate(hs):
-    a = springy([(BEATS[i], BEATS[i] + 10), (b2 + i, END)], kick=-5, goal=0.12)
+    b = BEATS[i * 3 // len(hs)]
+    a = springy([(b, b + 10), (b2 + i, END)], kick=-5, goal=0.12)
     home = h.location.copy()
     k = {f: spring((f - 3 - i * 2) / FPS, 2.6, 7) for f in span()}
     move(h, lambda f, a=a, home=home, k=k: dict(loc=home + Vector((0, 0, 0.3 * a[f])), scale=(k[f] / math.sqrt(1 + a[f]), k[f], k[f] * (1 + a[f])), show=k[f] > 0))

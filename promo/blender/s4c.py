@@ -153,13 +153,13 @@ for i, (x, y, z, s) in enumerate([(-2.6, 5, 0.3, 1.0), (3.0, 6, 0.9, 1.1)]):
     cloud((x, y, z), s, i + 2, st)
 
 # 글자는 물결을 탄다
-hs = letters("타고", 1.6, mat("ink", "#06343a", 0.24, coat=1), st, (0, 0.1, 2.18))
+hs = line("s4c", 0, mat("ink", "#06343a", 0.24, coat=1), st, 0.1)
 for i, h in enumerate(hs):
     home = h.location.copy()
 
     def fn(f, i=i, home=home):
-        k = spring((f - 3 - i * 3) / FPS, 2.2, 6)
-        w = f * 0.23 - i * 1.1
+        k = spring((f - 3 - i * 6 / len(hs)) / FPS, 2.2, 6)
+        w = f * 0.23 - i * max(0.75, 2.2 / len(hs))
         return dict(loc=home + Vector((-(1 - k) * 3.2, 0, 0.11 * math.sin(w))), rot=(0, 0.13 * math.cos(w) - (1 - k) * 0.7, 0), show=f > 2)
     move(h, fn)
 cli()

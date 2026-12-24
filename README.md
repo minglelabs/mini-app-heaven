@@ -1,34 +1,40 @@
-# 미니 앱 천국
+# Mini App Heaven
 
-**올리면, 천국.** 위로 넘기면 바로 플레이되는 미니앱 피드입니다.
+[한국어](README.ko.md)
 
-[![홍보 영상 보기](docs/media/poster.jpg)](promo/mini-app-heaven-promo.mp4)
+**One swipe up.** A feed of mini apps you play the moment they land.
 
-보는 숏폼 말고, 하는 숏폼. 설치도 로딩도 없이 넘기는 순간 손에 잡히는 게임과 장난감이 나옵니다.
+[![Watch the promo](docs/media/poster.jpg)](promo/mini-app-heaven-promo.mp4)
 
-- **노는 사람**: 위로 넘기기만 하면 새 미니앱이 바로 시작됩니다.
-- **만드는 사람**: HTML 파일 하나로 미니앱을 올리면 피드에 바로 섭니다.
-- **알리는 사람**: 미니앱에 버튼 하나를 달아 내 앱, 가게, 브랜드로 연결합니다. 건너뛰는 광고 대신 플레이하는 광고입니다.
+Not a feed you watch. A feed you play. Swipe up and the next game or toy is already in your hands. No install, no start button, no loading screen.
 
-![월요일 부수기, 김밥 썰기, 천국의 계단, 오리 슬라이드, 젤리 성가대, 손끝 은하](docs/media/apps.webp)
+- **Play**: swipe up. The next mini app starts right away.
+- **Make**: post a single HTML file and it takes its place in the feed.
+- **Advertise**: add one button to your mini app and send people to your own app, shop or brand. An ad they play instead of skip.
 
-## 켜 보기
+![Smash Monday, Gimbap Slicer, Stairs to Heaven, Duck Slide, Jelly Choir and Fingertip Galaxy](docs/media/apps.webp)
 
-Node 22 이상만 있으면 됩니다. 따로 설치할 것은 없습니다.
+## Run it
+
+All you need is Node 22 or later. There is nothing to install.
 
 ```bash
 npm start
 ```
 
-`http://localhost:4180` 이 열립니다. 같은 와이파이의 폰에서 볼 주소도 함께 나옵니다.
+This opens on `http://localhost:4180`. It also prints an address for phones on the same Wi-Fi.
 
-## 더 보기
+## Languages
 
-- [미니앱 만들기](docs/MAKING_MINI_APPS.md): HTML 파일 하나로 만드는 법과 SDK
-- [홍보 영상 스토리보드](docs/STORYBOARD.md): 장면별 의도와 다시 만드는 순서
+The app and all six mini apps speak 15 languages: English, 한국어, 简体中文, 繁體中文, 日本語, Español, Tiếng Việt, ไทย, Bahasa Indonesia, हिन्दी, العربية, Français, Português, Italiano and Deutsch. The app follows the phone's language, falls back to English, and can be switched from the globe at the top. Mini apps are told which language to speak.
 
-## 지금 단계
+## Read more
 
-첫 번째 목표인 홍보 영상까지 왔습니다. 영상 속 폰 화면은 전부 이 레포의 실제 앱을 터치해 녹화한 것입니다.
+- [Making a mini app](docs/MAKING_MINI_APPS.md): from one HTML file to the SDK
+- [Promo storyboard](docs/STORYBOARD.md): what each shot is for and how to rebuild the film (in Korean)
 
-아직 없는 것: 서버. 지금 올린 미니앱은 올린 기기의 브라우저에만 저장됩니다. 다른 사람의 피드에 뜨게 하는 것이 다음 단계입니다.
+## Where this stands
+
+The first goal was the promo film, and it is done. Every phone screen in it is a recording of the real app in this repo being touched.
+
+What is missing is a server. A mini app you post today is stored only in the browser you posted it from. Putting it in other people's feeds is the next step.

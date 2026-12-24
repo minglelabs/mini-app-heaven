@@ -1,12 +1,13 @@
 // 홍보 영상에 들어갈 앱 화면을 녹화한다. 앱은 실제 그대로이고, 손가락만 박자에 맞춰 움직인다.
 //   node promo/capture/record.mjs            전부 (동시에)
 //   node promo/capture/record.mjs gimbap     하나만
-// 결과: promo/work/clips/<이름>/0001.jpg ...  120BPM 이라 한 박은 15프레임이다.
+//   FILM=ko node promo/capture/record.mjs    한국어 화면으로
+// 결과: promo/work/<언어>/clips/<이름>/0001.jpg ...  120BPM 이라 한 박은 15프레임이다.
 import { spawn } from 'node:child_process'
 import { mkdir, rm, writeFile } from 'node:fs/promises'
-import { open, serve } from './browser.mjs'
+import { FILM, open, SAY, serve, WORK } from './browser.mjs'
 
-const OUT = process.env.OUT ?? 'promo/work/clips'
+const OUT = process.env.OUT ?? `${WORK}/clips`
 const PHONE = { width: 390, height: 844, scale: 2.25 }
 const FULL = { width: 405, height: 720, scale: 1080 / 405 }
 const TICK = 1000 / 60
@@ -139,13 +140,15 @@ const clips = {
   // 부서진 월요일 → 위로 넘기기
   async monday() {
     const s = await studio('monday')
-    const app = await s.rig.app()
-    for (const [x, y] of [[178, 300], [205, 500], [172, 165], [150, 560], [230, 590]]) {
-      if ((await app.evaluate(() => window.probe())).finished) break
-      await s.down(x, y); await s.skip(40); await s.up(); await s.skip(1000)
+    const done = async () => (await s.probe()).finished
+    // 글자 모양에 맞춰, 끝날 때 서 있는 기둥이 없도록 던진다
+    for (const [x, y] of FILM === 'ko' ? [[178, 300], [205, 500], [172, 165], [150, 560], [230, 590]] : [[110, 430], [290, 190], [100, 180], [290, 480], [190, 560]]) {
+      if (await done()) break
+      await s.down(x, y); await s.skip(40); await s.up()
+      for (let i = 0; i < 25 && !await done(); i++) await s.skip(40)
     }
-    for (let i = 0; i < 90 && !(await s.probe()).finished; i++) await s.skip(40)
-    await s.skip(260)
+    for (let i = 0; i < 90 && !await done(); i++) await s.skip(40)
+    await s.skip(560)
     await s.roll(60, async (f) => {
       const k = f - 26
       if (k === 0) await s.down(215, 640)
@@ -325,14 +328,16 @@ const clips = {
     const mid = async (q) => { const b = await page.locator(q).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2] }
     await s.down(...await mid('#up')); await s.skip(60); await s.up(); await s.skip(700)
     const pub = await mid('.publish')
+    const [label, link] = SAY.form
     const pick = await mid('.drop')
     const type = (sel, text, n) => page.evaluate(([q, t]) => { document.querySelector(q).value = t }, [sel, text.slice(0, n)])
     await s.roll(150, async (f) => {
       if (f === 26) await s.down(...pick)
       if (f === 29) await s.up()
       if (f === 30) { await page.addInitScript(() => { if (window !== top) Math.random = () => 0 }); await page.setInputFiles('input[type=file]', 'examples/reaction/index.html'); await new Promise((ok) => setTimeout(ok, 500)) }
-      if (f >= 42 && f <= 54) await type('input[name=label]', '내 앱 받기', Math.ceil((f - 41) / 2))
-      if (f >= 50 && f <= 66) await type('input[name=url]', 'https://myapp.kr', f - 49)
+      // 열두 프레임에 버튼 이름, 열일곱 프레임에 주소
+      if (f >= 42 && f <= 54) await type('input[name=label]', label, Math.ceil(((f - 41) / 13) * label.length))
+      if (f >= 50 && f <= 66) await type('input[name=url]', link, Math.ceil(((f - 49) / 17) * link.length))
       if (f === 74) await s.down(...pub)
       if (f === 77) { await s.up(); await new Promise((ok) => setTimeout(ok, 300)) }
       if (f > 90) {
@@ -374,6 +379,14 @@ const clips = {
 clips.tower = async () => { // 막 켠 월요일
   const s = await studio('tower')
   await s.skip(1500)
+  await s.roll(1)
+  await s.done()
+}
+clips.smash = async () => { // 공이 막 뚫고 나오는 순간. README 그림에 쓴다
+  const s = await studio('smash')
+  await s.skip(1200)
+  await s.down(200, 310); await s.skip(50); await s.up()
+  await s.skip(Number(process.env.AT ?? 1000))
   await s.roll(1)
   await s.done()
 }

@@ -6,7 +6,10 @@ import numpy as np
 from mathutils import Euler, Matrix, Quaternion, Vector
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-WORK = os.path.join(ROOT, "promo", "work")
+LANG = os.environ.get("FILM", "en")  # 영어판이 기본. FILM=ko 는 한국어판
+KIT = os.path.join(ROOT, "promo", "work")  # 글자 모양은 두 판이 함께 쓴다
+WORK = os.path.join(KIT, LANG)
+SAY = json.load(open(os.path.join(ROOT, "promo", "words.json")))[LANG]
 FPS = 30
 W, H = 1080, 1920
 
@@ -453,12 +456,13 @@ def logo(parent=None, loc=(0, 0, 0), size=1.0, rot=(0, 0, 0), depth=0.16):
 # ── 글자 ──────────────────────────────────────────────────────────
 
 
-def glyph(ch, kind="face"):
-    """promo/edit/glyphs.py 가 만들어 둔 통통한 글자 모양 (글자 크기 1)"""
-    key = f"{kind}{ord(ch):x}"
+def glyph(ch, kind="face", tall=1.0):
+    """promo/edit/glyphs.py 가 만들어 둔 통통한 글자 모양 (글자 크기 1). tall 은 세로로 늘인 정도"""
+    name = f"{ord(ch):x}" + ("" if tall == 1 else f"-{round(tall * 100)}")
+    key = kind + name
     if key in bpy.data.meshes:
         return bpy.data.meshes[key]
-    z = np.load(os.path.join(WORK, "glyphs", f"{ord(ch):x}.npz"))
+    z = np.load(os.path.join(KIT, "glyphs", name + ".npz"))
     v, q = z[kind + "_v"], z[kind + "_q"]
     me = bpy.data.meshes.new(key)
     me.vertices.add(len(v))
@@ -473,14 +477,14 @@ def glyph(ch, kind="face"):
     return me
 
 
-def letters(text, size=1.0, material=None, parent=None, loc=(0, 0, 0), depth=1.0, gap=0.06, kind="face"):
+def letters(text, size=1.0, material=None, parent=None, loc=(0, 0, 0), depth=1.0, gap=0.06, kind="face", tall=1.0):
     """한 글자씩 따로 움직일 수 있는 3D 글자. 가운데가 loc, 앞면이 -y. 돌려주는 것은 글자마다의 빈 손잡이. depth 는 두께 배율"""
     items, x = [], 0.0
     for ch in text:
         if ch == " ":
             x += 0.26 * size
             continue
-        me = glyph(ch, "face")
+        me = glyph(ch, "face", tall)
         xs = np.empty(len(me.vertices) * 3, np.float32)
         me.vertices.foreach_get("co", xs)
         x0, x1 = float(xs[0::3].min()) * size, float(xs[0::3].max()) * size
@@ -490,20 +494,26 @@ def letters(text, size=1.0, material=None, parent=None, loc=(0, 0, 0), depth=1.0
     hands = []
     for ch, off, cx in items:
         hnd = empty("letter", parent, (loc[0] + cx - total / 2, loc[1], loc[2]))
-        o = link(bpy.data.objects.new("t", glyph(ch, kind)), hnd)
+        o = link(bpy.data.objects.new("t", glyph(ch, kind, tall)), hnd)
         o.rotation_euler = (math.pi / 2, 0, 0)
         o.scale = (size, size, size * depth)
-        o.location = (off - cx, 0, -0.36 * size)
+        o.location = (off - cx, 0, -0.36 * size * tall)
         o.material_slots[0].link = "OBJECT"
         o.material_slots[0].material = material
         hands.append(hnd)
     return hands
 
 
-def sticker(text, size, material, parent=None, loc=(0, 0, 0), back="#ffffff"):
+def line(shot, i, material, parent=None, y=0.0, depth=1.0):
+    """promo/words.json 에 적힌 글자 한 줄: [글, 크기, 세로로 늘인 정도, 높이]"""
+    text, size, tall, z = SAY[shot][i]
+    return letters(text, size, material, parent, (0, y, z), depth, tall=tall)
+
+
+def sticker(text, size, material, parent=None, loc=(0, 0, 0), back="#ffffff", tall=1.0):
     """흰 테를 두른 글자. 어떤 화면 위에서도 읽힌다."""
-    front = letters(text, size, material, parent, loc, 0.6)
-    white = letters(text, size, mat("rimmat", back, 0.35, coat=0.6), None, (0, 0, 0), 1.0, kind="rim")
+    front = letters(text, size, material, parent, loc, 0.6, tall=tall)
+    white = letters(text, size, mat("rimmat", back, 0.35, coat=0.6), None, (0, 0, 0), 1.0, kind="rim", tall=tall)
     for a, b in zip(front, white):
         b.parent = a
         b.location = (0, 0.08 * size, 0)

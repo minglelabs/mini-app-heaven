@@ -28,6 +28,6 @@ root.location = (0, PHONE_D / 2 * k, 0)
 touch_hand(root, log, view=(405, 720), size=0.34, width=sh * 9 / 16)
 org = mat("cap", "#ff5410", 0.24, coat=1)
 # 한 박에 한 단어. 층이 넘어갈 때 글자도 같이 위로 밀려난다
-for i, word in enumerate(("넘기면", "바로", "플레이")):
-    pop(sticker(word, 0.86, org, None, (0, -0.55, -1.0)), 15 * i + 4, 1, 0.5, 0.3, out=15 * i + 15)
+for i, (word, size, tall, z) in enumerate(SAY["s5b"]):
+    pop(sticker(word, size, org, None, (0, -0.55, z), tall=tall), 15 * i + 4, min(1, 3 / len(word)), 0.5, 0.3, out=15 * i + 15)
 cli()

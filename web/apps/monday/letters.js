@@ -129,7 +129,7 @@ const sum = (a) => a.reduce((s, v) => s + v, 0)
 const minWidth = (list) => sum(list.map(baseWidth)) + list.length - 1
 
 /** 라틴 글자 한 줄. 남는 너비는 글자 너비에 비례해 나눠서 획 굵기를 고르게 한다. */
-const latinRow = (list, w, h) => {
+export const latinRow = (list, w, h) => {
   const base = list.map(baseWidth)
   const f = (w - list.length + 1) / sum(base)
   const grid = Array.from({ length: h }, () => Array(w).fill(false))

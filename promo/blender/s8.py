@@ -53,10 +53,13 @@ def rays(at, size):
     move(o, lambda f: dict(loc=at, rot=(0, f * 0.007, 0), scale=mix(0.05, 1, out3(seg(f, 2, 26))) * (1 + 0.1 * math.exp(-max(0, f - FINAL) * 0.12) * (f >= FINAL))))
 
 
-rays((0, 2.6, 2.72), 5.2)
+# 라틴 글자는 키가 낮아서, 그만큼 로고와 손님들을 키우고 내려 앉힌다
+KO = LANG == "ko"
+TOP, SEAT = (1.72, 1.0) if KO else (1.42, 1.14)  # 첫 줄 윗면의 높이, 거기 앉는 것들의 크기
+LOGO, S = Vector((0, 0, TOP + 0.59 * SEAT)), 1.06 * SEAT
+rays((0, 2.6, LOGO.z + 0.41), 5.2)
 
 # 로고: 글자와 같은 풍선 세모와 천사 고리
-LOGO, S = Vector((0, 0, 2.31)), 1.06
 lg = empty("logo")
 tri = link(bpy.data.objects.new("tri", glyph("▲")), lg)
 tri.rotation_euler = (math.pi / 2, 0, 0)
@@ -71,9 +74,9 @@ move(halo, lambda f: dict(loc=(0, 0, mix(3.4, 0.74, spring((f - 11) / FPS, 1.8, 
 ink = mat("cap", "#2a1206", 0.22, coat=1)
 row = empty("row")
 move(row, lambda f: dict(loc=(0, 0, hop(f, DUCK, 0.05) + hop(f, JELLY, 0.05) + hop(f, FINAL, 0.04))))
-pop(letters("미니 앱", 1.12, ink, row, (0, -0.4, 1.24)), 27, 2, 0.6)
-pop(letters("천국", 1.79, ink, None, (0, -0.4, -0.15)), 33, 2, 0.9)
-pop(letters("올리면, 천국.", 0.54, mat("cap2", "#ff5410", 0.24, coat=1), None, (0, -0.55, -1.33)), 57, 1.5, 0.4)
+pop(line("s8", 0, ink, row, -0.4), 27, min(2, 8 / len(SAY["s8"][0][0])), 0.6)
+pop(line("s8", 1, ink, None, -0.4), 33, min(2, 4 / len(SAY["s8"][1][0])), 0.9)
+pop(line("s8", 2, mat("cap2", "#ff5410", 0.24, coat=1), None, -0.55), 57, min(1.5, 12 / len(SAY["s8"][2][0])), 0.4)
 
 
 def land(o, at, hit, size, yaw=0.0, tip=0.1, seed=0):
@@ -101,17 +104,18 @@ def rise(o, at, start, size, rot=(0, 0, 0), sway=0.05, seed=0):
     move(o, fn)
 
 
-g = empty("d"); land(g, (-0.98, -0.42, 1.72), DUCK, 0.6, 0.3, 0.06, 1); duck(True, g)
-g = empty("j"); land(g, (0.97, -0.42, 1.74), JELLY, 0.36, -0.22, 0.14, 2); jelly(g, "#ff2f7a", (0, 0, 0), 1.0, [(62, 78), (92, 106), (120, 150)], 54)
+g = empty("d"); land(g, (-1.0, -0.42, TOP), DUCK, 0.6 * SEAT, 0.3, 0.06, 1); duck(True, g)
+g = empty("j"); land(g, (1.0, -0.42, TOP + 0.02), JELLY, 0.36 * SEAT, -0.22, 0.14, 2); jelly(g, "#ff2f7a", (0, 0, 0), 1.0, [(62, 78), (92, 106), (120, 150)], 54)
 
 # 구름 위의 넷: 월요일, 김밥, 계단, 공
-cells = json.load(open(os.path.join(WORK, "cells.json")))["월요일"]
-g = empty("m"); rise(g, (-1.32, -0.5, -2.36), 6, 0.046, (0.06, 0.05, 0.26), seed=5)
+cells = json.load(open(os.path.join(WORK, "cells.json")))["tower"]
+top = [c for c in cells if c["ch"] == max(c["ch"] for c in cells)]  # 맨 위 줄: "월", "MON"
+mid = (min(c["y"] for c in top) + max(c["y"] for c in top)) / 2
+g = empty("m"); rise(g, (-1.32, -0.5, -2.36), 6, 0.046 if KO else 0.037, (0.06, 0.05, 0.26), seed=5)
 bm = bmesh.new()
-for c in cells:
-    if c["ch"] == 2:  # 맨 위 글자 "월"
-        for d_ in (-1, 0, 1):
-            bmesh.ops.create_cube(bm, size=0.95, matrix=Matrix.Translation((c["x"], d_, c["y"] - 39.3)))
+for c in top:
+    for d_ in (-1, 0, 1):
+        bmesh.ops.create_cube(bm, size=0.95, matrix=Matrix.Translation((c["x"], d_, c["y"] - mid)))
 from_bm("yo", bm, mat("brick", "#ff3a0a", 0.35, coat=0.5), g, False)
 rise(cut(0.38, 0.24, 0, None), (-0.44, -0.55, -2.36), 8, 1.0, (0.12, 0, 0.3), seed=3)
 g = empty("s"); rise(g, (0.47, -0.5, -2.36), 10, 0.52, (0.36, 0.05, 0.45), seed=4)

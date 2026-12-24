@@ -81,9 +81,10 @@ for i, (x, y, z, r, rx, ry) in enumerate([(-1.32, -1.3, -2.15, 0.52, 0.5, 0.3), 
 
 # 글자는 마지막 칼질에 두 동강 난다
 ink = mat("ink", "#17251a", 0.24, coat=1)
-hs = letters("썰고", 1.62, ink, st, (0, -0.35, 2.1))
+hs = line("s4a", 0, ink, st, -0.35)
 dg = bpy.context.evaluated_depsgraph_get()
-up = Vector((-0.34, 0, 1)).normalized()
+TILT = 0.34 if LANG == "ko" else 0.24  # 낮고 넓은 글자는 덜 비스듬히
+up = Vector((-TILT, 0, 1)).normalized()
 for i, h in enumerate(hs):
     src = h.children[0]
     me = bpy.data.meshes.new_from_object(src.evaluated_get(dg))
@@ -98,11 +99,11 @@ for i, h in enumerate(hs):
         part = from_bm("half", bm, ink, h, False)
         part.data.shade_smooth()
         part.data.set_sharp_from_angle(angle=0.6)
-        along = Vector((1, 0, 0.34)).normalized()
+        along = Vector((1, 0, TILT)).normalized()
 
         def fn(f, side=side):
             k = out5(seg(f, 45, 52))
             return dict(loc=(along * 0.2 + up * 0.05) * side * k, rot=(0, -0.035 * side * k, 0))
         move(part, fn)
-pop(hs, 3, 3)
+pop(hs, 3, 6 / len(hs))
 cli()

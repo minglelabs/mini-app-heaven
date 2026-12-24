@@ -29,8 +29,8 @@ hd.parent = out
 move(out, lambda f: dict(loc=Vector((1.5, -0.6, -2.2)) * in3(seg(f, TAP + 6, TAP + 15)), show=f < TAP + 15))
 
 ink = mat("cap", "#17251a", 0.24, coat=1)
-A = letters("플레이하는", 0.7, ink, None, (0, -0.1, 2.66))
-B = letters("광고", 1.02, ink, None, (0, -0.1, 1.86))
+A = line("s7b", 0, ink, None, -0.1)
+B = line("s7b", 1, ink, None, -0.1)
 for hs, at in ((A, -3), (B, 7)):
     for i, h in enumerate(hs):
         def fn(f, home=h.location.copy(), at=at, i=i):
@@ -53,7 +53,7 @@ for i in range(8):  # 줄무늬 차양
     o = rbox(1.62 / 8 + 0.002, 0.52, 0.07, 0.03, red if i % 2 == 0 else white, shop, (-0.81 + 1.62 / 16 + i * 1.62 / 8, -0.62, 1.1), (0.45, 0, 0))
 rbox(1.62, 1.08, 0.12, 0.05, red, shop, (0, 0.03, 1.36))
 rbox(1.24, 0.14, 0.5, 0.08, green, shop, (0, -0.3, 1.68))
-letters("김밥", 0.42, mat("signt", "#ffd23f", 0.3, coat=0.8, emit="#ffc21a", emit_k=0.35), shop, (0, -0.4, 1.68), depth=0.6)
+line("sign", 0, mat("signt", "#ffd23f", 0.3, coat=0.8, emit="#ffc21a", emit_k=0.35), shop, -0.4, 0.6)
 for i, x in enumerate((0.12, 0.3, 0.48)):  # 창가에 놓인 김밥
     cut(0.085, 0.06, i, shop, (x, -0.55, 0.49), (0, 0, 0))
 move(shop, lambda f: dict(loc=(0, 0.05, -1.3), rot=(0, 0, -0.16 + 0.9 * (1 - spring((f - TAP - 5) / FPS, 1.6, 6))), scale=np.array([1, 1, 1]) * clamp(spring((f - TAP - 5) / FPS, 2.3, 6.2), 0, 1.4) * 1.12, show=f > TAP + 5))

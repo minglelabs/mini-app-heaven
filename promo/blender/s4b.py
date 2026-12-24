@@ -75,10 +75,10 @@ for i, (x, y, z, s) in enumerate([(-2.5, 3, -1.1, 0.9), (2.7, 4, 0.5, 1.0), (-2.
     move(o, lambda f, p=Vector((x, y, z)), i=i: dict(loc=p + Vector((0.004 * f * (-1) ** i, 0, sink(f) * (0.9 if y < 3 else 0.5)))))
 
 # 글자도 하나씩 떨어져 쌓인다
-hs = letters("쌓고", 1.55, mat("ink", "#0f2f57", 0.24, coat=1), st, (0, 0.1, 2.42))
+hs = line("s4b", 0, mat("ink", "#0f2f57", 0.24, coat=1), st, 0.1)
 for i, h in enumerate(hs):
-    at = 4 + i * 6
+    at = 4 + round(i * 12 / len(hs))
     home = h.location.copy()
     move(h, lambda f, at=at, home=home, i=i: dict(loc=home + Vector((0, 0, 3.4 * (1 - in3(seg(f, at - 6, at)) if f < at else 0) + (hop(f, at, 0.16) if f >= at else 0) + sum(hop(f, x, 0.05) for x in HITS))),
-                                               rot=(0, (0.05 if i else -0.04) * seg(f, at, at + 3), 0), scale=(1 - 1.2 * hop(f, at, 0.12), 1, 1 + 1.6 * hop(f, at, 0.12)), show=f >= at - 6))
+                                               rot=(0, (0.05 if i % 2 else -0.04) * seg(f, at, at + 3), 0), scale=(1 - 1.2 * hop(f, at, 0.12), 1, 1 + 1.6 * hop(f, at, 0.12)), show=f >= at - 6))
 cli()

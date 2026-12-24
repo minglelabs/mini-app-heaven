@@ -1,6 +1,7 @@
 """글자를 풍선처럼 부풀린 3D 모양으로 만든다. 옆에서 본 두께만 둥글고 앞에서 본 윤곽은 글꼴 그대로라, "르"나 "들"의 틈도 메워지지 않는다.
-  python3 promo/edit/glyphs.py   →  promo/work/glyphs/<글자 코드>.npz, promo/work/tex/skip.png"""
-import glob, os, re
+  python3 promo/edit/glyphs.py   →  promo/work/glyphs/<글자 코드>[-늘인 정도].npz, promo/work/<언어>/tex/skip.png
+이미 있는 모양은 건너뛴다. 쓰는 말은 promo/words.json 에서 읽는다."""
+import json, os
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -75,24 +76,31 @@ def solid(d, soft, half, r, puff, fall=0.05):
     return f.astype(np.float32), z[0]
 
 
-def make(ch):
+def path(ch, tall):
+    return f"{OUT}/{ord(ch):x}" + ("" if tall == 1 else f"-{round(tall * 100)}") + ".npz"
+
+
+def make(job):
+    ch, tall = job
     f = ImageFont.truetype(FONT, EM)
     pad = 150
     im = Image.new("L", (EM + 2 * pad, EM + 2 * pad), 0)
     ImageDraw.Draw(im).text((pad, pad + EM * 0.8), ch, font=f, fill=255, anchor="ls")
+    if tall != 1:  # 윤곽부터 세로로 늘여야 모서리 둥글기와 두께가 그대로다
+        im = im.resize((im.width, round(im.height * tall / Q) * Q), Image.BICUBIC)
     a = np.asarray(im) > 127
     sd = (distance_transform_edt(a) - distance_transform_edt(~a)) / EM
     sd = gaussian_filter(sd, 1.6)[Q // 2::Q, Q // 2::Q][::-1].T  # x 는 오른쪽, y 는 위
     soft = gaussian_filter(sd, 0.013 / STEP)
     k = smooth(0.0, 0.05, sd)
     soft = sd * (1 - k) + soft * k  # 획 한가운데 능선만 부드럽게
-    x0, y0 = -pad / EM, -(pad + EM * 0.2) / EM
+    x0, y0 = -pad / EM, -(pad + EM * 0.2) / EM * im.height / (EM + 2 * pad)
     out = {}
     for name, d, half, r, puff in (("face", soft * 0 + sd, DEPTH, R, PUFF), ("rim", sd + RIM, 0.02, 0.03, 0.0)):
         s, z0 = solid(d, soft if name == "face" else d, half, r, puff)
         v, q = net(s, np.array([x0, y0, z0]))
         out[name + "_v"], out[name + "_q"] = v, q
-    np.savez(f"{OUT}/{ord(ch):x}.npz", **out)
+    np.savez(path(ch, tall), **out)
     return ch, len(out["face_v"]), len(out["rim_v"])
 
 
@@ -123,28 +131,33 @@ def badge():
     print("로고", len(v), v.min(0), v.max(0))
 
 
-def skip_button():
+def skip_button(lang, text):
     """"건너뛰기" 단추 그림. 블록 34×11 개에 나눠 입힌다."""
     w, h, s = 34 * 60, 11 * 60, 108
     im = Image.new("RGB", (w, h), "#33363d")
     g = ImageDraw.Draw(im)
     f = ImageFont.truetype(FONT, 330)
-    b = g.textbbox((0, 0), "건너뛰기", font=f)
+    b = g.textbbox((0, 0), text, font=f)
     x, c = (w - (b[2] - b[0]) - 290) // 2, h // 2
-    g.text((x - b[0], (h - (b[3] - b[1])) // 2 - b[1]), "건너뛰기", font=f, fill="#ffffff")
+    g.text((x - b[0], (h - (b[3] - b[1])) // 2 - b[1]), text, font=f, fill="#ffffff")
     x += b[2] - b[0] + 70
     g.polygon([(x, c - s), (x, c + s), (x + 170, c)], fill="#ffffff")
     g.rounded_rectangle((x + 176, c - s, x + 214, c + s), 8, fill="#ffffff")
-    im.save("promo/work/tex/skip.png")
+    os.makedirs(f"promo/work/{lang}/tex", exist_ok=True)
+    im.save(f"promo/work/{lang}/tex/skip.png")
 
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    skip_button()
-    badge()
-    text = "".join(open(p).read() for p in glob.glob("promo/blender/s*.py"))
-    want = sorted(set("".join(re.findall(r'(?:letters|sticker)\("([^"]+)"', text)) + "하는숏폼넘기면바로플레이") - {" "})
+    want = {(ch, 1) for ch in "HTML"}
+    for lang, say in json.load(open("promo/words.json")).items():
+        skip_button(lang, say["skip"])
+        for rows in say.values():
+            want |= {(ch, r[2]) for r in rows if isinstance(r, list) for ch in r[0] if ch != " "}
+    if not os.path.exists(path("▲", 1)):
+        badge()
+    want = sorted(w for w in want if not os.path.exists(path(*w)))
     with ProcessPoolExecutor(6) as ex:
         for ch, a, b in ex.map(make, want):
-            print(ch, a, b, end="  ")
+            print(ch, end=" ", flush=True)
     print(len(want), "글자")

@@ -23,15 +23,15 @@ for i, (c, r, z, k, w) in enumerate([((1.0, 0.62, 0.25), 2.6, 0.7, 0.9, 1.0), ((
     base = o.data.energy
     drive(o.data, "energy", lambda f, base=base: base * (0.7 + 1.3 * E(f) + 9 * math.exp(-max(0, f - 45) * 0.3) * (f >= 45)))
 m = mat("cap", "#ffd76a", 0.25, coat=1, emit="#ffc640", emit_k=0.42)
-hs = letters("휘젓고", 1.2, m, None, (0, -0.2, 2.2))
+hs = line("s4e", 0, m, None, -0.2)
 for i, h in enumerate(hs):
-    home = h.location.copy()
+    home, c = h.location.copy(), 2 * i / (len(hs) - 1) - 1  # 왼쪽 끝 -1, 오른쪽 끝 1
 
-    def fn(f, i=i, home=home):
-        k = spring((f - 3 - i * 2) / FPS, 2.4, 6.5)
+    def fn(f, i=i, home=home, c=c):
+        k = spring((f - 3 - i * 6 / len(hs)) / FPS, 2.4, 6.5)
         w = f * 0.16 + i * 2.1
         out = out3(seg(f, 45, 60))
-        return dict(loc=home + Vector((0.05 * math.cos(w), -0.1 * E(f), 0.07 * math.sin(w))) + Vector(((i - 1) * 1.6, -3.5, 0.5)) * out, rot=(0, 0.1 * math.sin(w) + (i - 1) * 0.6 * out, 0.25 * math.sin(w * 0.7) * E(f)), scale=k, show=f > 2)
+        return dict(loc=home + Vector((0.05 * math.cos(w), -0.1 * E(f), 0.07 * math.sin(w))) + Vector((c * 1.6, -3.5, 0.5)) * out, rot=(0, 0.1 * math.sin(w) + c * 0.6 * out, 0.25 * math.sin(w * 0.7) * E(f)), scale=k, show=f > 2)
     move(h, fn)
 # 별 가루가 같은 카메라로 그려지도록 적어 둔다
 rows = []
