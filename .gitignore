@@ -1,0 +1,13 @@
+.DS_Store
+node_modules/
+.env
+.env.*
+
+# 작업 워크트리는 레포 안에 두되 커밋하지 않는다
+.claude/worktrees/
+.claude/settings.local.json
+
+# 홍보 영상 중간 산출물 (다시 만들 수 있는 것)
+promo/work/
+*.blend1
+__pycache__/
