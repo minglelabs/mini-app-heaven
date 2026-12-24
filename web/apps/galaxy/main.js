@@ -1,4 +1,5 @@
 import * as THREE from '../../vendor/three.js'
+import { text } from './text.js'
 
 // 별 하나하나의 위치와 속도를 그림(텍스처)에 담아 GPU 로 움직인다.
 const N = navigator.hardwareConcurrency > 6 ? 512 : 320
@@ -8,6 +9,8 @@ const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'h
 renderer.setClearColor(0x0a0a20, 1)
 renderer.autoClear = false
 document.body.prepend(renderer.domElement)
+const hint = document.getElementById('hint')
+hint.textContent = text.hint
 
 const seedPos = new Float32Array(N * N * 4)
 const seedHome = new Float32Array(N * N * 4)
@@ -160,7 +163,7 @@ heaven.pointer({
     fingers.set(id, { slot, at: toDisc(x, y) })
     touches[slot].p.set(...toDisc(x, y), 1)
     touches[slot].v.set(0, 0, 0)
-    document.getElementById('hint').style.opacity = 0
+    hint.style.opacity = 0
     heaven.tone(110, { to: 165, glide: 0.6, decay: 1.4, attack: 0.2, gain: 0.22, echo: 1 })
   },
   move(x, y, id) {

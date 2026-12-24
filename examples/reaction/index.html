@@ -1,38 +1,58 @@
 <!doctype html>
-<html lang="ko">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<title>내 반응속도는 몇 살?</title>
+<title>Reflex Age</title>
 <meta name="theme-color" content="#2fd36f">
 <style>
-  /* 미니앱 천국에 올릴 수 있는 가장 단순한 예: HTML 파일 하나 */
-  body { margin: 0; height: 100vh; display: grid; place-content: center; justify-items: center; gap: 26px; background: #2fd36f; color: #06331a; text-align: center; font-family: 'Bagel Fat One', sans-serif }
+  /* The simplest thing you can post to Mini App Heaven: one HTML file */
+  body { margin: 0; height: 100vh; display: grid; place-content: center; justify-items: center; gap: 26px; background: #2fd36f; color: #06331a; text-align: center; font-family: Heaven, sans-serif }
   h1 { margin: 0; font-size: 34px; font-weight: 400; line-height: 1.2; min-height: 84px; display: grid; align-content: end }
   h1 small { font-size: 22px }
-  button { width: 250px; height: 250px; border: 0; border-radius: 50%; font: 400 46px 'Bagel Fat One', sans-serif; color: #fff; background: #0c4a28; box-shadow: 0 20px 0 #06331a; transform: translateY(0); touch-action: manipulation }
+  button { padding: 0; width: 250px; height: 250px; border: 0; border-radius: 50%; font: 400 46px Heaven, sans-serif; color: #fff; background: #0c4a28; box-shadow: 0 20px 0 #06331a; transform: translateY(0); touch-action: manipulation }
   button.go { background: #ff4a1c; box-shadow: 0 20px 0 #b32500 }
   button.in { transform: translateY(16px); box-shadow: 0 4px 0 #06331a }
   button.go.in { box-shadow: 0 4px 0 #b32500 }
 </style>
 </head>
 <body>
-<h1>빨간색이 되면<br>바로 누르세요</h1>
-<button>기다려…</button>
+<h1 dir="auto"></h1>
+<button dir="auto"></button>
 <script>
+  // Inside the feed, heaven.text() picks the viewer's language. On its own, this file speaks English.
+  const all = {
+    en: { ready: 'Tap the second<br>it turns red', wait: 'Wait…', now: 'Now!', age: (n) => `Reflex age: ${n}!`, again: 'Again', early: 'Too soon!', hold: 'Wait until it turns red' },
+    ko: { ready: '빨간색이 되면<br>바로 누르세요', wait: '기다려…', now: '지금!', age: (n) => `${n}살의 반응속도!`, again: '한 번 더', early: '너무 빨라요!', hold: '빨간색이 된 다음에 눌러요' },
+    ja: { ready: '赤くなったら<br>すぐタップ', wait: '待って…', now: '今だ!', age: (n) => `反射神経 ${n}歳!`, again: 'もう一回', early: '早すぎ!', hold: '赤くなってから押してね' },
+    'zh-Hans': { ready: '变红的瞬间<br>马上点', wait: '等等…', now: '点！', age: (n) => `反应年龄 ${n} 岁！`, again: '再来一次', early: '太早啦！', hold: '变红之后再点' },
+    'zh-Hant': { ready: '變紅的瞬間<br>馬上點', wait: '等等…', now: '點！', age: (n) => `反應年齡 ${n} 歲！`, again: '再來一次', early: '太早了！', hold: '變紅之後再點' },
+    es: { ready: 'Toca en cuanto<br>se ponga rojo', wait: 'Espera…', now: '¡Ya!', age: (n) => `¡Reflejos de ${n} años!`, again: 'Otra vez', early: '¡Muy pronto!', hold: 'Espera a que se ponga rojo' },
+    pt: { ready: 'Toque assim que<br>ficar vermelho', wait: 'Espere…', now: 'Agora!', age: (n) => `Reflexos de ${n} anos!`, again: 'De novo', early: 'Cedo demais!', hold: 'Espere ficar vermelho' },
+    fr: { ready: 'Appuie dès que<br>ça devient rouge', wait: 'Attends…', now: 'Vas-y !', age: (n) => `Réflexes de ${n} ans !`, again: 'Encore', early: 'Trop tôt !', hold: 'Attends que ça devienne rouge' },
+    de: { ready: 'Tippe, sobald<br>es rot wird', wait: 'Warte…', now: 'Jetzt!', age: (n) => `Reflexe wie mit ${n}!`, again: 'Nochmal', early: 'Zu früh!', hold: 'Warte, bis es rot ist' },
+    it: { ready: 'Tocca appena<br>diventa rosso', wait: 'Aspetta…', now: 'Ora!', age: (n) => `Riflessi da ${n} anni!`, again: 'Ancora', early: 'Troppo presto!', hold: 'Aspetta che diventi rosso' },
+    vi: { ready: 'Chạm ngay khi<br>chuyển sang đỏ', wait: 'Chờ…', now: 'Chạm!', age: (n) => `Phản xạ tuổi ${n}!`, again: 'Lần nữa', early: 'Sớm quá!', hold: 'Đợi chuyển sang đỏ rồi hãy chạm' },
+    th: { ready: 'พอเปลี่ยนเป็นสีแดง<br>แตะทันที', wait: 'รอก่อน…', now: 'แตะ!', age: (n) => `ไวเท่าคนอายุ ${n}!`, again: 'อีกครั้ง', early: 'เร็วไป!', hold: 'รอให้เป็นสีแดงก่อน' },
+    id: { ready: 'Ketuk begitu<br>berubah merah', wait: 'Tunggu…', now: 'Tekan!', age: (n) => `Refleks usia ${n} tahun!`, again: 'Lagi', early: 'Terlalu cepat!', hold: 'Tunggu sampai merah' },
+    hi: { ready: 'लाल होते ही<br>तुरंत दबाएँ', wait: 'रुकिए…', now: 'अभी!', age: (n) => `${n} साल वाली फुर्ती!`, again: 'फिर से', early: 'बहुत जल्दी!', hold: 'लाल होने के बाद दबाएँ' },
+    ar: { ready: 'اضغط فور<br>تحوّله إلى الأحمر', wait: 'انتظر…', now: 'الآن!', age: (n) => `ردّة فعل بعمر ${n}!`, again: 'مرة أخرى', early: 'مبكر جدًا!', hold: 'انتظر حتى يصبح أحمر' },
+  }
+  const text = window.heaven?.text(all) ?? all.en
   const b = document.querySelector('button')
   const h = document.querySelector('h1')
+  h.innerHTML = text.ready
   let state = 'wait'
   let at = 0
   let timer
   const wait = () => {
     state = 'wait'
     b.className = ''
-    b.textContent = '기다려…'
+    b.textContent = text.wait
     timer = setTimeout(() => {
       state = 'go'
       at = performance.now()
       b.className = 'go'
-      b.textContent = '지금!'
+      b.textContent = text.now
     }, 1200 + Math.random() * 1600)
   }
   b.onpointerdown = () => {
@@ -41,15 +61,15 @@
     if (state === 'go') {
       const ms = Math.round(performance.now() - at)
       const age = Math.min(99, Math.max(8, Math.round(14 + (ms - 170) / 7)))
-      h.innerHTML = `${age}살의 반응속도!<br><small>${ms}ms</small>`
-      b.textContent = '한 번 더'
+      h.innerHTML = `${text.age(age)}<br><small>${ms}ms</small>`
+      b.textContent = text.again
       state = 'done'
       window.heaven?.end({ ms })
     } else if (state === 'wait') {
-      h.innerHTML = '너무 빨라요!<br><small>빨간색이 된 다음에 눌러요</small>'
+      h.innerHTML = `${text.early}<br><small>${text.hold}</small>`
       wait()
     } else {
-      h.innerHTML = '빨간색이 되면<br>바로 누르세요'
+      h.innerHTML = text.ready
       wait()
     }
   }

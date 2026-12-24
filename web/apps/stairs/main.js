@@ -1,4 +1,5 @@
 import { THREE, makeStage, ease, clamp, mix } from '../../sdk/stage3d.js'
+import { text } from './text.js'
 
 const H = 1.05
 const WIDE = 5.6
@@ -104,7 +105,7 @@ const nEl = document.getElementById('n')
 const sayEl = document.getElementById('say')
 let sayT = 9
 let bump = 0
-const say = (t) => { sayEl.textContent = t; sayT = 0 }
+const say = (line) => { sayEl.textContent = line; sayT = 0 }
 
 const drop = () => {
   if (over) return overT > 0.7 && reset()
@@ -119,7 +120,7 @@ const drop = () => {
     scraps.push({ mesh: live.mesh, v: new THREE.Vector3(), w: new THREE.Vector3(a === 'z' ? 2 : 0, 0, a === 'x' ? -2 : 0).multiplyScalar(Math.sign(off)) })
     live = null
     over = true
-    say(`${count()}층에서 추락`)
+    say(text.fell(count()))
     heaven.tone(300, { to: 60, decay: 0.8, gain: 0.3, type: 'sawtooth' })
     heaven.end({ floors: count() })
     return
@@ -141,7 +142,7 @@ const drop = () => {
     ring.position.set(next.x, m.position.y - H / 2 + 0.03, next.z)
     scene.add(ring)
     rings.push({ ring, t: 0, w: next.w, d: next.d })
-    if (combo > 1) say(`딱! ×${combo}`)
+    if (combo > 1) say(text.snap(combo))
     const f = 392 * 2 ** ([0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24][Math.min(combo, 10)] / 12)
     heaven.tone(f, { type: 'triangle', decay: 0.6, gain: 0.3, echo: 0.8 })
     heaven.tone(f * 2, { decay: 0.4, gain: 0.1, echo: 0.8 })
@@ -157,7 +158,7 @@ const drop = () => {
     heaven.noise({ freq: 1500, gain: 0.14, decay: 0.09 })
   }
   if (count() === goal) {
-    say('천국 도착!')
+    say(text.goal)
     goal += GOAL
     stage.shake(0.5)
     ;[523, 659, 784, 1047, 1319, 1568].forEach((f, i) => heaven.tone(f, { type: 'triangle', delay: i * 0.06, decay: 0.9, gain: 0.18, echo: 1 }))

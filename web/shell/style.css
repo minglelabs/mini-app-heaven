@@ -5,12 +5,12 @@
   --night: #1b1713;
   --dock: 104px;
   --safe: env(safe-area-inset-bottom, 0px);
-  --show: 'Bagel Fat One', Pretendard, sans-serif;
+  --show: Heaven, Pretendard, sans-serif;
 }
 * { box-sizing: border-box; margin: 0 }
 html, body { height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--sky) }
 body {
-  font: 500 15px/1.4 Pretendard, 'Apple SD Gothic Neo', system-ui, sans-serif;
+  font: 500 15px/1.4 Pretendard, system-ui, sans-serif;
   color: var(--night);
   -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
 }
@@ -28,18 +28,18 @@ svg { display: block; width: 1em; height: 1em }
 
 /* 정보 칸: 색은 미니앱의 색을 그대로 이어받는다 */
 .dock {
-  position: relative; z-index: 2; flex: none; height: calc(var(--dock) + var(--safe)); padding: 0 14px calc(18px + var(--safe)) 20px;
+  position: relative; z-index: 2; flex: none; height: calc(var(--dock) + var(--safe)); padding-bottom: calc(18px + var(--safe)); padding-inline: 20px 14px;
   display: flex; align-items: center; gap: 6px; touch-action: none; background: var(--c);
 }
 .who { flex: 1; min-width: 0 }
-.who h2 { font: 400 23px/1.15 var(--show); letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
-.who h2.long { font-size: 18px; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2 }
+.who h2 { font: 400 23px/1.12 var(--show); overflow: hidden; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2 }
 .who p { margin-top: 3px; font-size: 13px; opacity: .72; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 .cta {
-  display: flex; align-items: center; gap: 5px; height: 44px; padding: 0 15px 0 17px; border-radius: 22px;
+  display: flex; align-items: center; gap: 5px; height: 44px; padding-inline: 17px 15px; border-radius: 22px;
   background: var(--ink); color: var(--c); font-weight: 800; font-size: 14.5px; white-space: nowrap; letter-spacing: -.02em;
 }
 .cta[hidden] { display: none }
+[dir=rtl] .cta svg { transform: scaleX(-1) }
 .cta svg { font-size: 16px }
 .ended .cta { animation: call 1s cubic-bezier(.3, 1.6, .5, 1) infinite }
 @keyframes call { 0%, 60%, 100% { transform: none } 25% { transform: scale(1.09) rotate(-1.6deg) } }
@@ -53,14 +53,16 @@ svg { display: block; width: 1em; height: 1em }
   padding: calc(16px + env(safe-area-inset-top, 0px)) 16px 0; display: flex; justify-content: space-between; color: var(--ink);
 }
 #level, #up { display: flex; align-items: center; height: 38px; font: 400 18px/1 var(--show) }
-#level i { font-size: 29px; margin-right: 6px }
-#level b { font-weight: 400; min-width: .62em; text-align: right }
-#up { pointer-events: auto; gap: 5px; padding: 0 15px 0 11px; border-radius: 19px; font-size: 16px; background: color-mix(in srgb, var(--ink) 13%, var(--c)) }
+#level i { font-size: 29px; margin-inline-end: 6px }
+#up, #lang { pointer-events: auto; border-radius: 19px; background: color-mix(in srgb, var(--ink) 13%, var(--c)) }
+#up { gap: 5px; padding-inline: 11px 15px; font-size: 16px }
+#lang { position: relative; display: grid; place-items: center; width: 38px; height: 38px; margin-inline: auto 8px; font-size: 21px }
+#lang select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; font-size: 16px }
 #up svg { font-size: 18px }
 
 #nudge {
   position: fixed; z-index: 4; left: 50%; bottom: calc(var(--dock) + var(--safe) + 76px); transform: translateX(-50%); pointer-events: none;
-  display: flex; align-items: center; gap: 7px; padding: 9px 17px 9px 12px; border-radius: 22px; background: var(--night); color: #fff; font-weight: 700;
+  display: flex; align-items: center; gap: 7px; padding-block: 9px; padding-inline: 12px 17px; border-radius: 22px; white-space: nowrap; background: var(--night); color: #fff; font-weight: 700;
   animation: rise 1.4s ease-in-out infinite;
 }
 #nudge[hidden] { display: none }
@@ -73,7 +75,7 @@ svg { display: block; width: 1em; height: 1em }
 .create form { height: 100%; padding: calc(18px + env(safe-area-inset-top, 0px)) 20px calc(22px + var(--safe)); display: flex; flex-direction: column; gap: 12px }
 .create header { display: flex; justify-content: space-between; align-items: center }
 .create h1 { font: 400 27px/1.2 var(--show) }
-.close { width: 44px; height: 44px; display: grid; place-items: center; font-size: 26px; margin-right: -10px }
+.close { width: 44px; height: 44px; display: grid; place-items: center; font-size: 26px; margin-inline-end: -10px }
 .drop { position: relative; flex: 1; min-height: 0; border-radius: 26px; overflow: hidden; display: grid; place-items: center; background: #ffe3bd; cursor: pointer }
 .pick { display: grid; justify-items: center; gap: 5px; color: #9a4a12 }
 .pick svg { font-size: 62px; margin-bottom: 5px }

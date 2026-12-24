@@ -1,6 +1,7 @@
 import RAPIER from '../../vendor/rapier.js'
 import { THREE, makeStage, ease, clamp } from '../../sdk/stage3d.js'
 import { crossSection, seaweed, wood } from './art.js'
+import { text } from './text.js'
 
 await RAPIER.init()
 const R = 1.75
@@ -120,8 +121,8 @@ const drawDots = () => { dots.innerHTML = Array.from({ length: COUNT }, (_, i) =
 const sayEl = document.getElementById('say')
 let sayT = 9
 let sayHold = 0.55
-const say = (t, small = '', hold = 0.55) => {
-  sayEl.textContent = t
+const say = (line, small = '', hold = 0.55) => {
+  sayEl.textContent = line
   if (small) sayEl.append(Object.assign(document.createElement('small'), { textContent: small }))
   sayT = 0
   sayHold = hold
@@ -150,9 +151,9 @@ const cut = () => {
   combo = grade === 'good' ? combo + 1 : 0
   drawDots()
   if (grade === 'good') {
-    say(combo > 1 ? `완벽 ×${combo}` : '완벽!')
+    say(combo > 1 ? text.combo(combo) : text.perfect)
     ;[0, 4, 7].forEach((n, i) => heaven.tone(523 * 2 ** ((n + Math.min(combo, 8)) / 12), { type: 'triangle', delay: i * 0.05, decay: 0.3, gain: 0.16, echo: 0.5 }))
-  } else say(grade === 'ok' ? '좋아' : out > TARGET ? '두꺼워!' : '얇아!')
+  } else say(grade === 'ok' ? text.ok : out > TARGET ? text.thick : text.thin)
   out = 0
   speed = 1.9 + slices.length * 0.13
   roll.material[1] = roll.material[2] = faces[slices.length % faces.length]
@@ -178,7 +179,7 @@ const finish = () => {
     const good = marks.filter((x) => x === 'good').length
     const err = slices.reduce((a, s) => a + Math.abs(s.thick - TARGET) / TARGET, 0) / slices.length
     setTimeout(() => {
-      say(err < 0.08 ? '김밥 장인' : err < 0.2 ? '분식집 사장님' : err < 0.4 ? '소풍 김밥' : '옆구리 터짐', `10조각 중 ${good}조각 완벽`, 3.4)
+      say(err < 0.08 ? text.master : err < 0.2 ? text.boss : err < 0.4 ? text.picnic : text.burst, text.score(good), 3.4)
       ;[523, 659, 784, 1047, 1319].forEach((f, k) => heaven.tone(f, { type: 'triangle', delay: k * 0.07, decay: 0.5, gain: 0.18, echo: 0.7 }))
       heaven.end({ good })
     }, 750)

@@ -1,12 +1,11 @@
 import RAPIER from '../../vendor/rapier.js'
 import { THREE, makeStage, ease, clamp } from '../../sdk/stage3d.js'
 import { toCells } from './letters.js'
+import { text } from './text.js'
 
 await RAPIER.init()
-const WORDS = ['월요일', '야근', '알람', '숙제', '월요일']
 const LAYERS = 2
 const MAX = 1200
-const REACH = 8.2 // 공 한 방이 닿는 거리
 
 const stage = makeStage({ fov: 26, light: [-16, 44, 40], area: 36, shade: 0.3, shadeColor: 0xa03200, sun: 3.3, env: 0.42 })
 const { scene, camera } = stage
@@ -22,6 +21,8 @@ let finished = false
 let sinceDone = 0
 let dropIn = 0
 let height = 50
+let wide = 17
+let big = 1 // 낱말이 넓으면 공과 한 방의 크기도 그만큼 키운다
 
 const box = new THREE.InstancedMesh(
   new THREE.RoundedBoxGeometry(0.98, 0.98, 0.98, 3, 0.13),
@@ -38,6 +39,7 @@ const colors = ['#ff3605', '#ff430f', '#f52f00', '#ff4d18'].map((c) => new THREE
 
 const build = async (word) => {
   const cells = await toCells(word)
+  if (!cells.length) return false
   world?.free()
   world = new RAPIER.World({ x: 0, y: -42, z: 0 })
   world.createCollider(RAPIER.ColliderDesc.cuboid(200, 1, 200).setTranslation(0, -1, 0).setFriction(0.9))
@@ -56,10 +58,13 @@ const build = async (word) => {
   box.count = bricks.length
   if (box.instanceColor) box.instanceColor.needsUpdate = true
   height = Math.max(...cells.map((c) => c.y)) + 1
+  wide = Math.max(...cells.map((c) => c.x)) * 2 + 1
+  big = Math.max(17, wide) / 17
   throws = 0
   finished = false
   sinceDone = 0
   frame()
+  return true
 }
 
 // 화면에 글자 탑 전체가 들어오게 카메라를 놓는다
@@ -68,7 +73,7 @@ const frame = () => {
   const h = innerHeight
   const half = Math.tan((camera.fov * Math.PI) / 360)
   const needH = (height * 1.34) / 2 / half
-  const needW = (17 * 1.36) / 2 / half / (w / h)
+  const needW = (Math.max(17, wide) * 1.36) / 2 / half / (w / h)
   const d = Math.max(needH, needW)
   camera.position.set(d * 0.4, height * 0.62, d * 0.9)
   camera.lookAt(0, height * 0.47, 0)
@@ -112,16 +117,17 @@ const throwAt = (px, py) => {
   ray.setFromCamera(new THREE.Vector2((px / innerWidth) * 2 - 1, 1 - (py / innerHeight) * 2), camera)
   const aim = ray.ray.intersectPlane(wall, new THREE.Vector3())
   if (!aim) return
-  aim.x = clamp(aim.x, -9, 9)
+  aim.x = clamp(aim.x, -wide / 2 - 0.5, wide / 2 + 0.5)
   aim.y = clamp(aim.y, 2.5, height)
   const from = camera.position.clone().multiplyScalar(0.72).add(new THREE.Vector3(0, -height * 0.12, 0))
   const fly = 0.3
   const v = aim.clone().sub(from).divideScalar(fly)
   v.y += (42 * fly) / 2
   const body = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(from.x, from.y, from.z).setLinvel(v.x, v.y, v.z).setCcdEnabled(true).setAngvel({ x: -9, y: 2, z: 1 }))
-  world.createCollider(RAPIER.ColliderDesc.ball(2.7).setDensity(9).setRestitution(0.15).setFriction(0.6), body)
+  world.createCollider(RAPIER.ColliderDesc.ball(2.7 * big).setDensity(9).setRestitution(0.15).setFriction(0.6), body)
   const mesh = new THREE.Mesh(ballGeo, ballMat)
   mesh.castShadow = true
+  mesh.scale.setScalar(big)
   scene.add(mesh)
   balls.push({ body, mesh, hit: false, dir: v.clone().normalize() })
   if (balls.length > 6) {
@@ -135,6 +141,7 @@ const throwAt = (px, py) => {
 
 const impact = (ball) => {
   const p = ball.body.translation()
+  const reach = 8.2 * big // 공 한 방이 닿는 거리
   let n = 0
   for (const b of bricks) {
     if (b.loose) continue
@@ -142,8 +149,8 @@ const impact = (ball) => {
     const dy = b.home.y - p.y
     const dz = b.home.z - p.z
     const d = Math.hypot(dx, dy)
-    if (d > REACH) continue
-    const k = (1 - d / REACH) ** 0.8
+    if (d > reach) continue
+    const k = (1 - d / reach) ** 0.8
     const s = 1 / (d + 0.6)
     const r = () => 0.65 + Math.random() * 0.7
     release(b, dx * s * 26 * k * r(), (dy * s * 24 + 11) * k * r(), (dz * 3 - 13 * k) * r() + (Math.random() < 0.34 ? 46 * k * r() : 0))
@@ -163,7 +170,7 @@ const impact = (ball) => {
 
 const sayEl = document.getElementById('say')
 let sayT = 9
-const say = (t) => { sayEl.textContent = t; sayT = 0 }
+const say = (line) => { sayEl.textContent = line; sayT = 0 }
 
 const m = new THREE.Matrix4()
 const q = new THREE.Quaternion()
@@ -182,7 +189,7 @@ heaven.loop((dt) => {
   while (carry >= H) {
     carry -= H
     world.step()
-    for (const b of balls) if (!b.hit && b.body.translation().z < 4.4) impact(b)
+    for (const b of balls) if (!b.hit && b.body.translation().z < 1.7 + 2.7 * big) impact(b)
   }
 
   let left = 0
@@ -209,13 +216,13 @@ heaven.loop((dt) => {
     finished = true
     collapse()
     for (const b of bricks) release(b, 0, 6, 0)
-    say(`${current}, ${throws}방 컷`)
+    say(text.done(current.replaceAll('|', ''), throws))
     ;[523, 659, 784, 1047].forEach((f, i) => heaven.tone(f, { type: 'triangle', delay: i * 0.075, decay: 0.4, gain: 0.2, echo: 0.6 }))
     heaven.end({ throws })
   }
   if (finished) {
     sinceDone += dt
-    if (sinceDone > 1.7) next(WORDS[++wordAt % WORDS.length])
+    if (sinceDone > 1.7) next(text.words[++wordAt % text.words.length])
   }
   sayT += dt
   const k = clamp(sayT / 0.28)
@@ -224,21 +231,24 @@ heaven.loop((dt) => {
   stage.draw(dt)
 })
 
-let current = WORDS[0]
+let current = text.words[0]
 let busy = false
 const next = async (word) => {
   if (busy) return
   busy = true
-  current = word
-  await build(word)
-  dropIn = 0.8
-  setTimeout(() => { stage.shake(0.8); heaven.tone(80, { to: 40, decay: 0.3, gain: 0.5 }) }, 300)
+  if (await build(word)) {
+    current = word
+    dropIn = 0.8
+    setTimeout(() => { stage.shake(0.8); heaven.tone(80, { to: 40, decay: 0.3, gain: 0.5 }) }, 300)
+  }
   busy = false
 }
 
 const input = document.getElementById('word')
+input.placeholder = text.other
+input.ariaLabel = text.label
 input.onchange = () => {
-  const w = input.value.replace(/\s/g, '').slice(0, 4)
+  const w = input.value.trim()
   input.value = ''
   input.blur()
   if (w) next(w)

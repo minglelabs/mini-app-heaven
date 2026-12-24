@@ -1,5 +1,6 @@
 // 위로 넘기는 피드. 층(floor) 하나에 미니앱 하나가 산다. 층 사이에는 구름이 있다.
 import { icon } from './icons.js'
+import { lang, local, t } from './i18n.js'
 import { countUp, getStats, isLiked, loadSave, saveSave, toggleLike } from './store.js'
 
 const GAP = 132
@@ -49,17 +50,16 @@ export class Feed {
           <p></p>
         </div>
         <button class="cta" hidden><span></span>${icon.arrow}</button>
-        <button class="act like" aria-label="좋아요">${icon.heart}</button>
-        <button class="act share" aria-label="공유">${icon.share}</button>
+        <button class="act like" aria-label="${t('like')}">${icon.heart}</button>
+        <button class="act share" aria-label="${t('share')}">${icon.share}</button>
       </footer>`
-    el.querySelector('h2').textContent = app.title
-    el.querySelector('h2').classList.toggle('long', app.title.length > 8)
-    el.querySelector('p').textContent = app.by
+    el.querySelector('h2').textContent = local(app.title)
+    el.querySelector('p').textContent = t('house')
 
     const cta = el.querySelector('.cta')
     if (app.link) {
       cta.hidden = false
-      cta.querySelector('span').textContent = app.link.label
+      cta.querySelector('span').textContent = local(app.link.label)
       cta.onclick = () => this.openLink(i)
     }
     const like = el.querySelector('.like')
@@ -71,7 +71,8 @@ export class Feed {
     // allow-same-origin 을 주지 않는다. 미니앱은 피드의 저장소와 화면에 손댈 수 없다.
     frame.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox')
     frame.setAttribute('allow', 'autoplay; accelerometer; gyroscope')
-    frame.title = app.title
+    frame.title = local(app.title)
+    frame.name = `heaven:${lang}` // 미니앱은 이 이름을 읽어 보는 사람의 언어를 안다
     if (app.html) frame.srcdoc = withSdk(app.html)
     else frame.src = `apps/${app.id}/`
     el.querySelector('.stage').append(frame)
@@ -87,12 +88,20 @@ export class Feed {
     this.floors.delete(i)
   }
 
+  /** 언어가 바뀌면 떠 있는 층을 새로 만든다. */
+  rebuild() {
+    const all = [...this.floors.keys()]
+    for (const i of all) this.unmount(i)
+    for (const i of all) this.mount(i)
+    this.place()
+  }
+
   /** 내가 올린 앱에는 실제로 센 숫자를 보여준다. */
   refreshMine(i) {
     const f = this.floors.get(i)
     if (!f?.app.mine) return
     const s = getStats(f.app.id)
-    f.el.querySelector('p').textContent = `플레이 ${s.play ?? 0} · 클릭 ${s.link ?? 0}`
+    f.el.querySelector('p').textContent = t('counts', { play: s.play ?? 0, link: s.link ?? 0 })
   }
 
   // ── 움직이기 ───────────────────────────────────────────────────
@@ -253,7 +262,7 @@ export class Feed {
 
   openLink(i) {
     const f = this.floors.get(i)
-    const url = safeUrl(f?.app.link?.url)
+    const url = safeUrl(local(f?.app.link?.url))
     if (!url) return
     countUp(f.app.id, 'link')
     this.refreshMine(i)
@@ -279,7 +288,8 @@ export class Feed {
 export const safeUrl = (s) => {
   try {
     const u = new URL(s)
-    return u.protocol === 'https:' || u.protocol === 'http:' ? u.href : null
+    // 크롬은 'bad url' 같은 말도 주소로 받아 주므로 점이 있는 진짜 이름인지까지 본다
+    return /^https?:$/.test(u.protocol) && /^[^%]+\.[^%]+$/.test(u.hostname) ? u.href : null
   } catch {
     return null
   }
@@ -293,7 +303,7 @@ export const withSdk = (html) => {
 }
 
 const share = async (app) => {
-  const data = { title: `${app.title} · 미니 앱 천국`, url: location.href }
+  const data = { title: `${local(app.title)} · ${t('brand')}`, url: location.href }
   if (navigator.share) await navigator.share(data).catch(() => {})
   else await navigator.clipboard?.writeText(data.url)
 }

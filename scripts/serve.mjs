@@ -21,7 +21,7 @@ createServer(async (req, res) => {
     if ((await stat(file)).isDirectory()) file = join(file, 'index.html')
     await stat(file)
   } catch {
-    return res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('없는 주소입니다')
+    return res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('Not found')
   }
   res.writeHead(200, {
     'content-type': types[extname(file)] ?? 'application/octet-stream',
@@ -32,5 +32,5 @@ createServer(async (req, res) => {
 }).listen(port, () => {
   const lan = Object.values(networkInterfaces()).flat().find((i) => i.family === 'IPv4' && !i.internal)?.address
   console.log(`http://localhost:${port}`)
-  if (lan) console.log(`같은 와이파이의 폰: http://${lan}:${port}`)
+  if (lan) console.log(`On a phone (same Wi-Fi): http://${lan}:${port}`)
 })

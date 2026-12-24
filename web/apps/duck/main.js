@@ -1,4 +1,5 @@
 import { THREE, makeStage, ease, clamp, mix } from '../../sdk/stage3d.js'
+import { text } from './text.js'
 
 const R = 3.5 // 미끄럼틀 반지름
 const LIP = 1.95 // 바닥에서 가장자리까지의 각도
@@ -264,11 +265,14 @@ const camP = new THREE.Vector3()
 const camL = new THREE.Vector3()
 
 const nEl = document.querySelector('#n b')
+const unitEl = document.querySelector('#n small')
+const count = (n) => { nEl.textContent = n; unitEl.textContent = text.ducks(n) }
+count(0)
 const sayEl = document.getElementById('say')
 let sayT = 9
 let sayFor = 0.7
 let pop = 0
-const say = (t, hold = 0.7) => { sayEl.textContent = t; sayT = 0; sayFor = hold }
+const say = (line, hold = 0.7) => { sayEl.textContent = line; sayT = 0; sayFor = hold }
 
 const reset = () => {
   chunks.forEach((c) => scene.remove(c.g))
@@ -357,7 +361,7 @@ heaven.loop((dt, t) => {
       for (let i = 0; i < 8; i++) splash(f.pos, f.n.clone().multiplyScalar(5 + Math.random() * 4).addScaledVector(f.side, (Math.random() - 0.5) * 9).addScaledVector(f.dir, speed * 0.8), 0.12 + Math.random() * 0.1)
     } else if (o.kind === 'boost') {
       boost = 1.25
-      say('슝!')
+      say(text.boost)
       stage.shake(0.3)
       heaven.noise({ freq: 900, q: 0.5, gain: 0.35, decay: 0.7, attack: 0.05 })
       heaven.tone(200, { to: 900, glide: 0.4, decay: 0.5, type: 'sawtooth', gain: 0.1 })
@@ -366,14 +370,14 @@ heaven.loop((dt, t) => {
     } else {
       stun = 0.7
       stage.shake(0.9)
-      say('아야!')
+      say(text.hit)
       scene.remove(o.mesh)
       heaven.tone(170, { to: 60, decay: 0.3, gain: 0.5 })
       heaven.buzz(30)
       for (const lost of family.splice(-3)) scene.remove(lost)
       for (let i = 0; i < 40; i++) splash(f.pos, f.n.clone().multiplyScalar(4 + Math.random() * 9).addScaledVector(f.side, (Math.random() - 0.5) * 16).addScaledVector(f.dir, speed * 0.6), 0.12 + Math.random() * 0.2)
     }
-    nEl.textContent = family.length
+    count(family.length)
   }
 
   // 물보라
@@ -423,11 +427,11 @@ heaven.loop((dt, t) => {
 
   if (!done && s > END) {
     done = true
-    say(`오리 가족 ${family.length + 1}마리`, 3)
+    say(text.family(family.length + 1), 3)
     ;[523, 659, 784, 1047].forEach((h, i) => heaven.tone(h, { type: 'square', delay: i * 0.09, decay: 0.3, gain: 0.1, echo: 0.6 }))
     heaven.end({ family: family.length })
   }
-  if (done && doneT > 3.4) { reset(); nEl.textContent = 0 }
+  if (done && doneT > 3.4) { reset(); count(0) }
 
   pop = Math.max(0, pop - dt * 5)
   nEl.style.transform = `scale(${1 + 0.35 * Math.sin(pop * Math.PI)})`

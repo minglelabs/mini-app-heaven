@@ -11,10 +11,16 @@
   const inFeed = parent !== window
   const post = (type, data) => inFeed && parent.postMessage({ heaven: 1, type, ...data }, '*')
 
+  // ── 언어: 피드가 이 틀의 이름에 적어 준다. 혼자 열렸을 때는 기기의 언어를 쓴다 ──
+  const tidy = (tag) => /^zh/i.test(tag) ? (/hant|tw|hk|mo/i.test(tag) ? 'zh-Hant' : 'zh-Hans') : tag.split('-')[0].toLowerCase()
+  const lang = /^heaven:(.+)/.exec(window.name)?.[1] ?? tidy(navigator.language)
+  let words = ''
+
   const base = new URL('..', document.currentScript?.src ?? location.href)
+  const fonts = ['fonts.css', ...(/^(zh|vi)/.test(lang) ? [`fonts.${lang.slice(0, 2)}.css`] : [])]
   document.head.insertAdjacentHTML('afterbegin', `
     <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-    <link rel="stylesheet" href="${base}vendor/fonts.css">
+    ${fonts.map((f) => `<link rel="stylesheet" href="${base}vendor/${f}">`).join('')}
     <style>
       :root { --top: 68px }
       html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: none;
@@ -24,13 +30,14 @@
       canvas { display: block }
     </style>`)
 
-  // ── 글꼴: 이 앱에 적힌 글자를 미리 받아 둔다. 처음 나오는 글자가 다른 글꼴로 깜빡이지 않는다 ──
+  // ── 글꼴: 이 앱에 나올 글자를 미리 받아 둔다. 처음 나오는 글자가 다른 글꼴로 깜빡이지 않는다 ──
   addEventListener('load', async () => { // 글꼴 목록(fonts.css)까지 받아진 뒤여야 한다
     const files = [...document.scripts].filter((s) => s.src && !/\/(sdk|vendor)\//.test(s.src)).map((s) => fetch(s.src).then((r) => r.text()).catch(() => ''))
     const text = [document.documentElement.outerHTML, ...await Promise.all(files)].join('\n')
-    if (!text.includes('Bagel Fat One')) return
-    const shown = text.replace(/\/\*[^]*?\*\/|<!--[^]*?-->|(^|\s)\/\/.*$/gm, '')
-    document.fonts.load("40px 'Bagel Fat One'", [...new Set(shown.match(/[가-힣\w×!?.,%+-]/g))].join('')).catch(() => {})
+    if (!text.includes('Heaven')) return
+    // heaven.text() 로 고른 말이 있으면 그 언어 것만, 없으면 코드에 적힌 글자를 전부
+    const shown = words ? words + document.body.textContent : text.replace(/\/\*[^]*?\*\/|<!--[^]*?-->|(^|\s)\/\/.*$/gm, '')
+    document.fonts.load('40px Heaven', [...new Set(shown)].join('')).catch(() => {})
   })
 
   // ── 보일 때만 돈다 ─────────────────────────────────────────────
@@ -204,6 +211,17 @@
   })
 
   window.heaven = {
+    /** 보는 사람의 언어. 'en', 'ko', 'ja', 'zh-Hans', 'zh-Hant', 'es' … */
+    lang,
+    /** 언어별로 적은 말에서 보는 사람 것을 고른다. 빠진 말은 영어로 채운다. text({ en: { hi: 'Hi' }, ko: { hi: '안녕' } }).hi */
+    text(all) {
+      const has = [lang, 'en', ...Object.keys(all)].find((l) => all[l])
+      document.documentElement.lang = has
+      document.documentElement.dir = /^(ar|he|fa|ur)/.test(has) ? 'rtl' : 'ltr'
+      const t = { ...all.en, ...all[has] }
+      words += Object.values(t).join('')
+      return t
+    },
     /** 화면에 보이는 동안 매 프레임 불린다. fn(지난 초, 누적 초) */
     loop: (fn) => loops.push(fn),
     /** 첫 화면을 다 그렸다고 알린다. 이때부터 피드에 나타난다. */

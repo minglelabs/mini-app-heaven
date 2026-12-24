@@ -1,22 +1,24 @@
 <!doctype html>
-<html lang="ko">
+<html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>김밥 썰기</title>
+  <title>Gimbap Slicer</title>
   <meta name="theme-color" content="#ffc61a">
   <script src="../../sdk/heaven.js" data-touch="tap"></script>
   <style>
     body { background: #ffc61a; color: #17251a }
-    #say { position: fixed; left: 0; right: 0; top: calc(var(--top) + 30px); text-align: center; font: 400 54px/1.1 'Bagel Fat One', sans-serif; color: #fff; -webkit-text-stroke: 11px #17251a; paint-order: stroke fill; opacity: 0; pointer-events: none }
+    #say { position: fixed; left: 14px; right: 14px; text-wrap: balance; top: calc(var(--top) + 30px); text-align: center; font: 400 min(54px, 12.4vw)/1.1 Heaven, sans-serif; color: #fff; -webkit-text-stroke: 11px #17251a; paint-order: stroke fill; opacity: 0; pointer-events: none }
     #say small { display: block; font-size: 23px; margin-top: 5px; -webkit-text-stroke-width: 8px }
     #dots { position: fixed; left: 0; right: 0; top: calc(var(--top) + 4px); display: flex; justify-content: center; gap: 7px; pointer-events: none }
     #dots i { width: 13px; height: 13px; border-radius: 50%; background: #d99f00; box-shadow: 0 0 0 3px #ffc61a }
     #dots i.good { background: #17251a } #dots i.ok { background: #7d6a1a } #dots i.bad { background: #e5391b }
+    /* 아랍 글자는 이음매에서 테두리가 뾰족하게 튀어서, 그림자를 둘러 대신한다 */
+    #say:lang(ar), #say:lang(ar) small { -webkit-text-stroke: 0; text-shadow: 5.2px 0px #17251a, 4.7px 2.3px #17251a, 3.2px 4.1px #17251a, 1.2px 5.1px #17251a, -1.2px 5.1px #17251a, -3.2px 4.1px #17251a, -4.7px 2.3px #17251a, -5.2px 0px #17251a, -4.7px -2.3px #17251a, -3.2px -4.1px #17251a, -1.2px -5.1px #17251a, 1.2px -5.1px #17251a, 3.2px -4.1px #17251a, 4.7px -2.3px #17251a }
   </style>
 </head>
 <body>
   <div id="dots"></div>
-  <div id="say"></div>
+  <div id="say" dir="auto"></div>
   <script type="module" src="main.js"></script>
 </body>
 </html>

@@ -2,6 +2,7 @@
 import { icon } from './icons.js'
 import { safeUrl, withSdk } from './feed.js'
 import { addMyApp } from './store.js'
+import { lang, t } from './i18n.js'
 
 const MAX = 5 * 1024 * 1024
 
@@ -11,20 +12,20 @@ export const openCreate = (onPublish) => {
   el.innerHTML = `
     <form>
       <header>
-        <h1>내 미니앱 올리기</h1>
-        <button type="button" class="close" aria-label="닫기">${icon.close}</button>
+        <h1>${t('create')}</h1>
+        <button type="button" class="close" aria-label="${t('close')}">${icon.close}</button>
       </header>
       <label class="drop">
         <input type="file" accept=".html,text/html" hidden>
-        <span class="pick">${icon.file}<b>HTML 파일 고르기</b><small>파일 하나면 됩니다. 최대 5MB</small></span>
+        <span class="pick">${icon.file}<b>${t('pick')}</b><small>${t('pickHint')}</small></span>
       </label>
-      <label class="field"><span>이름</span><input name="title" maxlength="24" placeholder="미니앱 이름" required></label>
+      <label class="field"><span>${t('name')}</span><input name="title" maxlength="32" dir="auto" placeholder="${t('nameHint')}" required></label>
       <div class="pair">
-        <label class="field"><span>버튼</span><input name="label" maxlength="14" placeholder="내 앱 받기"></label>
-        <label class="field"><span>누르면 열릴 곳</span><input name="url" inputmode="url" placeholder="https://"></label>
+        <label class="field"><span>${t('button')}</span><input name="label" maxlength="14" dir="auto" placeholder="${t('buttonHint')}"></label>
+        <label class="field"><span>${t('opens')}</span><input name="url" inputmode="url" dir="ltr" placeholder="https://"></label>
       </div>
       <p class="error" role="alert"></p>
-      <button class="publish" disabled><i>${icon.logo}</i>천국에 올리기</button>
+      <button class="publish" disabled><i>${icon.logo}</i>${t('publish')}</button>
     </form>`
   document.body.append(el)
   requestAnimationFrame(() => el.classList.add('open'))
@@ -49,16 +50,17 @@ export const openCreate = (onPublish) => {
   const take = async (file) => {
     error.textContent = ''
     if (!file) return
-    if (!/\.html?$/i.test(file.name)) return (error.textContent = 'HTML 파일만 올릴 수 있어요.')
-    if (file.size > MAX) return (error.textContent = '5MB보다 작은 파일로 올려 주세요.')
+    if (!/\.html?$/i.test(file.name)) return (error.textContent = t('badType'))
+    if (file.size > MAX) return (error.textContent = t('badSize'))
     const html = await file.text()
     const doc = new DOMParser().parseFromString(html, 'text/html')
     const color = doc.querySelector('meta[name=theme-color]')?.content
     app = { html, color: /^#[0-9a-f]{6}$/i.test(color ?? '') ? color : '#ff5a1f' }
-    form.title.value ||= doc.title.slice(0, 24)
+    form.title.value ||= doc.title.slice(0, 32)
 
     const frame = document.createElement('iframe')
     frame.setAttribute('sandbox', 'allow-scripts')
+    frame.name = `heaven:${lang}`
     frame.srcdoc = withSdk(html)
     drop.classList.add('live')
     drop.querySelector('iframe')?.remove()
@@ -75,15 +77,14 @@ export const openCreate = (onPublish) => {
     e.preventDefault()
     const raw = form.url.value.trim()
     const url = raw ? safeUrl(/^https?:/i.test(raw) ? raw : `https://${raw}`) : null
-    if (raw && !url) return (error.textContent = '링크 주소를 확인해 주세요.')
+    if (raw && !url) return (error.textContent = t('badLink'))
     app = {
       ...app,
       id: `my-${Date.now()}`,
       title: form.title.value.trim(),
-      by: '내 앱',
       mine: true,
       ink: isLight(app.color) ? '#1b1713' : '#ffffff',
-      link: url ? { label: form.label.value.trim() || '열어보기', url } : null,
+      link: url ? { label: form.label.value.trim() || t('open'), url } : null,
     }
     await addMyApp(app)
     close()

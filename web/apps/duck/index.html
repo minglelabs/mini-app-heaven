@@ -1,23 +1,25 @@
 <!doctype html>
-<html lang="ko">
+<html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>오리 슬라이드</title>
+  <title>Duck Slide</title>
   <meta name="theme-color" content="#14c4cf">
   <script src="../../sdk/heaven.js" data-touch="x"></script>
   <style>
     body { background: linear-gradient(#bff3f0, #55dbe0 45%, #14c4cf); color: #06343a }
     canvas { -webkit-mask-image: linear-gradient(#000 88%, transparent); mask-image: linear-gradient(#000 88%, transparent) }
     #n, #say { z-index: 2 }
-    #n { position: fixed; left: 0; right: 0; top: calc(var(--top) - 4px); display: flex; justify-content: center; align-items: center; gap: 6px; font: 400 62px/1 'Bagel Fat One', sans-serif; pointer-events: none }
-    #n b { transform-origin: 100% 85% } /* 커질 때 '마리'를 덮지 않게 왼쪽 위로 자란다 */
+    #n { position: fixed; left: 0; right: 0; top: calc(var(--top) - 4px); display: flex; justify-content: center; align-items: center; gap: 6px; font: 400 62px/1 Heaven, sans-serif; pointer-events: none }
+    #n b { transform-origin: 100% 85% } /* 커질 때 옆 글자를 덮지 않게 왼쪽 위로 자란다 */
     #n small { font-size: 24px; align-self: flex-end; margin-bottom: 7px }
-    #say { position: fixed; left: 0; right: 0; top: calc(var(--top) + 66px); text-align: center; font: 400 34px/1.2 'Bagel Fat One', sans-serif; color: #fff; -webkit-text-stroke: 8px #06343a; paint-order: stroke fill; opacity: 0; pointer-events: none }
+    #say { position: fixed; left: 14px; right: 14px; text-wrap: balance; top: calc(var(--top) + 66px); text-align: center; font: 400 34px/1.2 Heaven, sans-serif; color: #fff; -webkit-text-stroke: 8px #06343a; paint-order: stroke fill; opacity: 0; pointer-events: none }
+    /* 아랍 글자는 이음매에서 테두리가 뾰족하게 튀어서, 그림자를 둘러 대신한다 */
+    #say:lang(ar), #say:lang(ar) small { -webkit-text-stroke: 0; text-shadow: 3.8px 0px #06343a, 3.4px 1.6px #06343a, 2.4px 3.0px #06343a, 0.8px 3.7px #06343a, -0.8px 3.7px #06343a, -2.4px 3.0px #06343a, -3.4px 1.6px #06343a, -3.8px 0px #06343a, -3.4px -1.6px #06343a, -2.4px -3.0px #06343a, -0.8px -3.7px #06343a, 0.8px -3.7px #06343a, 2.4px -3.0px #06343a, 3.4px -1.6px #06343a }
   </style>
 </head>
 <body>
-  <div id="n"><b style="font-weight:400">0</b><small>마리</small></div>
-  <div id="say"></div>
+  <div id="n"><b style="font-weight:400">0</b><small></small></div>
+  <div id="say" dir="auto"></div>
   <script type="module" src="main.js"></script>
 </body>
 </html>
