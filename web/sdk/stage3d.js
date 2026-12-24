@@ -22,7 +22,10 @@ export const makeStage = ({ fov = 32, light = [6, 14, 9], area = 16, shade = 0.2
   key.shadow.blurSamples = 14
   key.shadow.bias = -0.0004
   key.shadow.normalBias = 0.03
-  Object.assign(key.shadow.camera, { left: -area, right: area, top: area, bottom: -area, near: 0.5, far: 70 })
+  // 그림자 계산이 보이는 바닥 안에서 끝나면 그림자가 직선으로 잘리고 그 자리에 실선이 남는다. 빛이 멀면 끝을 더 뒤로 민다
+  const [x, y, z] = light
+  const far = Math.max(70, Math.hypot(x, y, z) + (area * Math.hypot(x, z)) / y + 2)
+  Object.assign(key.shadow.camera, { left: -area, right: area, top: area, bottom: -area, near: 0.5, far })
   scene.add(key, key.target)
 
   if (ground) {
