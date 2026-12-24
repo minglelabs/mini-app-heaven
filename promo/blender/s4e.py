@@ -38,6 +38,6 @@ rows = []
 for f in span():
     sc.frame_set(f)
     rows.append([list(r) for r in cam.matrix_world.inverted()])
-json.dump({"start": span()[0], "view": rows, "lens": cam.data.lens, "phone": [list(ph.matrix_world.translation)]}, open(os.path.join(WORK, "s4e_cam.json"), "w"))
+json.dump({"start": span()[0], "view": rows, "lens": cam.data.lens, "shift": cam.data.shift_y, "phone": [list(ph.matrix_world.translation)]}, open(os.path.join(WORK, "s4e_cam.json"), "w"))
 sc.frame_set(0)
 cli()

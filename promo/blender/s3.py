@@ -6,7 +6,7 @@ from lib import *
 sc = reset(60, samples=48)
 ramp = world("#6cc6ff", "#d3efff", 0.6)
 studio(0.6, 0.18, 0.7)
-cam = camera(50, dof=8, fstop=2.2)
+cam = camera(50, dof=8, fstop=2.2, shift=SAFE)
 GO = 30  # 손끝이 화면을 놓는 순간
 
 

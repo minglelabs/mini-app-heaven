@@ -83,7 +83,7 @@ def frame(a):
         ok = d > 0.35
         q, d, pp = q[ok], d[ok], p[ok]
         F = cam["lens"] / 36 * H
-        x, y = W / 2 + q[:, 0] / d * F, H / 2 - q[:, 1] / d * F
+        x, y = W / 2 + q[:, 0] / d * F, H * (0.5 + cam["shift"]) - q[:, 1] / d * F
         hot = np.clip(heat[ok] if np.ndim(heat) else np.full(ok.sum(), heat), 0, 4)[:, None]
         c = base[ok] + (np.array([1, 0.86, 0.62]) - base[ok]) * np.clip(hot * 0.55, 0, 0.85)
         c = c * (0.5 + 1.5 * hot) * (7.5 / d[:, None]) ** 2 * np.where(big[ok], 7.0, 1.0)[:, None] * S * S / subs * 0.5 * dim[ok][:, None]
@@ -107,7 +107,7 @@ def frame(a):
     out = rgb + (bloom(back) + sky) * (1 - al) + bloom(front)
     white = smooth(52, 59.5, f) ** 2
     if f >= 45:  # 폰에서 터져 나오는 빛
-        xx = (np.linspace(-0.5, 0.5, W)[None, :, None] * W / H) ** 2 + (yy - 0.52) ** 2
+        xx = (np.linspace(-0.5, 0.5, W)[None, :, None] * W / H) ** 2 + (yy - 0.52 - cam["shift"]) ** 2
         k = (f - 45) / 15
         rr = np.sqrt(xx)
         out = out + np.exp(-(f - 45) * 0.42) * (9 * np.exp(-rr / (0.05 + 0.28 * k)) + 1.2 * np.exp(-rr / (0.25 + 0.6 * k))) * np.array([1, 0.74, 0.42])

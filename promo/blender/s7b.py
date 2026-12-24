@@ -8,7 +8,7 @@ sc = reset(90, samples=48)
 TAP = 60
 world("#ffd02e", "#ffb400", 0.62)
 studio(0.66, 0.22, 0.65)
-cam = camera(50, dof=8.4, fstop=2.4)
+cam = camera(50, dof=8.4, fstop=2.4, shift=SAFE)
 lie = lambda f: spring((f - TAP - 3) / FPS, 1.5, 6.5)
 
 

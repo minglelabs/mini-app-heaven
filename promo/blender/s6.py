@@ -12,7 +12,7 @@ for i in (0, 1):
     for ch in range(3):
         drive(ramp.id_data, f'nodes["{ramp.name}"].color_ramp.elements[{i}].color', lambda f, i=i, ch=ch: mix(A[i][ch], B[i][ch], float(f >= UP + 6)), ch)
 studio(0.62, 0.2, 0.7)
-cam = camera(50, dof=8.6, fstop=2.4)
+cam = camera(50, dof=8.6, fstop=2.4, shift=SAFE)
 cam_path(cam, lambda f: (Vector((0.5 * math.cos(f * 0.03), -8.6 - 2.6 * io(seg(f, 96, 132)), 0.6 + 0.2 * seg(f, 0, 75))) + shake(f, DROP, 0.05, 10) + shake(f, PRESS, 0.05, 10, 2), Vector((0, 0, 0.12))))
 
 

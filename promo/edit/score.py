@@ -1,5 +1,6 @@
 """홍보 영상 소리. 120BPM 오리지널 곡과 화면 프레임에 맞춘 효과음을 모두 코드로 합성한다.
   python3 promo/edit/score.py   →  promo/work/score.wav (48kHz, 38초)"""
+import json
 import sys
 import numpy as np
 from numba import njit
@@ -92,6 +93,11 @@ def put(name, at, x, gain=1.0, pan=0.0, wet=0.0):
 
 
 fr = lambda f: f * F
+
+# 손가락이 실제로 닿은 순간은 녹화 기록에서 읽는다. 다시 녹화해도 소리가 어긋나지 않는다
+_log = lambda name: json.load(open(f"promo/work/clips/{name}.json"))
+STACK = [240 + h for h in _log("stairs")["hits"][:3]]
+FEED = [570 + _log("feed")[k] for k in ("1", "2")]  # 김밥, 계단
 bt = lambda b: b * BEAT
 
 
@@ -379,14 +385,14 @@ def song():
     for k, f in enumerate((195, 210, 225)):  # 썰고
         knife(fr(f), k)
     flick(fr(238))
-    for k, f in enumerate((256, 272, 287)):  # 쌓고
+    for k, f in enumerate(STACK):  # 쌓고
         t = T(0.7)
         g = hz((79, 84, 86)[k])
         put("sfx", fr(f), tri(g, len(t)) * env(len(t), 0.001, 0.16) * 0.8 + tri(g * 2, len(t)) * env(len(t), 0.001, 0.08) * 0.3, 0.85, 0, 0.35)
         t = T(0.12)
         put("sfx", fr(f), bp(noise(len(t)) * np.exp(-t / 0.003) * 4, 1100, 5) * env(len(t), 0.0005, 0.03) + sine(170 * np.exp(-t / 0.08) + 60, len(t)) * env(len(t), 0.001, 0.04), 1.4, 0, 0.15)
-    shine(fr(272), (72, 76, 79, 84, 88, 91), 0.06, 0.26, 0.4)
-    put("voice", fr(272), choir((72, 76, 79, 84), 0.35, 0.03, 0.2), 0.55, 0, 0.5)
+    shine(fr(STACK[1]), (72, 76, 79, 84, 88, 91), 0.06, 0.26, 0.4)
+    put("voice", fr(STACK[1]), choir((72, 76, 79, 84), 0.35, 0.03, 0.2), 0.55, 0, 0.5)
     flick(fr(298))
     n = 2 * SR  # 타고: 물소리와 오리 줍는 소리
     wob = 900 + 500 * np.sin(2 * np.pi * 1.1 * np.arange(n) / SR) + 300 * np.sin(2 * np.pi * 2.7 * np.arange(n) / SR)
@@ -467,9 +473,9 @@ def song():
         for j, m in enumerate(w):
             pop(bt(38 + i) + fr(4 + j), m)
     whoosh(fr(572), 0.3, 250, 1600, 0.4)
-    knife(fr(597), 0)
+    knife(fr(FEED[0]), 0)
     t = T(0.6)
-    put("sfx", fr(612), tri(hz(83), len(t)) * env(len(t), 0.001, 0.14), 0.8, 0, 0.35)
+    put("sfx", fr(FEED[1]), tri(hz(83), len(t)) * env(len(t), 0.001, 0.14), 0.8, 0, 0.35)
     for f, m in ((619, 81), (623, 84), (627, 88)):
         pop(fr(f), m, 0.22, 0.3)
     for i, m in enumerate((69, 72, 74)):
@@ -699,7 +705,7 @@ if __name__ == "__main__":
         print(f"{s:2d}  {rms(x[a:b]):6.1f}  " + "  ".join(f"{rms(v[a:b]):5.0f}" for v in parts.values()))
     # 화면 속 사건의 소리가 음악에 묻히지 않는지: 그 순간 0.12초의 효과음/나머지 (dB)
     back = sum(v for k, v in parts.items() if k != "sfx")
-    for name, fs in dict(부서짐=(15, 510, 855), 넘기기=(147, 238, 298, 358, 418, 585, 600, 615, 630, 645), 칼=(195, 210, 225, 597), 쌓기=(256, 272, 287, 612), 오리=(302, 308, 315, 332, 341), 폭발=(465,),
+    for name, fs in dict(부서짐=(15, 510, 855), 넘기기=(147, 238, 298, 358, 418, 585, 600, 615, 630, 645), 칼=(195, 210, 225, FEED[0]), 쌓기=(*STACK, FEED[1]), 오리=(302, 308, 315, 332, 341), 폭발=(465,),
                          파일=(690,), 올리기=(735,), 탭=(780, 788, 795, 799, 802), 건너뛰기=(825, 834, 840, 846), 가게=(966,), 고리=(1008,)).items():
         lv = []
         for f in fs:

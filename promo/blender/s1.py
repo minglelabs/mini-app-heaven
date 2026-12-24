@@ -29,6 +29,7 @@ def path(f):
 
 
 cam_path(cam, path)
+drive(cam.data, "shift_y", lambda f: (SAFE + 0.01) * io(seg(f, 52, 84)))
 blocks, ball = smash("monday", ["#ff2a04", "#ff3a0a", "#f02800", "#ff4a14"])
 
 if IN:

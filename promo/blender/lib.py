@@ -160,10 +160,14 @@ def studio(key=0.62, fill=0.14, rim=0.7, at=(0, 0, 0), k=1.0, warm=(1, 0.95, 0.8
     area(at + Vector((2.5, 5, 6)) * k, at, 3 * k, rim, (1, 1, 1), "rim")
 
 
-def camera(lens=50, loc=(0, -12, 0), look=(0, 0, 0), dof=None, fstop=2.8):
+# 틱톡·릴스·쇼츠의 위쪽 메뉴(약 7%)에 글자가 가리지 않게, 글자가 위에 있는 장면은 렌즈를 밀어 화면을 통째로 내린다
+SAFE = 0.055
+
+
+def camera(lens=50, loc=(0, -12, 0), look=(0, 0, 0), dof=None, fstop=2.8, shift=0.0):
     c = bpy.data.cameras.new("cam")
     c.lens, c.sensor_width, c.sensor_fit = lens, 36, "VERTICAL"
-    c.sensor_height = 36
+    c.sensor_height, c.shift_y = 36, shift
     o = bpy.data.objects.new("cam", c)
     bpy.context.collection.objects.link(o)
     bpy.context.scene.camera = o
@@ -876,7 +880,7 @@ def floor(name, clip, top, bottom, ink, caption, first=-1, last=True, size=1.5, 
     sc = reset(60, samples=samples)
     world(top, bottom, light)
     studio(**(studio_ or {}))
-    cam = camera(50, dof=8.6, fstop=2.2)
+    cam = camera(50, dof=8.6, fstop=2.2, shift=SAFE)
     st = stage(first, last)
     if first:
         cloud_band(st, -first * FLOOR * 0.62, 1)
