@@ -32,8 +32,8 @@ svg { display: block; width: 1em; height: 1em }
   display: flex; align-items: center; gap: 6px; touch-action: none; background: var(--c);
 }
 .who { flex: 1; min-width: 88px }
-.who h2 { font: 400 23px/1.12 var(--show); overflow: hidden; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2 }
-.who p { margin-top: 3px; font-size: 13px; opacity: .72; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.who h2 { margin: -7px -2px; padding: 7px 2px; /* 글자 밖으로 나간 부호가 깎이지 않게 */ font: 400 23px/1.12 var(--show); overflow: hidden; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2 }
+.who p { margin: 0 -2px -3px; padding: 3px 2px; font-size: 13px; opacity: .72; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 .mine .who p { white-space: normal; word-break: keep-all; line-height: 1.25 } /* 센 숫자는 줄을 바꿔서라도 다 보여준다 */
 .cta {
   display: flex; align-items: center; gap: 5px; min-width: 0; height: 44px; padding-inline: 17px 15px; border-radius: 22px;
@@ -41,7 +41,7 @@ svg { display: block; width: 1em; height: 1em }
 }
 .cta[hidden] { display: none }
 [dir=rtl] .cta svg { transform: scaleX(-1) }
-.cta span { overflow: hidden; text-overflow: ellipsis }
+.cta span { margin-inline: -2px; padding: 6px 2px; overflow: hidden; text-overflow: ellipsis }
 .cta svg { flex: none; font-size: 16px }
 .ended .cta { animation: call 1s cubic-bezier(.3, 1.6, .5, 1) infinite }
 @keyframes call { 0%, 60%, 100% { transform: none } 25% { transform: scale(1.09) rotate(-1.6deg) } }

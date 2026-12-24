@@ -293,10 +293,10 @@ export class Feed {
 
 /** 제목이 버튼에 밀려 잘리면 글자를 줄여 끝까지 보여준다. 좁은 폰과 낱말이 긴 언어를 위한 것이다. */
 const fit = (h) => {
-  const cut = () => h.scrollWidth > h.clientWidth || h.scrollHeight > h.clientHeight + 9
+  const cut = () => h.scrollWidth > h.clientWidth || h.scrollHeight > h.clientHeight + 5
   h.style.cssText = ''
   for (let px = 22; px > 13 && cut(); px--) h.style.fontSize = `${px}px`
-  if (cut()) h.style.overflowWrap = 'anywhere'
+  if (cut()) h.style.cssText += '; overflow-wrap: anywhere; margin-block: 0; padding-block: 0'
 }
 
 export const safeUrl = (s) => {
