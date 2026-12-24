@@ -80,9 +80,9 @@ def reset(frames, engine="CYCLES", samples=48):
             d.use = d.type == "METAL"
         c = sc.cycles
         c.device = "GPU"
-        c.samples = samples
+        c.samples = min(samples, 32)  # 잡티는 디노이저가 지운다
         c.use_adaptive_sampling = True
-        c.adaptive_threshold = 0.03
+        c.adaptive_threshold = 0.04
         c.use_denoising = True
         c.denoiser = "OPENIMAGEDENOISE"
         c.denoising_use_gpu = True
