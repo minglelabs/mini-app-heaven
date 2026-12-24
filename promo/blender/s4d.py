@@ -14,7 +14,9 @@ move(ph, lambda f: dict(loc=(0, -0.55, PHONE_Z + 0.06 * math.sin(f * 0.2) + sum(
 steps = ["#ff8fb6", "#ffa6c6", "#ffbdd5", "#ffd2e3"]
 ROW = [(-2.62, -0.35), (-1.42, 0.75), (-0.2, 1.85), (1.02, 2.95)]
 for i, (z, y) in enumerate(ROW):
-    rbox(7, 1.25, 6, 0.16, mat(f"step{i}", steps[i], 0.5, coat=0.3), st, (0, y + 0.05, z - 3), (0, 0, 0), 6)
+    o = rbox(7, 1.25, 6, 0.16, mat(f"step{i}", steps[i], 0.5, coat=0.3), st, (0, y + 0.05, z - 3), (0, 0, 0), 6)
+    if i == 0:  # 맨 앞 단은 세상이 넘어갈 때 폰을 가리지 않게 뒤로 물러난다
+        move(o, lambda f, y=y, z=z: dict(loc=(0, y + 0.05 + 1.05 * io(seg(f, 53, 57)), z - 3)))
 b0, b1, b2 = BEATS
 END = 58
 jelly(st, "#ff2f55", (-1.28, ROW[0][1] - 0.1, ROW[0][0]), 0.62, [(b0, b0 + 10), (b2 + 3, END)], 24, 0.22)
