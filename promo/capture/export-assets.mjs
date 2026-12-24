@@ -13,7 +13,7 @@ const out = await rig.page.evaluate(async () => {
       cut1: art.crossSection(1, 2048).toDataURL(), cut2: art.crossSection(2, 2048).toDataURL(), cut3: art.crossSection(3, 2048).toDataURL(),
       seaweed: art.seaweed().toDataURL(), wood: art.wood().toDataURL(),
     },
-    cells: { 월요일: await toCells('월요일') },
+    cells: { 월요일: await toCells('월요일'), 보: await toCells('보'), 는: await toCells('는'), 숏: await toCells('숏'), 폼: await toCells('폼') },
   }
 })
 for (const [k, v] of Object.entries(out.png)) await writeFile(`promo/work/tex/${k}.png`, Buffer.from(v.split(',')[1], 'base64'))

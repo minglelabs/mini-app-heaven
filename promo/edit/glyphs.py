@@ -1,0 +1,106 @@
+"""글자를 풍선처럼 부풀린 3D 모양으로 만든다. 옆에서 본 두께만 둥글고 앞에서 본 윤곽은 글꼴 그대로라, "르"나 "들"의 틈도 메워지지 않는다.
+  python3 promo/edit/glyphs.py   →  promo/work/glyphs/<글자 코드>.npz"""
+import glob, os, re
+from concurrent.futures import ProcessPoolExecutor
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+from scipy.ndimage import distance_transform_edt, gaussian_filter
+
+FONT, OUT = "promo/work/fonts/BagelFatOne.ttf", "promo/work/glyphs"
+EM, Q = 1000, 5  # 글자 크기(픽셀)와 줄이는 배율: 한 칸이 0.005em
+STEP = Q / EM
+R, DEPTH, PUFF = 0.05, 0.075, 0.035  # 모서리 둥글기, 반 두께, 가운데가 더 부푸는 정도
+RIM = 0.06  # 흰 테두리 두께
+
+
+def smooth(a, b, x):
+    k = np.clip((x - a) / (b - a), 0, 1)
+    return k * k * (3 - 2 * k)
+
+
+def net(s, origin):
+    """표면 그물(naive surface nets): s < 0 이 안쪽"""
+    inside = s < 0
+    n = np.zeros([k - 1 for k in s.shape], np.int8)
+    for dx in (0, 1):
+        for dy in (0, 1):
+            for dz in (0, 1):
+                n += inside[dx:s.shape[0] - 1 + dx, dy:s.shape[1] - 1 + dy, dz:s.shape[2] - 1 + dz]
+    cell = np.argwhere((n > 0) & (n < 8))
+    idx = np.full(n.shape, -1, np.int32)
+    idx[tuple(cell.T)] = np.arange(len(cell))
+    acc, cnt = np.zeros((len(cell), 3)), np.zeros(len(cell))
+    corners = [(a, b, c) for a in (0, 1) for b in (0, 1) for c in (0, 1)]
+    for a in corners:
+        for ax in range(3):
+            if a[ax]:
+                continue
+            b = tuple(1 if i == ax else a[i] for i in range(3))
+            va, vb = s[tuple((cell + a).T)], s[tuple((cell + b).T)]
+            hit = (va < 0) != (vb < 0)
+            t = va[hit] / (va[hit] - vb[hit])
+            p = cell[hit] + np.array(a, float)
+            p[:, ax] += t
+            acc[hit] += p
+            cnt[hit] += 1
+    v = acc / cnt[:, None] * STEP + origin
+    quads = []
+    for ax in range(3):
+        u, w = (ax + 1) % 3, (ax + 2) % 3
+        sl = [slice(1, -1)] * 3
+        sl[ax] = slice(0, -1)
+        lo = inside[tuple(sl)]
+        sl[ax] = slice(1, None)
+        hi = inside[tuple(sl)]
+        e = np.argwhere(lo != hi)
+        flip = lo[tuple(e.T)]
+        e = e + 1
+        e[:, ax] -= 1
+        du, dw = np.eye(3, dtype=int)[u], np.eye(3, dtype=int)[w]
+        q = np.stack([idx[tuple((e - d).T)] for d in (du * 0, du, du + dw, dw)], 1)
+        q[~flip] = q[~flip][:, ::-1]
+        quads.append(q)
+    q = np.concatenate(quads)
+    return v.astype(np.float32), q[(q >= 0).all(1)].astype(np.int32)
+
+
+def solid(d, soft, half, r, puff):
+    """둥근 모서리로 뽑아낸 입체의 거리장. d 는 윤곽까지의 거리(안쪽이 +)"""
+    lift = puff * (1 - np.exp(-np.clip(soft, 0, None) / 0.05))
+    top = half + r + puff + 4 * STEP
+    z = np.arange(-top, top + STEP, STEP)
+    w0 = (r - np.where(d > 0.012, soft, d))[..., None]
+    w1 = np.abs(z) - (half + lift)[..., None]
+    f = np.minimum(np.maximum(w0, w1), 0) + np.hypot(np.clip(w0, 0, None), np.clip(w1, 0, None)) - r
+    return f.astype(np.float32), z[0]
+
+
+def make(ch):
+    f = ImageFont.truetype(FONT, EM)
+    pad = 150
+    im = Image.new("L", (EM + 2 * pad, EM + 2 * pad), 0)
+    ImageDraw.Draw(im).text((pad, pad + EM * 0.8), ch, font=f, fill=255, anchor="ls")
+    a = np.asarray(im) > 127
+    sd = (distance_transform_edt(a) - distance_transform_edt(~a)) / EM
+    sd = gaussian_filter(sd, 1.6)[Q // 2::Q, Q // 2::Q][::-1].T  # x 는 오른쪽, y 는 위
+    soft = gaussian_filter(sd, 0.013 / STEP)
+    k = smooth(0.0, 0.05, sd)
+    soft = sd * (1 - k) + soft * k  # 획 한가운데 능선만 부드럽게
+    x0, y0 = -pad / EM, -(pad + EM * 0.2) / EM
+    out = {}
+    for name, d, half, r, puff in (("face", soft * 0 + sd, DEPTH, R, PUFF), ("rim", sd + RIM, 0.02, 0.03, 0.0)):
+        s, z0 = solid(d, soft if name == "face" else d, half, r, puff)
+        v, q = net(s, np.array([x0, y0, z0]))
+        out[name + "_v"], out[name + "_q"] = v, q
+    np.savez(f"{OUT}/{ord(ch):x}.npz", **out)
+    return ch, len(out["face_v"]), len(out["rim_v"])
+
+
+if __name__ == "__main__":
+    os.makedirs(OUT, exist_ok=True)
+    text = "".join(open(p).read() for p in glob.glob("promo/blender/s*.py"))
+    want = sorted(set("".join(re.findall(r'(?:letters|sticker)\("([^"]+)"', text)) + "하는숏폼넘기면바로플레이") - {" "})
+    with ProcessPoolExecutor(6) as ex:
+        for ch, a, b in ex.map(make, want):
+            print(ch, a, b, end="  ")
+    print(len(want), "글자")

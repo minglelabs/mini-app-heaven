@@ -147,7 +147,7 @@ const clips = {
     for (let i = 0; i < 90 && !(await s.probe()).finished; i++) await s.skip(40)
     await s.skip(260)
     await s.roll(60, async (f) => {
-      const k = f - 13
+      const k = f - 26
       if (k === 0) await s.down(215, 640)
       if (k > 0 && k <= 6) await s.move(215, 640 - 400 * (k / 6) ** 1.6)
       if (k === 7) await s.up()
@@ -164,12 +164,11 @@ const clips = {
       await chop()
       if (i < 2) await s.skip(100)
     }
-    await s.skip(165)
-    await s.stepBack()
-    await s.lead()
+    await s.skip(Number(process.env.WAIT ?? 20))
+    s.log.cuts = []
+    // 앞 장면에서 폰이 날아와 도착하므로 넘기는 손짓은 없다
     await s.roll(60, async (f) => {
-      if (f <= 2) return s.flick(f)
-      if (f % 15 === 0) await s.down(262, 590)
+      if (f && f % 15 === 0) { const q = await s.probe(); s.log.cuts.push((q.out / q.target).toFixed(3)); await s.down(262, 590) }
       if (f > 15 && f % 15 === 3) await s.up()
     })
     await s.done()
@@ -276,7 +275,7 @@ const clips = {
     await go(2)
     for (let i = 0; i < 13; i++) {
       while (Math.abs((await s.probe()).off ?? 9) > 0.2) await s.tick()
-      await s.down(200, 480); await s.tick(); await s.up(); await s.skip(i < 12 ? 60 : 160)
+      await s.down(200, 480); await s.tick(); await s.up(); await s.skip(i < 12 ? 60 : 327)
     }
     await go(1)
     for (let i = 0; i < 4; i++) {
@@ -284,24 +283,36 @@ const clips = {
       await s.down(270, 500); await s.tick(); await s.up(); await s.skip(130)
     }
     await s.skip(120)
-    await s.roll(75, async (f) => {
+    await go(0)
+    await s.roll(90, async (f) => {
       const k = f % 15
-      if (f >= 60) return
+      const floor = Math.floor(f / 15) // 월요일, 김밥, 계단, 오리, 젤리, 은하
+      if (floor === 0) {
+        if (k === 1) await s.down(205, 330)
+        if (k === 3) await s.up()
+        return
+      }
       if (k === 0) await s.down(200, 690)
       if (k > 0 && k < 4) await s.move(200, 690 - [0, 60, 200, 330][k])
       if (k === 4) await s.up()
-      const floor = Math.floor(f / 15) // 0 계단, 1 오리, 2 젤리, 3 은하
-      if (floor === 1 && k === 8) await s.down(150, 520)
-      if (floor === 1 && k > 8 && k < 14) await s.move(150 + (k - 8) * 9, 520)
-      if (floor === 1 && k === 14) await s.up()
-      if (floor === 2 && k === 7) { await s.down(203, 388, 0); await s.down(330, 250, 1); await s.down(70, 510, 2) }
-      if (floor === 2 && k === 14) for (const i of [0, 1, 2]) await s.up(i)
+      if (floor === 3 && k === 8) await s.down(150, 520)
+      if (floor === 3 && k > 8 && k < 14) await s.move(150 + (k - 8) * 9, 520)
+      if (floor === 3 && k === 14) await s.up()
+      if (floor === 4 && k === 6) await s.down(82, 388)
+      if (floor === 4 && k > 6 && k < 14) await s.move(82 + (k - 6) * 34, 388)
+      if (floor === 4 && k === 14) await s.up()
+      if (floor === 5 && k > 7) {
+        const a = -1.2 + (k - 8) * 0.36
+        await s[k === 8 ? 'down' : 'move'](200 + Math.cos(a) * 95, 330 + Math.sin(a) * 105)
+      }
+      if (s.log.tapped === f - 2) await s.up()
     }, async (f) => {
-      if (f < 7 || f > 13 || s.log.stacked) return
-      const { off } = await s.probe()
-      if (off === null || Math.abs(off) > 0.21) return
-      s.log.stacked = f
-      await s.down(270, 500); await s.tick(); await s.up()
+      const floor = Math.floor(f / 15), k = f % 15
+      if (k < 6 || k > 12 || s.log[floor] !== undefined || (floor !== 1 && floor !== 2)) return
+      const q = await s.probe()
+      if (floor === 1 ? q.state !== 'cut' || q.out < q.target * 0.985 : q.off === null || Math.abs(q.off) > 0.21) return
+      s.log[floor] = s.log.tapped = f
+      await s.down(270, 500)
     })
     await s.done()
   },
@@ -319,14 +330,13 @@ const clips = {
     await s.roll(150, async (f) => {
       if (f === 26) await s.down(...pick)
       if (f === 29) await s.up()
-      if (f === 30) { await page.setInputFiles('input[type=file]', 'examples/reaction/index.html'); await new Promise((ok) => setTimeout(ok, 500)) }
+      if (f === 30) { await page.addInitScript(() => { if (window !== top) Math.random = () => 0 }); await page.setInputFiles('input[type=file]', 'examples/reaction/index.html'); await new Promise((ok) => setTimeout(ok, 500)) }
       if (f >= 42 && f <= 54) await type('input[name=label]', '내 앱 받기', Math.ceil((f - 41) / 2))
       if (f >= 50 && f <= 66) await type('input[name=url]', 'https://myapp.kr', f - 49)
       if (f === 74) await s.down(...pub)
       if (f === 77) { await s.up(); await new Promise((ok) => setTimeout(ok, 300)) }
       if (f > 90) {
         const app = await s.rig.app()
-        if (f === 91) await app.evaluate(() => { Math.random = () => 0 })
         const go = await app?.evaluate(() => document.querySelector('button')?.className === 'go').catch(() => false)
         if (go && !s.log.go) { s.log.go = f }
         if (s.log.go && f === s.log.go + 6) await s.down(195, 470)
@@ -350,14 +360,29 @@ const clips = {
       return [r.x + r.width / 2, r.y + r.height / 2]
     })
     await s.rig.page.evaluate(() => { window.open = () => null })
-    await s.roll(150, async (f) => {
+    await s.roll(90, async (f) => {
       if (f === 0) await s.down(262, 590)
       if (f === 3) await s.up()
-      if (f === 90) await s.down(...b)
-      if (f === 95) await s.up()
+      if (f === 60) await s.down(...b)
+      if (f === 65) await s.up()
     })
     await s.done()
   },
+}
+
+// 앱 화면에서 게임을 뺀 셸만. 투명한 그림이라 3D 장면 위에 얹을 수 있다
+clips.tower = async () => { // 막 켠 월요일
+  const s = await studio('tower')
+  await s.skip(1500)
+  await s.roll(1)
+  await s.done()
+}
+clips.chrome = async () => {
+  const s = await studio('chrome')
+  await s.rig.page.addStyleTag({ content: 'html, body, body *:not(button):not(a) { background: transparent !important } iframe { visibility: hidden !important }' })
+  await s.skip(100)
+  await s.rig.page.screenshot({ path: `${OUT}/chrome/0001.png`, omitBackground: true })
+  await s.rig.close()
 }
 
 const [only] = process.argv.slice(2)
