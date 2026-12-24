@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>오리 슬라이드</title>
+  <meta name="theme-color" content="#14c4cf">
+  <script src="../../sdk/heaven.js" data-touch="x"></script>
+  <style>
+    body { background: linear-gradient(#bff3f0, #55dbe0 45%, #14c4cf); color: #06343a }
+    canvas { -webkit-mask-image: linear-gradient(#000 88%, transparent); mask-image: linear-gradient(#000 88%, transparent) }
+    #n, #say { z-index: 2 }
+    #n { position: fixed; left: 0; right: 0; top: calc(var(--top) - 4px); display: flex; justify-content: center; align-items: center; gap: 6px; font: 400 62px/1 'Bagel Fat One', sans-serif; pointer-events: none }
+    #n small { font-size: 24px; align-self: flex-end; margin-bottom: 7px }
+    #say { position: fixed; left: 0; right: 0; top: calc(var(--top) + 66px); text-align: center; font: 400 34px/1.2 'Bagel Fat One', sans-serif; color: #fff; -webkit-text-stroke: 8px #06343a; paint-order: stroke fill; opacity: 0; pointer-events: none }
+  </style>
+</head>
+<body>
+  <div id="n"><b style="font-weight:400">0</b><small>마리</small></div>
+  <div id="say"></div>
+  <script type="module" src="main.js"></script>
+</body>
+</html>

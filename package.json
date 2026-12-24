@@ -1,0 +1,24 @@
+{
+  "name": "mini-app-heaven",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "위로 넘기면 바로 플레이되는 미니앱 피드",
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "vendor": "node scripts/vendor.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@fontsource/bagel-fat-one": "^5.3.1",
+    "@fontsource/black-han-sans": "^5.3.1",
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.1"
+  }
+}

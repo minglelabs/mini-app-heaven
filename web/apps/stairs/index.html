@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>천국의 계단</title>
+  <meta name="theme-color" content="#7fd0ff">
+  <script src="../../sdk/heaven.js" data-touch="tap"></script>
+  <style>
+    body { background: #7fd0ff; color: #0f2f57 }
+    #n { position: fixed; left: 0; right: 0; top: calc(var(--top) - 6px); text-align: center; font: 400 92px/1 'Bagel Fat One', sans-serif; pointer-events: none }
+    /* 탑이 아래 정보 칸으로 자연스럽게 사라지게 */
+    #n, #say { z-index: 2 }
+    canvas { -webkit-mask-image: linear-gradient(#000 80%, transparent); mask-image: linear-gradient(#000 80%, transparent) }
+    #say { position: fixed; left: 0; right: 0; top: calc(var(--top) + 92px); text-align: center; font: 400 30px/1.2 'Bagel Fat One', sans-serif; opacity: 0; pointer-events: none }
+  </style>
+</head>
+<body>
+  <div id="n">0</div>
+  <div id="say"></div>
+  <script type="module" src="main.js"></script>
+</body>
+</html>

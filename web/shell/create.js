@@ -1,0 +1,97 @@
+// 올리기 화면. HTML 파일 하나를 고르면 그 자리에서 돌려 보고, 이름과 버튼을 달아 피드에 올린다.
+import { icon } from './icons.js'
+import { safeUrl, withSdk } from './feed.js'
+import { addMyApp } from './store.js'
+
+const MAX = 5 * 1024 * 1024
+
+export const openCreate = (onPublish) => {
+  const el = document.createElement('div')
+  el.className = 'create'
+  el.innerHTML = `
+    <form>
+      <header>
+        <h1>내 미니앱 올리기</h1>
+        <button type="button" class="close" aria-label="닫기">${icon.close}</button>
+      </header>
+      <label class="drop">
+        <input type="file" accept=".html,text/html" hidden>
+        <span class="pick">${icon.file}<b>HTML 파일 고르기</b><small>파일 하나면 됩니다. 최대 5MB</small></span>
+      </label>
+      <label class="field"><span>이름</span><input name="title" maxlength="24" placeholder="미니앱 이름" required></label>
+      <div class="pair">
+        <label class="field"><span>버튼</span><input name="label" maxlength="14" placeholder="내 앱 받기"></label>
+        <label class="field"><span>누르면 열릴 곳</span><input name="url" inputmode="url" placeholder="https://"></label>
+      </div>
+      <p class="error" role="alert"></p>
+      <button class="publish" disabled><i>${icon.logo}</i>천국에 올리기</button>
+    </form>`
+  document.body.append(el)
+  requestAnimationFrame(() => el.classList.add('open'))
+
+  const form = el.querySelector('form')
+  const drop = el.querySelector('.drop')
+  const error = el.querySelector('.error')
+  const publish = el.querySelector('.publish')
+  let app = null
+
+  const close = () => {
+    el.classList.remove('open')
+    removeEventListener('message', onReady)
+    setTimeout(() => el.remove(), 420)
+  }
+  const onReady = (e) => {
+    const f = drop.querySelector('iframe')
+    if (e.source === f?.contentWindow && e.data?.type === 'ready') f.contentWindow.postMessage({ heaven: 1, type: 'enter' }, '*')
+  }
+  addEventListener('message', onReady)
+
+  const take = async (file) => {
+    error.textContent = ''
+    if (!file) return
+    if (!/\.html?$/i.test(file.name)) return (error.textContent = 'HTML 파일만 올릴 수 있어요.')
+    if (file.size > MAX) return (error.textContent = '5MB보다 작은 파일로 올려 주세요.')
+    const html = await file.text()
+    const doc = new DOMParser().parseFromString(html, 'text/html')
+    const color = doc.querySelector('meta[name=theme-color]')?.content
+    app = { html, color: /^#[0-9a-f]{6}$/i.test(color ?? '') ? color : '#ff5a1f' }
+    form.title.value ||= doc.title.slice(0, 24)
+
+    const frame = document.createElement('iframe')
+    frame.setAttribute('sandbox', 'allow-scripts')
+    frame.srcdoc = withSdk(html)
+    drop.classList.add('live')
+    drop.querySelector('iframe')?.remove()
+    drop.append(frame)
+    drop.style.setProperty('--c', app.color)
+    publish.disabled = false
+  }
+  drop.querySelector('input').onchange = (e) => take(e.target.files[0])
+  drop.ondragover = (e) => e.preventDefault()
+  drop.ondrop = (e) => { e.preventDefault(); take(e.dataTransfer.files[0]) }
+  el.querySelector('.close').onclick = close
+
+  form.onsubmit = async (e) => {
+    e.preventDefault()
+    const raw = form.url.value.trim()
+    const url = raw ? safeUrl(/^https?:/i.test(raw) ? raw : `https://${raw}`) : null
+    if (raw && !url) return (error.textContent = '링크 주소를 확인해 주세요.')
+    app = {
+      ...app,
+      id: `my-${Date.now()}`,
+      title: form.title.value.trim(),
+      by: '내 앱',
+      mine: true,
+      ink: isLight(app.color) ? '#1b1713' : '#ffffff',
+      link: url ? { label: form.label.value.trim() || '열어보기', url } : null,
+    }
+    await addMyApp(app)
+    close()
+    onPublish(app)
+  }
+}
+
+const isLight = (hex) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+  return r * 0.299 + g * 0.587 + b * 0.114 > 150
+}

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>월요일 부수기</title>
+  <meta name="theme-color" content="#ffcf9f">
+  <script src="../../sdk/heaven.js" data-touch="tap"></script>
+  <style>
+    body { background: #ffcf9f; color: #3b1407 }
+    #say { position: fixed; left: 0; right: 0; top: calc(var(--top) + 6px); text-align: center; font: 400 34px/1.15 'Bagel Fat One', sans-serif; opacity: 0; pointer-events: none }
+    #word { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); width: 236px; height: 46px; border: 0; border-radius: 23px; padding: 0 18px; box-sizing: border-box;
+      text-align: center; font: 700 16px Pretendard, 'Apple SD Gothic Neo', sans-serif; color: #3b1407; background: #ffe6cb; outline-color: #3b1407 }
+    #word::placeholder { color: #a5673d; opacity: 1 }
+  </style>
+</head>
+<body>
+  <div id="say"></div>
+  <input id="word" maxlength="4" placeholder="다른 거 부수기" enterkeyhint="done" aria-label="부수고 싶은 말">
+  <script type="module" src="main.js"></script>
+</body>
+</html>

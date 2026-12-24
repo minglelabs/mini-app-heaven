@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>내 반응속도는 몇 살?</title>
+<meta name="theme-color" content="#2fd36f">
+<style>
+  /* 미니앱 천국에 올릴 수 있는 가장 단순한 예: HTML 파일 하나 */
+  body { margin: 0; height: 100vh; display: grid; place-content: center; justify-items: center; gap: 26px; background: #2fd36f; color: #06331a; text-align: center; font-family: 'Bagel Fat One', sans-serif }
+  h1 { margin: 0; font-size: 34px; font-weight: 400; line-height: 1.2; min-height: 84px; display: grid; align-content: end }
+  h1 small { font-size: 22px }
+  button { width: 250px; height: 250px; border: 0; border-radius: 50%; font: 400 46px 'Bagel Fat One', sans-serif; color: #fff; background: #0c4a28; box-shadow: 0 20px 0 #06331a; transform: translateY(0); touch-action: manipulation }
+  button.go { background: #ff4a1c; box-shadow: 0 20px 0 #b32500 }
+  button.in { transform: translateY(16px); box-shadow: 0 4px 0 #06331a }
+  button.go.in { box-shadow: 0 4px 0 #b32500 }
+</style>
+</head>
+<body>
+<h1>빨간색이 되면<br>바로 누르세요</h1>
+<button>기다려…</button>
+<script>
+  const b = document.querySelector('button')
+  const h = document.querySelector('h1')
+  let state = 'wait'
+  let at = 0
+  let timer
+  const wait = () => {
+    state = 'wait'
+    b.className = ''
+    b.textContent = '기다려…'
+    timer = setTimeout(() => {
+      state = 'go'
+      at = performance.now()
+      b.className = 'go'
+      b.textContent = '지금!'
+    }, 1200 + Math.random() * 1600)
+  }
+  b.onpointerdown = () => {
+    b.classList.add('in')
+    clearTimeout(timer)
+    if (state === 'go') {
+      const ms = Math.round(performance.now() - at)
+      const age = Math.min(99, Math.max(8, Math.round(14 + (ms - 170) / 7)))
+      h.innerHTML = `${age}살의 반응속도!<br><small>${ms}ms</small>`
+      b.textContent = '한 번 더'
+      state = 'done'
+      window.heaven?.end({ ms })
+    } else if (state === 'wait') {
+      h.innerHTML = '너무 빨라요!<br><small>빨간색이 된 다음에 눌러요</small>'
+      wait()
+    } else {
+      h.innerHTML = '빨간색이 되면<br>바로 누르세요'
+      wait()
+    }
+  }
+  b.onpointerup = b.onpointercancel = () => b.classList.remove('in')
+  wait()
+</script>
+</body>
+</html>

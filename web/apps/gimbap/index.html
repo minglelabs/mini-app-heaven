@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>김밥 썰기</title>
+  <meta name="theme-color" content="#ffc61a">
+  <script src="../../sdk/heaven.js" data-touch="tap"></script>
+  <style>
+    body { background: #ffc61a; color: #17251a }
+    #say { position: fixed; left: 0; right: 0; top: calc(var(--top) + 30px); text-align: center; font: 400 54px/1.1 'Bagel Fat One', sans-serif; color: #fff; -webkit-text-stroke: 11px #17251a; paint-order: stroke fill; opacity: 0; pointer-events: none }
+    #say small { display: block; font-size: 23px; margin-top: 5px; -webkit-text-stroke-width: 8px }
+    #dots { position: fixed; left: 0; right: 0; top: calc(var(--top) + 4px); display: flex; justify-content: center; gap: 7px; pointer-events: none }
+    #dots i { width: 13px; height: 13px; border-radius: 50%; background: #d99f00; box-shadow: 0 0 0 3px #ffc61a }
+    #dots i.good { background: #17251a } #dots i.ok { background: #7d6a1a } #dots i.bad { background: #e5391b }
+  </style>
+</head>
+<body>
+  <div id="dots"></div>
+  <div id="say"></div>
+  <script type="module" src="main.js"></script>
+</body>
+</html>

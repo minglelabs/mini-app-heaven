@@ -1,0 +1,8 @@
+[
+  { "id": "monday", "title": "월요일 부수기", "by": "천국 직영", "color": "#ffcf9f", "ink": "#3b1407" },
+  { "id": "gimbap", "title": "김밥 썰기", "by": "천국 직영", "color": "#ffc61a", "ink": "#17251a", "link": { "label": "근처 김밥집", "url": "https://map.naver.com/p/search/%EA%B9%80%EB%B0%A5" } },
+  { "id": "stairs", "title": "천국의 계단", "by": "천국 직영", "color": "#7fd0ff", "ink": "#0f2f57" },
+  { "id": "duck", "title": "오리 슬라이드", "by": "천국 직영", "color": "#14c4cf", "ink": "#06343a" },
+  { "id": "jelly", "title": "젤리 성가대", "by": "천국 직영", "color": "#ff8db4", "ink": "#4d0a2c" },
+  { "id": "galaxy", "title": "손끝 은하", "by": "천국 직영", "color": "#0a0a20", "ink": "#ffe2a0" }
+]
