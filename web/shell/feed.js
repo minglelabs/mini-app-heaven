@@ -22,7 +22,8 @@ export class Feed {
     this.shownAt = 0
 
     addEventListener('message', (e) => this.onMessage(e))
-    addEventListener('resize', () => this.place())
+    addEventListener('resize', () => (this.place(), this.fitAll()))
+    document.fonts.addEventListener('loadingdone', () => this.fitAll())
     addEventListener('keydown', (e) => !e.target.closest('input, textarea') && this.onKey(e.key))
     root.addEventListener('wheel', (e) => this.onWheel(e.deltaY), { passive: true })
     document.addEventListener('visibilitychange', () => this.tell(this.current, document.hidden ? 'leave' : 'enter'))
@@ -38,7 +39,7 @@ export class Feed {
     if (i < 0 || this.floors.has(i)) return
     const app = this.appAt(i)
     const el = document.createElement('section')
-    el.className = 'floor'
+    el.className = app.mine ? 'floor mine' : 'floor'
     el.style.setProperty('--c', app.color)
     el.style.setProperty('--ink', app.ink ?? '#1b1713')
     el.innerHTML = `
@@ -81,6 +82,11 @@ export class Feed {
     this.root.append(el)
     this.floors.set(i, { el, frame, app, ready: false })
     this.refreshMine(i)
+    fit(el.querySelector('h2'))
+  }
+
+  fitAll() {
+    for (const { el } of this.floors.values()) fit(el.querySelector('h2'))
   }
 
   unmount(i) {
@@ -101,7 +107,7 @@ export class Feed {
     const f = this.floors.get(i)
     if (!f?.app.mine) return
     const s = getStats(f.app.id)
-    f.el.querySelector('p').textContent = t('counts', { play: s.play ?? 0, link: s.link ?? 0 })
+    f.el.querySelector('p').textContent = t('counts', { play: s.play ?? 0, link: s.link ?? 0 }).replace(/ (?=\d)/g, '\u00a0') // 말과 숫자가 떨어지지 않게
   }
 
   // ── 움직이기 ───────────────────────────────────────────────────
@@ -283,6 +289,14 @@ export class Feed {
     }
     this.settle(this.current + 1)
   }
+}
+
+/** 제목이 버튼에 밀려 잘리면 글자를 줄여 끝까지 보여준다. 좁은 폰과 낱말이 긴 언어를 위한 것이다. */
+const fit = (h) => {
+  const cut = () => h.scrollWidth > h.clientWidth || h.scrollHeight > h.clientHeight + 9
+  h.style.cssText = ''
+  for (let px = 22; px > 13 && cut(); px--) h.style.fontSize = `${px}px`
+  if (cut()) h.style.overflowWrap = 'anywhere'
 }
 
 export const safeUrl = (s) => {

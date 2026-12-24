@@ -6,7 +6,7 @@ export const text = heaven.text({
   'zh-Hans': { hint: '用手指搅一搅' },
   'zh-Hant': { hint: '用手指攪一攪' },
   es: { hint: 'Revuélvela con el dedo' },
-  pt: { hint: 'Mexa com o dedo' },
+  pt: { hint: 'Gire com o dedo' },
   fr: { hint: 'Remue-la du bout du doigt' },
   de: { hint: 'Rühr mit dem Finger um' },
   it: { hint: 'Mescola con il dito' },

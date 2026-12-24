@@ -14,6 +14,6 @@ export const text = heaven.text({
   vi: { ducks: () => 'con', boost: 'Vèo!', hit: 'Ui da!', family: (n) => `Gia đình vịt ${n} con` },
   th: { ducks: () => 'ตัว', boost: 'ฟิ้ว!', hit: 'โอ๊ย!', family: (n) => `ครอบครัวเป็ด ${n} ตัว` },
   id: { ducks: () => 'ekor', boost: 'Wuss!', hit: 'Aduh!', family: (n) => `Keluarga bebek: ${n} ekor` },
-  hi: { ducks: () => 'बत्तख', boost: 'वूश!', hit: 'उई!', family: (n) => `बत्तख परिवार: ${n}` },
+  hi: { ducks: (n) => (n === 1 ? 'बत्तख' : 'बत्तखें'), boost: 'वूश!', hit: 'उई!', family: (n) => `बत्तख परिवार: ${n}` },
   ar: { ducks: (n) => (n > 2 && n < 11 ? 'بطات' : 'بطة'), boost: 'وووش!', hit: 'آخ!', family: (n) => `عائلة البط: ${n}` },
 })

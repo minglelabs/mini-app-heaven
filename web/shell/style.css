@@ -31,21 +31,29 @@ svg { display: block; width: 1em; height: 1em }
   position: relative; z-index: 2; flex: none; height: calc(var(--dock) + var(--safe)); padding-bottom: calc(18px + var(--safe)); padding-inline: 20px 14px;
   display: flex; align-items: center; gap: 6px; touch-action: none; background: var(--c);
 }
-.who { flex: 1; min-width: 0 }
+.who { flex: 1; min-width: 88px }
 .who h2 { font: 400 23px/1.12 var(--show); overflow: hidden; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2 }
 .who p { margin-top: 3px; font-size: 13px; opacity: .72; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.mine .who p { white-space: normal; word-break: keep-all; line-height: 1.25 } /* 센 숫자는 줄을 바꿔서라도 다 보여준다 */
 .cta {
-  display: flex; align-items: center; gap: 5px; height: 44px; padding-inline: 17px 15px; border-radius: 22px;
+  display: flex; align-items: center; gap: 5px; min-width: 0; height: 44px; padding-inline: 17px 15px; border-radius: 22px;
   background: var(--ink); color: var(--c); font-weight: 800; font-size: 14.5px; white-space: nowrap; letter-spacing: -.02em;
 }
 .cta[hidden] { display: none }
 [dir=rtl] .cta svg { transform: scaleX(-1) }
-.cta svg { font-size: 16px }
+.cta span { overflow: hidden; text-overflow: ellipsis }
+.cta svg { flex: none; font-size: 16px }
 .ended .cta { animation: call 1s cubic-bezier(.3, 1.6, .5, 1) infinite }
 @keyframes call { 0%, 60%, 100% { transform: none } 25% { transform: scale(1.09) rotate(-1.6deg) } }
-.act { display: grid; place-items: center; width: 42px; height: 44px; font-size: 25px }
+.act { flex: none; display: grid; place-items: center; width: 42px; height: 44px; font-size: 25px }
 .act:active, .cta:active, #up:active, .publish:active { transform: scale(.94) }
 .like.on path { fill: currentColor }
+@media (max-width: 379px) { /* 좁은 폰에서는 제목 자리를 넓힌다 */
+  .dock { padding-inline: 17px 9px; gap: 4px }
+  .cta { padding-inline: 13px 11px }
+  .act { width: 39px }
+  .who p { font-size: 12px }
+}
 
 /* 위쪽: 지금 몇 층인지, 그리고 올리기 */
 #bar {
