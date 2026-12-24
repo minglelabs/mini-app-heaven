@@ -571,7 +571,7 @@ def song():
     put("sfx", bt(66), boom(110, 32, 0.8), 1.0, 0, 0.3)
     put("drum", bt(66), crash(1.3), 0.7, 0, 0.35)
     whoosh(fr(988), 0.7, 250, 5000, 0.6, -0.4, 0.4, 0.6)
-    for b, d, c in ((66, 1.0, FA), (68, 1.0, SO), (70, 2.4, DO)):
+    for b, d, c in ((66, 1.0, FA), (68, 1.0, SO), (70, 3.2, DO)):
         v = [c[0] + 12] + [m for m in c[1]] + [c[1][1] + 12, c[1][2] + 12]
         put("voice", bt(b), choir(v, d, 0.06 if b != 66 else 0.12, 0.35 if b < 70 else 0.6), 0.95, 0, 0.6)
         put("music", bt(b), stab([m + 12 for m in c[1]] + [c[0] + 12], d * 0.95, 0.55, 0.3 if b < 70 else 0.7, 0.02), 0.8, 0, 0.35)
@@ -670,6 +670,9 @@ def mix():
     fx = fx - 0.5 * low  # 쿵 소리의 아주 낮은 부분은 덜어낸다
     parts = dict(kick=bus["kick"] * 0.46, drum=bus["drum"] * 1.15, bass=bus["bass"] * 0.7 * d, music=bus["music"] * 1.5 * d,
                  voice=bus["voice"] * 1.5 * (0.45 + 0.55 * d), sfx=fx * 0.5, lofi=lofi * 0.8, wet=wet * 0.5 * (0.5 + 0.5 * d))
+    # "보는 숏폼" 동안은 다른 소리를 다 끊어서, 작은 스피커 소리만 덩그러니 남긴다
+    hush = np.interp(np.arange(len(duck)), np.array([478, 486, 501, 505]) * F, [1, 0.03, 0.03, 1])[:, None]
+    parts = {k: v if k == "lofi" else v * hush for k, v in parts.items()}
     x = sum(parts.values())[:N]
     x = balance(sosfilt(butter(2, 28, "hp", fs=SR, output="sos"), x, axis=0))
     side = sosfilt(butter(1, 250, "hp", fs=SR, output="sos"), (x[:, 0] - x[:, 1]) / 2) * 0.8  # 좌우로 조금 더 넓게
