@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="../../sdk/heaven.js" data-touch="tap"></script>
+<script src="bridge.js"></script>
+<script src="frame.js"></script>
+<meta charset="utf-8">
+<title>Parking Lot Escape</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#c6d0dd;font:700 15px/1.3 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;color:#1d2330;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block;position:fixed;left:0;top:0}#o{pointer-events:none}
+#end{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;background:rgba(20,26,40,.55)}
+#end .x{width:120px;height:120px;border-radius:50%;background:#e0262c;box-shadow:0 0 0 7px #fff,0 8px 0 7px #8e1216;color:#fff;font-size:86px;line-height:120px;font-weight:800}
+#end .ok{background:#2fb84a;box-shadow:0 0 0 7px #fff,0 8px 0 7px #1c7a2e;font-size:70px}
+#end h2{margin:8px 0 0;font-size:38px;font-weight:800;color:#fff;text-shadow:0 3px 0 #1d2330}#end p{margin:0;color:#e8ecf4;font-weight:700;font-size:16px}
+#end button{border:0;border-radius:16px;min-height:58px;min-width:220px;font:inherit;font-size:21px;background:#ff9a1f;box-shadow:0 5px 0 #c2650a;cursor:pointer;color:#fff;margin-top:6px}
+html:lang(th),html:lang(th) body{line-height:1.45}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas><canvas id="o"></canvas>
+<div id="end"><div class="x" id="endX">✕</div><h2 id="endH"></h2><p id="endP"></p><button id="endB"></button></div>
+
+<script>addEventListener('error',e=>adslopSays({adslop:'error',text:String(e.message||'load').slice(0,200)},'*'),true)</script>
+<script id="i18n">
+/* i18n. I18N holds every string this page shows, in 11 languages; tr('key',{n:3}) returns it in the visitor's language
+   and fills {n}. An element with data-tr="key" gets its text here. The code under I18N is the same in every site/*.html.
+   Language: ?lang= in the address, then the one chosen on the home page, then the device's languages, else English. Arabic (ar, arz) turns the page right-to-left.
+   A new string needs a line in all 11 languages. Call tr() from the drawing script, not from #logic (scripts/sim.js runs #logic alone). */
+const I18N={
+en:{title:"Parking Lot Escape",level:"Level {n}",first:"This one boards first",noRoom:"No free spot",win:"Everyone's on board!",lose:"The spots are full",winP:"Level {n} cleared · {cars} cars sent off",loseP:"First move out the cars that match the colour of the people at the front",late:"Time's up!",lateP:"Send off the cars blocking the way first, and don't stop",next:"Next level",retry:"Try again"},
+ko:{title:"주차장 탈출",level:"레벨 {n}",first:"이 손님부터 타요",noRoom:"자리가 없어요",win:"모두 태웠어요!",lose:"자리가 꽉 찼어요",winP:"레벨 {n} 성공 · {cars}대 출발",loseP:"앞줄 사람 색과 같은 차를 먼저 빼주세요",late:"시간이 다 됐어요",lateP:"길을 막은 차부터 쉬지 말고 빼 보세요",next:"다음 판",retry:"다시 하기"},
+ja:{title:"駐車場からの脱出",level:"レベル {n}",first:"この人から乗るよ",noRoom:"空きがないよ",win:"全員乗せた！",lose:"駐車スペースが満車",winP:"レベル {n} クリア · {cars}台出発",loseP:"先頭の人と同じ色の車から出そう",late:"時間切れ！",lateP:"道をふさぐ車から休まず出そう",next:"次へ",retry:"もう一度"},
+'zh-Hans':{title:"停车场大逃脱",level:"第 {n} 关",first:"这位先上车",noRoom:"没有车位了",win:"全部上车了！",lose:"车位停满了",winP:"第 {n} 关通过 · 开走 {cars} 辆",loseP:"先开出和排头的人同色的车",late:"时间到！",lateP:"先开走挡路的车，别停下来",next:"下一关",retry:"再来一次"},
+'zh-Hant':{title:"停車場大逃脫",level:"第 {n} 關",first:"這位先上車",noRoom:"沒有車位了",win:"全部上車了！",lose:"車位停滿了",winP:"第 {n} 關通過 · 開走 {cars} 輛",loseP:"先開出和排頭的人同色的車",late:"時間到！",lateP:"先開走擋路的車，別停下來",next:"下一關",retry:"再來一次"},
+vi:{title:"Thoát khỏi bãi đỗ xe",level:"Màn {n}",first:"Người này lên trước",noRoom:"Hết chỗ rồi",win:"Đã đón hết mọi người!",lose:"Hết chỗ đỗ rồi",winP:"Qua màn {n} · {cars} xe đã chạy",loseP:"Hãy cho xe cùng màu với người đứng đầu hàng ra trước",late:"Hết giờ!",lateP:"Cho xe chắn đường đi trước và đừng dừng tay",next:"Màn tiếp",retry:"Chơi lại"},
+th:{title:"หนีออกจากลานจอดรถ",level:"ด่าน {n}",first:"คนนี้ขึ้นก่อน",noRoom:"ไม่มีที่ว่าง",win:"รับครบทุกคนแล้ว!",lose:"ที่จอดเต็มแล้ว",winP:"ผ่านด่าน {n} · ออกไป {cars} คัน",loseP:"เอารถสีเดียวกับคนหน้าแถวออกก่อน",late:"หมดเวลา!",lateP:"เอารถที่ขวางทางออกก่อน และอย่าหยุดมือ",next:"ด่านต่อไป",retry:"เล่นอีกครั้ง"},
+id:{title:"Kabur dari Parkiran",level:"Level {n}",first:"Yang ini naik dulu",noRoom:"Tidak ada tempat",win:"Semua sudah naik!",lose:"Tempat parkir penuh",winP:"Level {n} selesai · {cars} mobil berangkat",loseP:"Keluarkan dulu mobil yang warnanya sama dengan orang di barisan depan",late:"Waktu habis!",lateP:"Keluarkan dulu mobil yang menghalangi, dan jangan berhenti",next:"Level berikutnya",retry:"Coba lagi"},
+tl:{title:"Takas sa Paradahan",level:"Level {n}",first:"Ito ang unang sasakay",noRoom:"Walang bakante",win:"Nakasakay na lahat!",lose:"Puno na ang paradahan",winP:"Tapos ang level {n} · {cars} kotse ang umalis",loseP:"Ilabas muna ang mga kotseng kakulay ng mga taong nasa unahan ng pila",late:"Ubos na ang oras!",lateP:"Unahin ang mga kotseng nakaharang at huwag tumigil",next:"Susunod na level",retry:"Subukan ulit"},
+ar:{title:"الهروب من موقف السيارات",level:"المستوى {n}",first:"هذا يركب أولًا",noRoom:"لا يوجد مكان",win:"ركب الجميع!",lose:"امتلأت المواقف",winP:"اكتمل المستوى {n} · انطلقت {cars} سيارة",loseP:"أخرج أولًا السيارات التي لها لون الأشخاص في أول الصف",late:"انتهى الوقت!",lateP:"أخرج أولًا السيارات التي تسد الطريق ولا تتوقف",next:"المستوى التالي",retry:"حاول مجددًا"},
+arz:{title:"الهروب من الجراج",level:"المستوى {n}",first:"ده يركب الأول",noRoom:"مفيش مكان",win:"كله ركب!",lose:"الأماكن اتملت",winP:"خلّصت المستوى {n} · {cars} عربية مشيت",loseP:"طلّع الأول العربيات اللي لونها زي لون الناس اللي في أول الطابور",late:"الوقت خلص!",lateP:"طلّع الأول العربيات اللي سادة الطريق ومتوقفش",next:"المستوى اللي بعده",retry:"جرّب تاني"}};Object.assign(I18N,{"es":{"title":"Escape del aparcamiento","level":"Nivel {n}","first":"Este sube primero","noRoom":"No hay sitio","win":"¡Todos a bordo!","lose":"No queda sitio","winP":"Nivel {n} superado · {cars} coches enviados","loseP":"Saca primero los coches del color de la gente de delante","late":"¡Se acabó el tiempo!","lateP":"Saca primero los coches que bloquean y no pares","next":"Siguiente nivel","retry":"Otra vez"},"pt":{"title":"Fuga do estacionamento","level":"Nível {n}","first":"Este sobe primeiro","noRoom":"Sem vaga","win":"Todos a bordo!","lose":"As vagas lotaram","winP":"Nível {n} concluído · {cars} carros enviados","loseP":"Tire primeiro os carros da cor das pessoas da frente","late":"O tempo acabou!","lateP":"Tire primeiro os carros que bloqueiam e não pare","next":"Próxima fase","retry":"Tentar de novo"},"fr":{"title":"Sortie de parking","level":"Niveau {n}","first":"Celui-ci monte d’abord","noRoom":"Plus de place","win":"Tout le monde est monté !","lose":"C’est complet","winP":"Niveau {n} réussi · {cars} voitures parties","loseP":"Sors d’abord les voitures de la couleur des gens de devant","late":"Temps écoulé !","lateP":"Sors d’abord les voitures qui bloquent, sans t’arrêter","next":"Niveau suivant","retry":"Réessayer"},"de":{"title":"Raus aus dem Parkplatz","level":"Level {n}","first":"Der hier steigt zuerst ein","noRoom":"Kein Platz frei","win":"Alle an Bord!","lose":"Alles voll","winP":"Level {n} geschafft · {cars} Autos losgeschickt","loseP":"Hol zuerst die Autos in der Farbe der vordersten Leute raus","late":"Zeit abgelaufen!","lateP":"Schick zuerst die Autos weg, die blockieren, und mach keine Pause","next":"Nächstes Level","retry":"Nochmal"},"it":{"title":"Fuga dal parcheggio","level":"Livello {n}","first":"Questo sale per primo","noRoom":"Nessun posto libero","win":"Tutti a bordo!","lose":"Posti esauriti","winP":"Livello {n} superato · {cars} auto partite","loseP":"Fai uscire prima le auto del colore delle persone davanti","late":"Tempo scaduto!","lateP":"Fai uscire prima le auto che bloccano, senza fermarti","next":"Livello successivo","retry":"Riprova"},"hi":{"title":"पार्किंग से निकलो","level":"लेवल {n}","first":"पहले यह चढ़ेगा","noRoom":"जगह नहीं है","win":"सब चढ़ गए!","lose":"सारी जगहें भर गईं","winP":"लेवल {n} पूरा · {cars} गाड़ियाँ रवाना","loseP":"पहले आगे खड़े लोगों के रंग वाली गाड़ियाँ निकालो","late":"समय खत्म!","lateP":"पहले रास्ता रोकने वाली गाड़ियाँ निकालो और रुको मत","next":"अगला लेवल","retry":"फिर कोशिश करो"}});
+const LANG=(()=>{const a=[];try{a.push(heaven.lang)}catch{}try{a.push(localStorage.getItem('adslop-lang'))}catch{}try{a.push(...(navigator.languages||[navigator.language]))}catch{}
+ for(const x of a){const l=String(x||'').toLowerCase(),b=l.split('-')[0],k=b==='zh'?(/hant|-tw|-hk|-mo/.test(l)?'zh-Hant':'zh-Hans'):b==='ar'&&l.endsWith('-eg')?'arz':({in:'id',fil:'tl'})[b]||b;if(Object.hasOwn(I18N,k))return k}return'en'})();
+const tr=(k,v={})=>(I18N[LANG][k]??I18N.en[k]??k).replace(/\{(\w+)\}/g,(_,n)=>v[n]??'');
+if(typeof document!=='undefined'){document.documentElement.lang=LANG;document.documentElement.dir=LANG.startsWith('ar')?'rtl':'ltr';if(I18N.en.title)document.title=tr('title');for(const e of document.querySelectorAll('[data-tr]'))e.textContent=tr(e.dataset.tr)}
+</script>
+<script id="logic">
+/* Game rules, no drawing. Units are parking cells: x along the road, y away from it toward the player.
+   The lot starts at y=0 and covers what the ad's camera sees of the ground there, so it runs to the edges of
+   the screen. Above it lie the road, five slanted P slots, a rope, and the lane where one line of people waits.
+   Tap a car: if nothing stands between it and the edge of the lot along its arrow, it drives out and round to a
+   free slot. The very front of the line boards a parked car of their colour, one after another; a full car leaves
+   and frees its slot. Five parked cars the front person can't board is a loss, and so is running out of time. */
+const DIRS=[[0,-1],[1,0],[0,1],[-1,0]],HEAD=[-Math.PI/2,0,Math.PI/2,Math.PI];
+// k: how far the camera stands back (1 = the ad), so how much lot is on screen; b: where the blue corner starts
+const LEVELS=[{k:1,b:9.2,seed:4},{k:1.08,b:8.4,seed:12},{k:1.16,b:7.4,seed:31}];
+const NSLOT=5,SLOTX0=6.17,SLOTGAP=1.484,SLOTY=-5.15,ROADY=-2.25,ROPEY=-7.7,LANE=8.8,SP=.46,V=17,BOARD=.11,HURRY=[80,.055],BLUE=.4,PACE=[1.72,1.7,1.65,1.6];   // BOARD: seconds between two people who get on; HURRY: once only so many are left they get on this fast; BLUE: how many of the cars outside the blue corner are blue too; PACE: seconds allowed per car, less on every level
+const SLANT=.4217,PARKA=Math.atan2(-1,-SLANT);   // slots lean: a step toward the road is SLANT steps to the right
+const AX=6.4,AZ=-.35,X0=-9,GW=34,GH=19;          // the spot in the middle of the screen; the grid that holds the lot
+// is this point of the ground on screen in the ad's framing, k times further away? (corners measured from the ad)
+function seen(x,y,k){const X=(x-AX)/k+AX,Y=(y-AZ)/k+AZ;return Y<7.55+(X+4.6)*.543&&X>-4.6+(7.55-Y)*.3666&&X<5.8+(13.2-Y)*.7425}
+function rng(seed){return()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+class Lot{
+ constructor(l=0){const L=LEVELS[Math.min(l,LEVELS.length-1)],R=rng(L.seed+Math.max(0,l-LEVELS.length+1)*97);
+  this.l=l;this.k=L.k;this.cars=[];this.occ=new Int16Array(GW*GH).fill(-1);
+  this.state='play';this.t=0;this.taps=0;this.ev=[];this.endT=0;this.cd=0;this.walk=[];this.slots=Array(NSLOT).fill(-1);
+  // Pack the lot row by row. A car may hang one cell over the edge of the screen, as in the ad.
+  const inn=(x,y)=>seen(x+.5,y+.5,L.k),notch=Array.from({length:GW},()=>R()<.2);
+  for(let y=0;y<GH;y++)for(let x=X0;x<X0+GW;x++){if(!inn(x,y)||this.at(x,y)>=0||y===0&&notch[x-X0])continue;
+   const v=R()<(x<AX+2?.8:.45),len=R()<.62?3:2;
+   for(const[up,n]of[[v,len],[v,5-len],[!v,3],[!v,2]]){
+    const car={x,y,len:n,dir:up?(R()<.6?0:2):(R()<.5?1:3)},cs=this.cellsOf(car);
+    if(cs.some(([a,b])=>b>=GH||a>=X0+GW||this.at(a,b)>=0)||cs.filter(([a,b])=>!inn(a,b)).length>1)continue;
+    const[cx,cy]=this.center(car);car.col=cx>L.b+cy*.35||R()<BLUE?1:0;this.put(car,this.cars.length);this.cars.push(car);break}}
+  /* Empty it once, car by car, and remember the order. When no car of the wanted colour can leave, one that could leave
+     backwards is turned round. This never gets stuck: in the topmost row that still holds a car, either a car standing
+     upright has nothing above it, or all lie flat and the leftmost has nothing to its left. So every lot can be cleared.
+     Wanted is the colour of which more is left, never more than two cars in a row, so the line stays mixed to its very end. */
+  const left=new Set(this.cars),out=[],all2=[0,0],had=[0,0];for(const c of this.cars)all2[c.col]+=c.len;let col=1,run=0;
+  while(left.size){const all=[...left],own=c=>!this.blocker(c),back=c=>!this.blocker({x:c.x,y:c.y,len:c.len,dir:c.dir^2}),mine=c=>c.col===col;
+   {const last=out.length?out[out.length-1].col:-1;run=out.length>1&&out[out.length-2].col===last?2:1;const f=k=>1-had[k]/Math.max(1,all2[k]);col=f(1)+(R()-.5)*.08>f(0)?1:0;if(run>1&&col===last&&all.some(c=>c.col!==last))col=1-last}
+   let turn=false,m=all.filter(c=>mine(c)&&own(c));
+   if(!m.length){m=all.filter(c=>mine(c)&&back(c));turn=m.length>0}
+   if(!m.length)m=all.filter(own);
+   if(!m.length){m=all.filter(back);turn=true}
+   const c=m[Math.floor(R()*m.length)];if(turn)c.dir^=2;
+   left.delete(c);out.push(c);had[c.col]+=c.len;this.put(c,-1)}
+  /* The line holds exactly the seats of the cars in that order, four people of a colour at a time. Two cars of different colours that
+     follow each other share their stretch of it, four of one, four of the other, so both have to be parked; taking the cars in that order always works with two free slots. */
+  this.queue=[];const four=c=>{for(let i=0;i<4;i++)this.queue.push(c.col)};for(const c of out)c.cap=c.len===3?8:4;
+  for(let i=0;i<out.length;i++){const a=out[i],b=out[i+1];if(b&&a.col!==b.col&&a.cap+b.cap>8){for(let k=0;k<2;k++)for(const c of[a,b])if(k*4<c.cap)four(c);i++}else for(let k=0;k<a.cap;k+=4)four(a)}
+  this.cars=out.reverse();   // the car to take first has the highest id
+  this.cars.forEach((c,i)=>{const[px,py]=this.center(c);Object.assign(c,{id:i,st:'lot',seats:0,pend:0,slot:-1,v:0,wp:null,bump:0,bd:0,px,py,a:HEAD[c.dir]});this.put(c,i)});
+  this.xl=Math.min(...this.cars.map(c=>c.x))-1.2;this.xr=Math.max(...this.cars.map(c=>c.x+(c.dir%2?c.len:1)))+1.2;this.yb=Math.max(...this.cars.map(c=>c.y+(c.dir%2?1:c.len)))+1.2;
+  this.qi=0;this.time=Math.round(this.cars.length*PACE[Math.min(l,PACE.length-1)])}
+ at(x,y){return x<X0||x>=X0+GW||y<0||y>=GH?-1:this.occ[y*GW+x-X0]}
+ put(c,id){for(const[a,b]of this.cellsOf(c))this.occ[b*GW+a-X0]=id}
+ cellsOf(c){const o=[];for(let i=0;i<c.len;i++)o.push(c.dir%2===0?[c.x,c.y+i]:[c.x+i,c.y]);return o}
+ // the first car in the way along the arrow, and how many free cells come before it
+ blocker(c){const[dx,dy]=DIRS[c.dir];let x=c.dir===1?c.x+c.len:c.dir===3?c.x-1:c.x,y=c.dir===2?c.y+c.len:c.dir===0?c.y-1:c.y;
+  for(let d=0;x>=X0&&x<X0+GW&&y>=0&&y<GH;d++,x+=dx,y+=dy){const id=this.at(x,y);if(id>=0)return{id,d}}return null}
+ center(c){return c.dir%2===0?[c.x+.5,c.y+c.len/2]:[c.x+c.len/2,c.y+.5]}
+ slotX(i){return SLOTX0+i*SLOTGAP}
+ gateX(i){return this.slotX(i)+(ROADY-SLOTY)*SLANT}   // where a slot's slanted line meets the road
+ spot(j){return[LANE,ROPEY-.2-j*SP]}                  // j-th person in the line, 0 = the front
+ // way points [x,y,speed]: cars hurry where they are out of sight
+ route(c,s){const[x,y]=this.center(c),side=x<AX?this.xl:this.xr,o=[];
+  if(c.dir===0)o.push([x,ROADY,1]);
+  if(c.dir===2)o.push([x,this.yb,1.2],[side,this.yb,3],[side,ROADY,3]);
+  if(c.dir===1)o.push([this.xr,y,1.2],[this.xr,ROADY,3]);
+  if(c.dir===3)o.push([this.xl,y,1.2],[this.xl,ROADY,3]);
+  o.push([this.gateX(s),ROADY,1],[this.slotX(s),SLOTY,1]);return o}
+ carAt(x,y){let best=-1,bd=.8;for(const c of this.cars){if(c.st!=='lot')continue;const v=c.dir%2===0,w=v?1:c.len,h=v?c.len:1;
+   if(x>=c.x&&x<=c.x+w&&y>=c.y&&y<=c.y+h)return c.id;const[px,py]=this.center(c),d=Math.hypot(px-x,py-y)-(c.len-1)/2;if(d<bd){bd=d;best=c.id}}
+  return best}
+ tap(id){const c=this.cars[id];if(this.state!=='play'||!c||c.st!=='lot')return 0;
+  const b=this.blocker(c);if(b){c.bump=1;c.bd=b.d;this.ev.push({k:'block',id,by:b.id});return 0}
+  const s=this.slots.indexOf(-1);if(s<0){c.bump=1;c.bd=0;this.ev.push({k:'full',id});return 0}
+  this.slots[s]=id;c.slot=s;this.put(c,-1);
+  c.st='drive';c.v=4;c.wp=this.route(c,s);this.taps++;this.ev.push({k:'go',id});return 1}
+ left(){return this.queue.length-this.qi}
+ // who comes next: [colour, how many] of the front of the line and of the groups behind it
+ groups(n){const o=[];for(let i=this.qi;i<this.queue.length;i++){const c=this.queue[i];if(o.length&&o[o.length-1][0]===c)o[o.length-1][1]++;else{if(o.length===n)break;o.push([c,1])}}return o}
+ update(dt){this.t+=dt;if(this.state!=='play')this.endT+=dt;else this.time=Math.max(0,this.time-dt);
+  for(const c of this.cars){if(c.bump>0)c.bump=Math.max(0,c.bump-dt*2.6);
+   if(c.st!=='drive'&&c.st!=='leave')continue;c.v=Math.min(V,c.v+60*dt);let step=c.v*dt*(c.wp.length?c.wp[0][2]:1);
+   while(step>0&&c.wp.length){const[tx,ty]=c.wp[0],dx=tx-c.px,dy=ty-c.py,d=Math.hypot(dx,dy);
+    if(d<=step){c.px=tx;c.py=ty;step-=d;c.wp.shift()}else{c.px+=dx/d*step;c.py+=dy/d*step;step=0}}
+   // it turns its nose the way it goes, except while backing out of a slot
+   if(c.wp.length){const[tx,ty,,rev]=c.wp[0];if(!rev&&Math.hypot(tx-c.px,ty-c.py)>.05){let da=Math.atan2(ty-c.py,tx-c.px)-c.a;da=Math.atan2(Math.sin(da),Math.cos(da));c.a+=Math.sign(da)*Math.min(Math.abs(da),14*dt)}}
+   else if(c.st==='drive'){c.st='park';c.v=0;c.a=PARKA;this.ev.push({k:'park',id:c.id})}
+   else c.st='gone'}
+  if(this.state!=='play')return;
+  // the front of the line boards a parked car of its colour, one after another
+  this.cd-=dt;
+  while(this.cd<=0&&this.qi<this.queue.length){const col=this.queue[this.qi],car=this.cars.find(c=>c.st==='park'&&c.col===col&&c.seats+c.pend<c.cap);
+   if(!car){this.cd=0;break}
+   this.walk.push({i:this.qi,col,id:car.id,t:0,d:.4+.05*Math.abs(this.slotX(car.slot)-LANE),seat:car.seats+car.pend});car.pend++;this.qi++;this.cd+=this.left()<HURRY[0]?HURRY[1]:BOARD}
+  for(let i=this.walk.length-1;i>=0;i--){const w=this.walk[i];w.t+=dt;if(w.t<w.d)continue;this.walk.splice(i,1);
+   const c=this.cars[w.id];c.seats++;c.pend--;this.ev.push({k:'board',id:c.id});
+   if(c.seats===c.cap){c.st='leave';c.v=2;c.wp=[[this.gateX(c.slot),ROADY,.8,1],[this.xr+16,ROADY,1.1]];this.slots[c.slot]=-1;this.ev.push({k:'full',id:c.id,go:1})}}
+  if(this.qi>=this.queue.length&&!this.walk.length&&this.cars.every(c=>c.st==='gone'||c.st==='leave')){this.state='win';this.ev.push({k:'win'})}
+  else if(!this.walk.length&&this.slots.every(s=>s>=0)&&this.cars.every(c=>c.st!=='drive')&&!this.cars.some(c=>c.st==='park'&&c.col===this.queue[this.qi]&&c.seats+c.pend<c.cap)){this.state='lose';this.ev.push({k:'lose'})}
+  else if(this.time<=0){this.state='lose';this.late=true;this.ev.push({k:'lose'})}}
+ // The hint: the next car in the order the lot was emptied in. All cars before it are gone, so its way is always clear.
+ next(){if(this.slots.indexOf(-1)<0)return -1;for(let i=this.cars.length-1;i>=0;i--)if(this.cars[i].st==='lot')return i;return -1}
+}
+</script>
+<script src="three.r128.min.js"></script>
+<script>
+/* Drawing (three.js, with a flat canvas on top for the clock, bubbles, faces and rain), sound, input and the opening shot. */
+const $=id=>document.getElementById(id),cv=$('c'),ov=$('o'),cx=ov.getContext('2d');
+const TAU=Math.PI*2,R=Math.random,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,ease=t=>t<.5?2*t*t:1-(-2*t+2)**2/2;
+const FONT='"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif';
+const PAL=[{car:0xfb8b14,man:0xf59a1e,css:'#fb8b14'},{car:0x2f76e4,man:0x1f88e0,css:'#2f76e4'}];
+let W=0,H=0,dpr=1,fw=0,fh=0;
+let game=null,level=0,intro=-1,parts=[],shake=0,idle=0,endShown=false,readySent=false,firstHint=true,flash=0,wait=0,T=0,shuf=0,seenQi=0,DEMO=false,demoT=0;
+
+const ren=new THREE.WebGLRenderer({canvas:cv,antialias:true});ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;ren.shadowMap.autoUpdate=false;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xc6d0dd);
+const camera=new THREE.PerspectiveCamera(54.18,9/16,.4,260);
+scene.add(new THREE.HemisphereLight(0xe2e9ff,0xb9a99c,.74));
+const sun=new THREE.DirectionalLight(0xfff4e4,.4);sun.position.set(-4,17,3.5);sun.target.position.set(6,0,1);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0005;sun.shadow.normalBias=.03;
+Object.assign(sun.shadow.camera,{left:-18,right:18,top:18,bottom:-18,near:1,far:50});scene.add(sun,sun.target);
+
+/* geometry helpers. join() welds [geometry, colour, limb] parts into one; limb=[pivot height, swing sign] marks legs and arms for the walk */
+const M4=new THREE.Matrix4(),Q=new THREE.Quaternion(),UP=new THREE.Vector3(0,1,0),E=new THREE.Euler(),v3=(x,y,z)=>new THREE.Vector3(x,y,z),ONE=v3(1,1,1),PV=v3(0,0,0),SV=v3(1,1,1),COL=new THREE.Color();
+function join(list){const p=[],n=[],c=[],l=[],ix=[];
+ for(const[g,hex=0xffffff,limb=[0,0]]of list){const b=p.length/3,P=g.attributes.position,N=g.attributes.normal;COL.setHex(hex);
+  for(let i=0;i<P.count;i++){p.push(P.getX(i),P.getY(i),P.getZ(i));n.push(N.getX(i),N.getY(i),N.getZ(i));c.push(COL.r,COL.g,COL.b);l.push(limb[0],limb[1])}
+  if(g.index)for(let i=0;i<g.index.count;i++)ix.push(b+g.index.getX(i));else for(let i=0;i<P.count;i++)ix.push(b+i)}
+ const o=new THREE.BufferGeometry(),F=(a,k)=>new THREE.Float32BufferAttribute(a,k);o.setAttribute('position',F(p,3));o.setAttribute('normal',F(n,3));o.setAttribute('color',F(c,3));o.setAttribute('limb',F(l,2));o.setIndex(ix);return o}
+const box=(w,h,d,x,y,z)=>new THREE.BoxGeometry(w,h,d).translate(x,y,z);
+const ball=(r,a,b,x,y,z,sx=1,sy=1,sz=1)=>new THREE.SphereGeometry(r,a,b).scale(sx,sy,sz).translate(x,y,z);
+function rod(a,b,r,seg=6){const d=b.clone().sub(a),len=d.length();return new THREE.CylinderGeometry(r,r,len,seg).applyMatrix4(new THREE.Matrix4().compose(a.clone().add(b).multiplyScalar(.5),new THREE.Quaternion().setFromUnitVectors(UP,d.normalize()),ONE))}
+function rrect(l,w,r,dx=0){const s=new THREE.Shape(),x=dx-l/2,y=-w/2,P=Math.PI;s.absarc(x+l-r,y+r,r,-P/2,0);s.absarc(x+l-r,y+w-r,r,0,P/2);s.absarc(x+r,y+w-r,r,P/2,P);s.absarc(x+r,y+r,r,P,P*1.5);return s}
+// a rounded slab lying flat from height y0 to y0+h, edges softened by bev; hole=[l,w,r,dx] cuts it open
+function slab(l,w,r,y0,h,bev,dx=0,hole=null){const s=rrect(l,w,r,dx);if(hole)s.holes.push(rrect(...hole));
+ return new THREE.ExtrudeGeometry(s,{depth:h-2*bev,bevelEnabled:bev>0,bevelThickness:bev,bevelSize:bev,bevelOffset:-bev,bevelSegments:2,curveSegments:4}).rotateX(-Math.PI/2).translate(0,y0+bev,0)}
+// a box whose top is smaller than its foot: the glass of a saloon car
+function cabin(l0,w0,x0,l1,w1,x1,y0,h){const g=new THREE.BoxGeometry(1,1,1),P=g.attributes.position;
+ for(let i=0;i<P.count;i++){const up=P.getY(i)>0;P.setXYZ(i,P.getX(i)*(up?l1:l0)+(up?x1:x0),up?y0+h:y0,P.getZ(i)*(up?w1:w0))}g.computeVertexNormals();return g}
+
+/* ground, road, slots, sign, rope */
+const flat=(w,d,x,y,z,col,shadow=true)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({color:col}));m.position.set(x,y,z);m.receiveShadow=shadow;scene.add(m);return m};
+flat(400,400,0,0,0,0xc4cedb);
+flat(300,1.66,0,.012,ROADY,0x97989d);flat(300,.05,0,.02,ROADY+.86,0x8b8d96);flat(300,.05,0,.02,ROADY+.95,0xe9edf4);flat(300,.04,0,.02,ROADY-.85,0xdfe4ec);
+{const d=[];for(let x=-60;x<70;x+=.78)d.push([new THREE.PlaneGeometry(.4,.06).rotateX(-Math.PI/2).translate(x,.022,ROADY),0xf4f5f8]);scene.add(new THREE.Mesh(join(d),new THREE.MeshBasicMaterial({vertexColors:true})))}
+{const m=new THREE.Mesh(new THREE.BoxGeometry(300,.07,.11),new THREE.MeshLambertMaterial({color:0xf1f4fa}));m.position.set(0,.035,ROPEY+.46);m.receiveShadow=true;scene.add(m)}   // white kerb in front of the rope
+// dark floor between packed people, and beyond the last row a sheet at head height
+const SEAS=[[flat(200,160,LANE+100.35,.015,ROPEY-81,0xa9641c,false),0xa9641c],[flat(200,160,LANE-100.35,.015,ROPEY-81,0x155c9f,false),0x155c9f]];
+const FARZ=-45;flat(300,150,LANE+150.3,1.3,FARZ-75,0xe08f1f,false);flat(300,150,LANE-150.3,1.3,FARZ-75,0x1e7cc9,false);
+
+function paint(w,h,f){const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'));const t=new THREE.CanvasTexture(c);t.anisotropy=8;return t}
+const slotTex=paint(256,640,g=>{g.fillStyle='#aeb3bf';g.beginPath();g.roundRect(4,4,248,632,56);g.fill();
+ g.strokeStyle='#dcdcdf';g.lineWidth=15;g.setLineDash([62,44]);g.beginPath();g.roundRect(20,20,216,600,44);g.stroke();g.setLineDash([]);
+ // the P as strokes: a stem and a round bowl
+ g.lineWidth=24;g.lineJoin='miter';g.beginPath();g.moveTo(88,414);g.lineTo(88,240);g.lineTo(128,240);g.arc(128,288,48,-Math.PI/2,Math.PI/2);g.lineTo(88,336);g.stroke()});
+const slotGeo=new THREE.PlaneGeometry(1.08,2.7).rotateX(-Math.PI/2),tints=[];
+for(let i=0;i<NSLOT;i++){const x=SLOTX0+i*SLOTGAP,m=new THREE.Mesh(slotGeo,new THREE.MeshLambertMaterial({map:slotTex,transparent:true}));m.position.set(x,.015,SLOTY);m.rotation.y=Math.atan(SLANT);m.receiveShadow=true;scene.add(m);
+ // a slot a car is already driving to is taken: it glows in that car's colour so it doesn't look free
+ const t=new THREE.Mesh(slotGeo,new THREE.MeshBasicMaterial({color:0xffffff,map:slotTex,transparent:true,opacity:.6,depthWrite:false}));t.position.set(x,.03,SLOTY);t.rotation.y=m.rotation.y;t.visible=false;scene.add(t);tints.push(t)}
+{const tex=paint(256,256,g=>{g.fillStyle='#efeaf8';g.fillRect(0,0,256,256);g.fillStyle='#8a55c2';g.beginPath();g.roundRect(16,16,224,224,14);g.fill();
+  g.fillStyle='#f6f2fb';g.beginPath();g.roundRect(48,78,160,92,18);g.fill();g.fillStyle='#8a55c2';for(const x of[62,100,138])g.fillRect(x,92,30,30);g.beginPath();g.roundRect(176,92,24,42,6);g.fill();
+  for(const x of[88,168]){g.fillStyle='#8a55c2';g.beginPath();g.arc(x,172,24,0,TAU);g.fill();g.fillStyle='#f6f2fb';g.beginPath();g.arc(x,172,15,0,TAU);g.fill()}}),
+  side=new THREE.MeshLambertMaterial({color:0xf2effa}),face=new THREE.MeshLambertMaterial({map:tex});
+ const m=new THREE.Mesh(new THREE.BoxGeometry(1.25,1.2,.42),[side,side,side,side,face,side]);m.position.set(2.2,.6,-5.2);m.rotation.set(-.55,0,0);m.castShadow=true;scene.add(m)}
+{// posts either side of the lane, a red rope sagging between neighbours, open in front of the line
+ const xs=[];for(let i=-46;i<=70;i++)xs.push(LANE+(i-.5)*.897);
+ const post=join([[box(.15,.58,.15,0,.3,0),0x9aa1ad],[box(.2,.05,.2,0,.61,0),0xc9ced8],[box(.24,.1,.24,0,.05,0),0x5b6a88]]),pm=new THREE.InstancedMesh(post,new THREE.MeshLambertMaterial({vertexColors:true}),xs.length);
+ const sag=new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(v3(0,.52,0),v3(.4485,.3,0),v3(.897,.52,0)),8,.032,5),rm=new THREE.InstancedMesh(sag,new THREE.MeshLambertMaterial({color:0xf0685c}),xs.length);let n=0;
+ xs.forEach((x,i)=>{M4.makeTranslation(x,0,ROPEY+.12);pm.setMatrixAt(i,M4);if(i<xs.length-1&&!(x<LANE&&x+.897>LANE))rm.setMatrixAt(n++,M4)});rm.count=n;
+ for(const m of[pm,rm]){m.castShadow=true;m.frustumCulled=false;scene.add(m)}}
+
+/* people: round head, slim body, bent arms, small feet, 1.5 cells tall, facing the road. Three levels of detail */
+const lathe=(pts,seg)=>new THREE.LatheGeometry(pts.map(([r,y])=>new THREE.Vector2(r,y)),seg);
+const HI=(()=>{const a=[[ball(.21,16,12,0,1.28,.01,1,1.1,1)],[lathe([[.001,.42],[.11,.44],[.145,.54],[.145,.66],[.12,.86],[.095,1.0],[.06,1.1]],12)]];
+ for(const s of[-1,1]){a.push([rod(v3(.07*s,.5,0),v3(.075*s,.06,0),.052,7),0xffffff,[.5,s]],[ball(.062,8,6,.08*s,.045,.05,1,.7,1.7),0xffffff,[.5,s]],
+  [rod(v3(.09*s,1.02,0),v3(.2*s,.8,-.02),.036),0xffffff,[1,-s]],[rod(v3(.2*s,.8,-.02),v3(.15*s,.58,.07),.032),0xffffff,[1,-s]],[ball(.042,6,5,.15*s,.57,.08),0xffffff,[1,-s]])}
+ return join(a)})();
+const LOW=join([[ball(.21,9,7,0,1.28,.01,1,1.1,1)],[lathe([[.12,.42],[.145,.6],[.06,1.1]],7)],[rod(v3(-.07,.5,0),v3(-.075,0,.01),.055,4)],[rod(v3(.07,.5,0),v3(.075,0,.01),.055,4)]]);
+const FAR=join([[ball(.215,7,5,0,1.28,0,1,1.1,1)],[lathe([[.14,.6],[.07,1.08]],5)]]);
+const uT={value:0};
+// each person sways on their own beat; anim=[beat, stride], a stride above 0 swings legs and arms
+// lit=[orange, blue]: how bright each of the two crowds is; the one whose turn it is stands in the light, the other in the shade
+const lit={value:new THREE.Vector2(1,1)};
+function manMat(M,sea){M.onBeforeCompile=s=>{s.uniforms.uT=uT;if(sea){s.uniforms.lit=lit;s.vertexShader='uniform vec2 lit;\n'+s.vertexShader.replace('#include <color_vertex>','#include <color_vertex>\n vColor.xyz*=instanceColor.b>instanceColor.r?lit.y:lit.x;')}s.vertexShader='attribute vec2 limb;attribute vec2 anim;uniform float uT;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+ if(limb.y!=0.){float sw=sin(uT*15.+anim.x)*anim.y*limb.y,yy=transformed.y-limb.x,zz=transformed.z;transformed.y=limb.x+yy*cos(sw)-zz*sin(sw);transformed.z=yy*sin(sw)+zz*cos(sw);}
+ transformed.x+=sin(uT*2.1+anim.x)*.022*position.y;transformed.z+=sin(uT*1.7+anim.x*1.7)*.014*position.y;`)};return M}
+const phong=()=>new THREE.MeshPhongMaterial({shininess:22,specular:0x2a2620}),matHi=manMat(phong()),matSea=manMat(phong(),true),matLo=manMat(new THREE.MeshLambertMaterial(),true);matSea.customProgramCacheKey=()=>'sea';matLo.customProgramCacheKey=()=>'seaLo';
+function people(geo,mat,max,shadow){const g=geo.clone(),an=new THREE.InstancedBufferAttribute(new Float32Array(max*2),2);g.setAttribute('anim',an);
+ const m=new THREE.InstancedMesh(g,mat,max);m.setColorAt(0,COL.setHex(0xffffff));m.frustumCulled=false;m.castShadow=shadow;m.count=0;m.anim=an;m.max=max;scene.add(m);return m}
+function person(m,x,y,z,ry,s,col,beat,stride){if(m.count>=m.max)return;const i=m.count++;Q.setFromEuler(E.set(0,ry,0));M4.compose(PV.set(x,y,z),Q,SV.set(s,s,s));m.setMatrixAt(i,M4);m.setColorAt(i,COL.setHex(col));m.anim.setXY(i,beat,stride)}
+const done=m=>{m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;m.anim.needsUpdate=true};
+const front=people(HI,matSea,420,true),mid=people(LOW,matLo,6500,false),far=people(FAR,matLo,9000,false),act=people(HI,matHi,320,true);   // act: the line, people walking to a car, passengers
+// The two waiting crowds: everyone the camera can see. Those seen only in the opening shot are dropped after it.
+function crowd(){front.count=mid.count=far.count=0;const vp=[1,0,.3,.55,.8].map(t=>{setCam(t);return new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)});
+ const sees=(m,x,z)=>{PV.set(x,1,z).applyMatrix4(m);return Math.abs(PV.x)<1.06&&Math.abs(PV.y)<1.09&&PV.z<1};
+ for(let j=0;j<86;j++){const z=ROPEY-.3-j*.44;if(z<FARZ)break;
+  for(let i=-110;i<=170;i++){if(!i)continue;const x=LANE+Math.sign(i)*(.5+(Math.abs(i)-1)*.45);
+   const near=Math.hypot(x-LANE,z-ROPEY)<5.6,m=near?front:sees(vp[0],x,z)?mid:vp.some(q=>sees(q,x,z))?far:null;if(!m)continue;
+   const a=Math.sin(i*12.9898+j*78.233)*43758.5453,r=a-Math.floor(a);
+   person(m,x+(r-.5)*.05,0,z,(r-.5)*.35,.97+r*.06,PAL[i<0?1:0].man,r*50,0)}}
+ [front,mid,far].forEach(done)}
+
+/* cars, nose toward +x. Closed on the road; in a slot the roof is off, so you see seats and passengers */
+const DARK=0x33261f,TYRE=0x23232a,SEAT=0xd9dde6;
+const wheels=(x,z)=>[[x,z],[x,-z],[-x,z],[-x,-z]].map(([a,b])=>[new THREE.CylinderGeometry(.15,.15,.12,10).rotateX(Math.PI/2).translate(a,.15,b),TYRE]);
+const lamps=(L,z,y)=>[-1,1].flatMap(s=>[[box(.05,.08,.15,L/2-.015,y,z*s),0xfff2c4],[box(.05,.07,.14,-L/2+.015,y,z*s),0xc22f2a]]);
+const MODEL={
+ 2:open=>p=>{const L=1.74,Wd=.82,a=[...wheels(.52,.35),...lamps(L-.06,.25,.32),[box(.04,.05,.5,L/2-.01,.2,0),DARK],[box(.04,.05,.5,-L/2+.01,.2,0),DARK]];
+  if(open){a.push([slab(L,Wd,.27,.1,.36,.06,0,[.98,.6,.1,-.12]),p],[box(.98,.04,.6,-.12,.2,0),0x4a352b]);
+   for(const x of[-.02,-.5])a.push([box(.1,.3,.56,x-.04,.42,0),SEAT],[box(.26,.12,.56,x+.1,.28,0),SEAT]);
+   a.push([cabin(.05,.66,.42,.05,.54,.3,.44,.22),DARK],[rod(v3(.3,.66,-.28),v3(.3,.66,.28),.022),p],[rod(v3(.42,.44,.33),v3(.3,.66,.28),.022),p],[rod(v3(.42,.44,-.33),v3(.3,.66,-.28),.022),p])}
+  else{a.push([slab(L,Wd,.27,.1,.36,.06),p],[cabin(1.06,.72,-.1,.66,.58,-.15,.44,.23),DARK],[slab(.7,.62,.1,.655,.06,.025,-.15),p]);
+   for(const s of[-1,1])a.push([rod(v3(.43,.44,.36*s),v3(.18,.68,.29*s),.024),p],[rod(v3(-.63,.44,.36*s),v3(-.48,.68,.29*s),.03),p],[rod(v3(-.1,.44,.362*s),v3(-.13,.68,.292*s),.02),p])}
+  return a},
+ 3:open=>p=>{const L=2.66,Wd=.86,a=[...wheels(.84,.37),...lamps(L,.28,.3),[box(.04,.06,.66,L/2,.19,0),DARK],[box(.04,.06,.66,-L/2,.19,0),DARK]];
+  if(open){a.push([slab(L,Wd,.15,.1,.56,.03,0,[L-.15,Wd-.15,.09]),p],[box(L-.15,.04,Wd-.15,0,.2,0),0x4a352b]);
+   for(let r=0;r<4;r++)a.push([box(.09,.44,Wd-.16,.62-r*.58,.48,0),SEAT],[box(.26,.12,Wd-.16,.78-r*.58,.32,0),SEAT]);
+   for(const s of[-1,1])for(let i=0;i<5;i++)a.push([box(.36,.17,.02,-.98+i*.49,.48,s*(Wd/2)),DARK]);
+   a.push([box(.05,.26,Wd-.2,L/2-.06,.76,0),DARK],[box(.07,.05,Wd-.1,L/2-.06,.91,0),p])}
+  else{a.push([slab(L,Wd,.15,.1,.46,.04),p],[slab(L-.03,Wd-.03,.14,.54,.2,0),DARK],[slab(L,Wd,.19,.72,.22,.08),p]);
+   for(const s of[-1,1])for(let i=0;i<6;i++)a.push([box(.07,.2,.03,-1.12+i*.448,.64,s*(Wd/2-.013)),p]);
+   for(const x of[L/2-.03,-L/2+.03])for(const s of[-1,1])a.push([box(.05,.2,.08,x,.64,s*(Wd/2-.09)),p])}
+  return a}};
+const GEO={};for(const len of[2,3])for(const col of[0,1])for(const open of[0,1])GEO[len+'-'+col+'-'+open]=join(MODEL[len](!!open)(PAL[col].car));
+const carMat=new THREE.MeshPhongMaterial({vertexColors:true,shininess:34,specular:0x33302c});
+// the white arrow with a thin dark edge, lying on the roof and pointing at the nose
+const arrowGeo=(()=>{const f=(g,y)=>{const s=new THREE.Shape();[[.4+g*1.5,0],[.06-g,-.25-g*1.7],[.06-g,-.085-g],[-.38-g,-.085-g],[-.38-g,.085+g],[.06-g,.085+g],[.06-g,.25+g*1.7]].forEach(([x,z],i)=>i?s.lineTo(x,z):s.moveTo(x,z));s.closePath();return new THREE.ShapeGeometry(s).rotateX(-Math.PI/2).translate(0,y,0)};
+ return join([[f(.035,0),0x3a2a22],[f(0,.012),0xffffff]])})(),arrowMat=new THREE.MeshBasicMaterial({vertexColors:true});
+const seatOf=(c,i)=>c.len===3?[.8-(i>>1)*.58,i%2?.19:-.19]:[.1-(i>>1)*.46,i%2?.15:-.15];
+let fleet=[];
+function buildCars(){for(const f of fleet)scene.remove(f);fleet=game.cars.map(c=>{const m=new THREE.Mesh(GEO[c.len+'-'+c.col+'-0'],carMat),a=new THREE.Mesh(arrowGeo,arrowMat);m.castShadow=m.receiveShadow=true;
+  a.position.set(c.len===3?0:-.02,c.len===3?.955:.73,0);m.add(a);m.arrow=a;m.pop=0;m.puff=0;scene.add(m);return m})}
+// the roof comes off on the last stretch into the slot
+const isOpen=c=>c.st==='park'||c.st==='leave'||c.st==='drive'&&c.wp.length<2;
+function drawCars(dt){for(const c of game.cars){const m=fleet[c.id];m.visible=c.st!=='gone';if(!m.visible)continue;
+  let x=c.px,z=c.py;if(c.bump>0){const o=Math.sin((1-c.bump)*Math.PI)*Math.min(c.bd+.12,1.1);x+=Math.cos(c.a)*o;z+=Math.sin(c.a)*o}
+  const op=isOpen(c);m.geometry=GEO[c.len+'-'+c.col+'-'+(op?1:0)];m.arrow.visible=!op;m.pop=Math.max(0,m.pop-dt*6);
+  m.position.set(x,0,z);m.rotation.y=-c.a;m.scale.set(1+m.pop*.03,1-m.pop*.09,1+m.pop*.05);
+  // a trail of white puffs behind a moving car, and a short one where a parked car idles
+  const go=c.st==='drive'||c.st==='leave';if(go||c.st==='park'){m.puff+=dt*(go?34:9);while(m.puff>1){m.puff--;const rev=go&&c.wp.length&&c.wp[0][3],b=(rev?.5:-.5)*c.len*.9;
+   smoke(x+Math.cos(c.a)*b+(R()-.5)*.2,.16,z+Math.sin(c.a)*b+(R()-.5)*.2,go?.13+R()*.1:.07+R()*.05,go?.5+R()*.25:.3)}}}}
+
+const PUFFS=260,puffs=[],puffMesh=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.86}),PUFFS);puffMesh.frustumCulled=false;puffMesh.count=0;scene.add(puffMesh);
+function smoke(x,y,z,r,life){if(puffs.length<PUFFS)puffs.push({x,y,z,r,life,t:0})}
+function drawPuffs(dt){let n=0;for(let i=puffs.length-1;i>=0;i--){const p=puffs[i];p.t+=dt;if(p.t>p.life){puffs.splice(i,1);continue}const k=p.t/p.life,s=p.r*(k<.3?.6+k*2:1.2*(1-(k-.3)/.7)+.02);
+  M4.makeScale(s,s,s);M4.setPosition(p.x,p.y+k*.25,p.z);puffMesh.setMatrixAt(n++,M4)}puffMesh.count=n;puffMesh.instanceMatrix.needsUpdate=true}
+
+// the front person stands on a wide glowing disc in the colour of the car they want
+const disc=(r0,r1,col,o)=>new THREE.Mesh((r0?new THREE.RingGeometry(r0,r1,36):new THREE.CircleGeometry(r1,36)).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:o,depthWrite:false}));
+const ring=new THREE.Group(),glow=disc(0,.78,0xffffff,1),edge=disc(.76,.9,0xffffff,1);edge.position.y=.005;ring.add(glow,edge);ring.position.set(LANE,.045,ROPEY+.12);scene.add(ring);
+const WHO=[new THREE.Color(PAL[0].car),new THREE.Color(PAL[1].car)],turn={c:0,t:9};   // whose turn it is, and since when
+function light(dt){const c=game.left()?game.queue[game.qi]:-1;if(c!==turn.c){turn.c=c;turn.t=0}turn.t+=dt;const on=intro<0&&game.state==='play'&&c>=0,k=Math.min(1,dt*5);
+ lit.value.x+=((on?c?.6:1.12:1)-lit.value.x)*k;lit.value.y+=((on?c?1.12:.6:1)-lit.value.y)*k;SEAS.forEach(([m,hex],i)=>m.material.color.setHex(hex).multiplyScalar(i?lit.value.y:lit.value.x));if(c>=0)glow.material.color.copy(WHO[c])}
+function drawLine(dt){act.count=0;
+ if(game.qi!==seenQi){shuf=Math.min(4,shuf+(game.qi-seenQi)*SP);seenQi=game.qi}shuf=Math.max(0,shuf-dt*(2.5+shuf*3));
+ const n=Math.min(100,game.left());for(let j=0;j<n;j++){const[x,z]=game.spot(j);person(act,x,0,z-shuf,0,j?1:1.5,PAL[game.queue[game.qi+j]].man,(game.qi+j)*2.4,shuf>.02?.6:0)}
+ light(dt);ring.visible=n>0;ring.scale.setScalar(1+.08*Math.sin(T*6)+.5*Math.max(0,1-turn.t*4));
+ // out of the lane, along to the car's nose, then a hop up into the seat
+ for(const w of game.walk){const c=game.cars[w.id],k=clamp(w.t/w.d,0,1),co=Math.cos(c.a),si=Math.sin(c.a),nx=c.px+co*(c.len/2+.25),nz=c.py+si*(c.len/2+.25),[x0,z0]=game.spot(0),[sx,sz]=seatOf(c,w.seat),ex=c.px+co*sx-si*sz,ez=c.py+si*sx+co*sz;
+  if(k<.68){const q=k/.68;person(act,mix(x0,nx,q),Math.abs(Math.sin(q*9))*.06,mix(z0,nz,q),Math.atan2(nx-x0,nz-z0),1,PAL[w.col].man,w.i*2.4,.75)}
+  else{const q=(k-.68)/.32;person(act,mix(nx,ex,q),q*.12+Math.sin(q*Math.PI)*.75,mix(nz,ez,q),Math.atan2(ex-nx,ez-nz),mix(1,.86,q),PAL[w.col].man,w.i*2.4,.5)}}
+ for(const c of game.cars)if((c.st==='park'||c.st==='leave')&&c.seats){const co=Math.cos(c.a),si=Math.sin(c.a);
+  for(let i=0;i<c.seats;i++){const[sx,sz]=seatOf(c,i);person(act,c.px+co*sx-si*sz,.12,c.py+si*sx+co*sz,Math.PI/2-c.a,.86,PAL[c.col].man,c.id*3+i*1.9,0)}}
+ done(act)}
+
+/* camera, solved from the ad's frames: rope posts, road dashes and car sides give height, turn and tilt.
+   t=0 is the close-up on the line, t=1 the whole lot. The ad's 9:16 picture always fits; a taller phone sees
+   more crowd above it (in the close-up more ground below it), a wide window more on both sides. */
+const CLOSE={x:4.36,y:3.44,z:-2.06,yaw:.626,pit:.477},WIDE={x:0,y:23.08,z:11.46,yaw:.4955,pit:1.0437};
+function setCam(t){const k=game.k,wy=WIDE.y*k,y=CLOSE.y*Math.pow(wy/CLOSE.y,t),s=(y-CLOSE.y)/(wy-CLOSE.y);
+ camera.position.set(mix(CLOSE.x,AX+k*(WIDE.x-AX),s),y,mix(CLOSE.z,AZ+k*(WIDE.z-AZ),s));camera.rotation.set(-mix(CLOSE.pit,WIDE.pit,t),-mix(CLOSE.yaw,WIDE.yaw,t),0,'YXZ');
+ camera.setViewOffset(fw,fh,-(W-fw)/2,(fh-H)*t,W,H);camera.updateMatrixWorld();camera.matrixWorldInverse.copy(camera.matrixWorld).invert()}
+function scr(x,y,z){PV.set(x,y,z).project(camera);return[(PV.x+1)/2*W,(1-PV.y)/2*H]}
+function toWorld(px,py){PV.set(px/W*2-1,1-py/H*2,.5).unproject(camera).sub(camera.position);const p=camera.position,t=(.6-p.y)/PV.y;return[p.x+PV.x*t,p.z+PV.z*t]}
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth||1;H=innerHeight||1;fw=Math.min(W,H*9/16);fh=fw*16/9;ren.setPixelRatio(dpr);ren.setSize(W,H);
+ ov.width=W*dpr;ov.height=H*dpr;ov.style.width=W+'px';ov.style.height=H+'px';if(game)crowd();ren.shadowMap.needsUpdate=true}
+addEventListener('resize',resize);
+function start(l){level=l;game=new Lot(l);parts=[];puffs.length=0;idle=0;wait=0;shuf=0;seenQi=0;endShown=false;$('end').style.display='none';firstHint=true;buildCars();crowd();ren.shadowMap.needsUpdate=true}
+// for the home page's feed (frame.js): start over, played by itself or by the player
+function feed(self){DEMO=self;demoT=1.2;if(self){start(0);intro=0}else{unlock();if(intro<0)start(0)}}
+// start this round over, without the opening (again.js)
+function replay(){intro=-1;start(level)}
+
+/* sound */
+let ac=null,out=null;function sfx(f,d=.08,type='square',v=.05,slide=0){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(f*slide,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(out);o.start(t);o.stop(t+d)}
+function noise(v=.12,d=.08,hp=800){if(!ac)return;const b=ac.createBuffer(1,ac.sampleRate*d,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(1-i/a.length)**2;
+ const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();f.type='highpass';f.frequency.value=hp;g.gain.value=v;s.buffer=b;s.connect(f).connect(g).connect(out);s.start()}
+// a car pulling away: a low putter that swells and fades, muffled, with no hard edge at the start (a sharp one sounded like a gunshot)
+function engine(){if(!ac)return;const t=ac.currentTime+.01,d=.85,f=ac.createBiquadFilter(),g=ac.createGain(),p=ac.createGain(),l=ac.createOscillator(),lg=ac.createGain();
+ f.type='lowpass';f.Q.value=2;f.frequency.setValueAtTime(220,t);f.frequency.linearRampToValueAtTime(620,t+.4);f.frequency.linearRampToValueAtTime(300,t+d);
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.13,t+.14);g.gain.linearRampToValueAtTime(.09,t+.5);g.gain.linearRampToValueAtTime(0,t+d);
+ p.gain.value=.65;l.type='sine';l.frequency.setValueAtTime(17,t);l.frequency.linearRampToValueAtTime(38,t+d);lg.gain.value=.35;l.connect(lg).connect(p.gain);l.start(t);l.stop(t+d);
+ for(const[k,type]of[[1,'sawtooth'],[1.51,'triangle'],[.5,'sawtooth']]){const o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(62*k,t);o.frequency.linearRampToValueAtTime(132*k,t+.45);o.frequency.linearRampToValueAtTime(110*k,t+d);o.connect(f);o.start(t);o.stop(t+d)}
+ f.connect(p).connect(g).connect(out)}
+// a soft two-note chime as it stops in its spot
+function soft(f,d,v,at=0){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+.01+at;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.025);g.gain.linearRampToValueAtTime(0,t+d);o.connect(g).connect(out);o.start(t);o.stop(t+d)}
+// sound starts inside a real tap (touchend or click; pointerdown doesn't count on iPhones), same as the castle game.
+// A silent looping <audio> switches iOS to playback, so the silent switch doesn't mute the game.
+const SILENT='data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
+let tag=null;
+function unlock(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
+ try{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();out=ac.createGain();out.gain.value=2.6;out.connect(ac.createDynamicsCompressor()).connect(ac.destination)}
+  if(ac.state!=='running'){ac.resume().catch(()=>{});const b=ac.createBufferSource();b.buffer=ac.createBuffer(1,1,22050);b.connect(ac.destination);b.start(0)}}catch{}
+ try{if(!tag){tag=new Audio(SILENT);tag.loop=true;tag.volume=0;tag.setAttribute('playsinline','')}tag.paused&&tag.play().catch(()=>{})}catch{}}
+for(const n of['touchend','click','pointerup','keydown'])addEventListener(n,unlock,{passive:true});
+addEventListener('visibilitychange',()=>{if(!document.hidden&&ac)ac.resume().catch(()=>{})});
+
+/* input */
+addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('#end'))return;
+ if(intro>=0){intro=-1;return}
+ const[x,y]=toWorld(e.clientX,e.clientY),id=game.carAt(x,y);if(id>=0)send(id)});
+function send(id){const n=game.tap(id);idle=0;
+ if(n){firstHint=false;engine();navigator.vibrate?.(12);const c=game.cars[id];for(let i=0;i<8;i++)smoke(c.px-Math.cos(c.a)*c.len*.45+(R()-.5)*.6,.2,c.py-Math.sin(c.a)*c.len*.45+(R()-.5)*.6,.15+R()*.12,.5+R()*.3)}}
+$('endB').onclick=()=>{unlock();start(game.state==='win'?level+1:level)};
+
+function onEvents(){for(const e of game.ev){const c=e.id!=null?game.cars[e.id]:null;
+ if(e.k==='block'){sfx(392,.12,'square',.05);setTimeout(()=>sfx(330,.16,'square',.05),130);shake=.12;navigator.vibrate?.([20,40,20]);
+  const b=game.cars[e.by];parts.push({k:'bang',x:b.px,y:1,z:b.py,t:0,life:.5});angry(2)}
+ if(e.k==='full'&&!e.go){sfx(180,.18,'square',.04);parts.push({k:'text',x:c.px,y:1.4,z:c.py,t:0,life:.9,s:tr('noRoom')})}
+ if(e.k==='park'){soft(440,.16,.04);soft(587,.2,.035,.07)}
+ if(e.k==='board'){sfx(700+c.seats*70,.05,'sine',.035);fleet[c.id].pop=1}
+ if(e.k==='full'&&e.go){sfx(520,.08,'triangle',.06,1.5);setTimeout(()=>sfx(780,.1,'triangle',.05),70);for(let i=0;i<9;i++)parts.push({k:'spark',x:c.px,y:1.2,z:c.py,vx:(R()-.5)*4,vz:(R()-.5)*4,t:0,life:.5})}
+ if(e.k==='win'){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>sfx(f,.18,'triangle',.06),i*110));flash=.6}
+ if(e.k==='lose'){sfx(300,.5,'sawtooth',.05,.4);shake=.3;flash=.8;angry(6)}}
+ game.ev.length=0}
+function angry(n){for(let i=0;i<n;i++)parts.push({k:'emo',x:LANE+(R()-.5)*5,y:1.75,z:ROPEY-.4-R()*5,t:0,life:1.4})}
+
+/* the flat layer, in screen pixels. U is one ad pixel (the ad is 1080 wide) */
+let U=1;
+// a round face: 0 fed up, 1 angry, 2 delighted
+function face(x,y,r,m){cx.save();cx.translate(x,y);const g=cx.createRadialGradient(-r*.3,-r*.4,r*.1,0,0,r);g.addColorStop(0,m===1?'#ffb04a':'#fff08a');g.addColorStop(1,m===1?'#f0561c':m===2?'#f5b90a':'#f2b51c');
+ cx.fillStyle=g;cx.beginPath();cx.arc(0,0,r,0,TAU);cx.fill();cx.strokeStyle=cx.fillStyle='#5a2c0a';cx.lineWidth=r*.15;cx.lineCap='round';
+ for(const s of[-1,1]){if(m===2){cx.fillStyle='#e5541c';cx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=(i%2?.15:.34)*r;cx.lineTo(s*r*.38+Math.cos(a)*q,-r*.2+Math.sin(a)*q)}cx.fill()}
+  else{cx.beginPath();cx.arc(s*r*.36,-r*.08,r*.12,0,TAU);cx.fill();if(m===1){cx.beginPath();cx.moveTo(s*r*.62,-r*.46);cx.lineTo(s*r*.18,-r*.26);cx.stroke()}}}
+ cx.fillStyle='#5a2c0a';cx.beginPath();if(m===2){cx.arc(0,r*.18,r*.46,0,Math.PI);cx.fill()}else{cx.arc(0,r*.72,r*.36,Math.PI*1.15,Math.PI*1.85);cx.stroke()}cx.restore()}
+function faces(){const r=Math.max(9,20*U);
+ // the longer the line stands still, the angrier it looks
+ if(game.state==='play'&&wait>1.2){const m=wait>2.8?1:0,k=Math.min(1,(wait-1.2)*6),b=Math.sin(T*7)*2;let p=scr(LANE,1.85,ROPEY-2.4);if(game.left()>5)face(p[0],p[1]+b,r*k,m);p=scr(LANE-1.4,1.85,ROPEY-.9);face(p[0],p[1]-b,r*k,m)}
+ for(const c of game.cars)if(c.st==='park'&&(c.pend||c.seats)){const p=scr(c.px+Math.cos(c.a)*(c.len/2+.1),2,c.py+Math.sin(c.a)*(c.len/2+.1));face(p[0],p[1]+Math.sin(T*8)*2,r*1.1,2)}}
+function drawParts(dt){for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.t+=dt;if(p.t>p.life){parts.splice(i,1);continue}const k=p.t/p.life,[x,y]=scr(p.x+(p.vx||0)*p.t,p.y,p.z+(p.vz||0)*p.t);
+ if(p.k==='spark'){cx.fillStyle=`rgba(255,240,150,${1-k})`;cx.beginPath();cx.arc(x,y,7*U+1,0,TAU);cx.fill()}
+ if(p.k==='bang'){cx.strokeStyle=`rgba(255,80,60,${1-k})`;cx.lineWidth=3;cx.beginPath();cx.arc(x,y,(20+k*60)*U,0,TAU);cx.stroke()}
+ if(p.k==='emo'){cx.globalAlpha=k>.75?(1-k)*4:1;face(x,y-k*26*U,Math.max(9,20*U)*(k<.15?k/.15:1),1);cx.globalAlpha=1}
+ if(p.k==='text'){cx.globalAlpha=k>.75?(1-k)*4:1;cx.font='800 17px '+FONT;cx.textAlign='center';cx.textBaseline='middle';cx.lineJoin='round';const h=cx.measureText(p.s).width/2+8,X=clamp(x,h,Math.max(h,W-h));cx.lineWidth=5;cx.strokeStyle='#1d2330';cx.strokeText(p.s,X,y-k*20);cx.fillStyle='#fff';cx.fillText(p.s,X,y-k*20);cx.globalAlpha=1}}}
+// rain: long white streaks, the near ones thick and fast
+const RAIN=Array.from({length:110},(_,i)=>({x:R(),y:R(),d:i%9===0?1:R()*.55}));
+function rain(dt){for(const f of RAIN){f.y+=(1.5+f.d*1.6)*dt;f.x+=.05*dt;if(f.y>1.15){f.y=-.1-R()*.1;f.x=R()*1.05-.05}
+  const x=f.x*W,y=f.y*H,l=(24+f.d*85)*U*(H/fh);cx.strokeStyle=`rgba(255,255,255,${.3+f.d*.32})`;cx.lineWidth=(1.5+f.d*7)*U;cx.beginPath();cx.moveTo(x,y);cx.lineTo(x-l*.05,y-l);cx.stroke()}}
+function firstTip(k){const[x,z]=game.spot(0),[sx,sy]=scr(x,2.45,z);bubble(sx,sy-Math.max(24,50*U)*1.5,tr('first'),k*.62)}
+// a bouncing arrow in the passenger's colour over the front of the line
+function frontArrow(){const[x,z]=game.spot(0),[sx,sy]=scr(x,2.45,z),s=Math.max(24,50*U)*(1+.5*Math.max(0,1-turn.t*4)),b=Math.abs(Math.sin(T*5))*s*.3;cx.save();cx.translate(sx,sy-s*.35-b);cx.scale(s,s);cx.fillStyle=PAL[game.queue[game.qi]].css;cx.strokeStyle='#fff';cx.lineWidth=.16;cx.lineJoin='round';
+ cx.beginPath();cx.moveTo(-.2,-.75);cx.lineTo(.2,-.75);cx.lineTo(.2,-.4);cx.lineTo(.42,-.4);cx.lineTo(0,.1);cx.lineTo(-.42,-.4);cx.lineTo(-.2,-.4);cx.closePath();cx.stroke();cx.fill();cx.restore()}
+function bubble(x,y,s,k){cx.save();cx.font='800 26px '+FONT;const w=cx.measureText(s).width+34;k=Math.min(k,(W-16)/w);const X=clamp(x,w*k/2+6,Math.max(w*k/2+6,W-w*k/2-6)),tip=clamp((x-X)/Math.max(k,.01),-w/2+26,w/2-26);cx.translate(X,y);cx.scale(k,k);
+ cx.fillStyle='#fff';cx.strokeStyle='#1d2330';cx.lineWidth=3;cx.lineJoin='round';cx.beginPath();cx.roundRect(-w/2,-62,w,46,23);cx.fill();cx.stroke();cx.beginPath();cx.moveTo(tip-10,-17);cx.lineTo(tip,0);cx.lineTo(tip+10,-17);cx.fill();cx.stroke();
+ cx.fillRect(tip-10,-21,20,5.5);cx.fillStyle='#1d2330';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(s,0,-38);cx.restore()}
+// the shout from the ad: an oval with a small tail at its lower left, by the front person's head
+function shout(x,y,k){cx.save();cx.translate(x,y);cx.scale(k*U,k*U);cx.lineJoin='round';cx.fillStyle='#fff';cx.strokeStyle='#16181d';cx.lineWidth=10;
+ cx.beginPath();cx.ellipse(100,-128,146,108,0,0,TAU);cx.stroke();cx.fill();cx.beginPath();cx.moveTo(12,-48);cx.lineTo(0,0);cx.lineTo(56,-28);cx.stroke();cx.fill();cx.beginPath();cx.ellipse(100,-128,142,104,0,0,TAU);cx.fill();
+ cx.fillStyle='#16181d';cx.font='800 48px '+FONT;cx.textAlign='center';cx.textBaseline='middle';cx.direction='ltr';cx.fillText('HEY!',100,-164);cx.fillText('MOVE!',100,-94);cx.restore()}
+// the ad's white glove, finger up and to the left, pressing the car to tap
+function hand(x,y){const b=(T*1.6)%1,press=b<.25?b/.25:b<.45?1-(b-.25)/.2:0,s=Math.max(46,125*U)/100;
+ if(press>0){cx.strokeStyle=`rgba(255,255,255,${press})`;cx.lineWidth=3;cx.beginPath();cx.arc(x,y,10+press*12,0,TAU);cx.stroke()}
+ cx.save();cx.translate(x+4,y+4+(1-press)*7);cx.rotate(-.5);cx.scale(s,s);const g=cx.createLinearGradient(0,0,20,100);g.addColorStop(0,'#ffffff');g.addColorStop(.6,'#eef3ff');g.addColorStop(1,'#b9cdf2');
+ cx.shadowColor='rgba(50,70,120,.4)';cx.shadowBlur=10;cx.shadowOffsetY=5;cx.fillStyle=g;
+ cx.beginPath();cx.roundRect(-10,-2,21,62,10);cx.roundRect(-14,40,64,52,22);cx.fill();cx.shadowColor='transparent';
+ cx.beginPath();for(const[fx,fy]of[[10,30],[25,34],[39,40]]){cx.roundRect(fx,fy,17,32,8)}cx.fill();cx.save();cx.translate(-12,62);cx.rotate(-.7);cx.beginPath();cx.roundRect(-8,-24,17,40,8);cx.fill();cx.restore();
+ cx.strokeStyle='rgba(120,145,195,.55)';cx.lineWidth=1.6;for(const[fx,fy]of[[10.5,34],[26,37],[40,43]]){cx.beginPath();cx.moveTo(fx,fy);cx.lineTo(fx,fy+22);cx.stroke()}cx.restore()}
+function hud(){const t=tr('level',{n:level+1});cx.font='800 17px '+FONT;
+ cx.fillStyle='rgba(29,35,48,.72)';cx.beginPath();cx.roundRect(14,14,cx.measureText(t).width+28,36,18);cx.fill();cx.fillStyle='#fff';cx.textAlign='left';cx.textBaseline='middle';cx.fillText(t,28,33);
+ const n=String(game.left()),w=cx.measureText(n).width+50;cx.fillStyle='rgba(29,35,48,.72)';cx.beginPath();cx.roundRect(W-14-w,14,w,36,18);cx.fill();
+ cx.fillStyle='#fff';cx.beginPath();cx.arc(W-w+8,27,5,0,TAU);cx.fill();cx.beginPath();cx.ellipse(W-w+8,39,6,6,0,Math.PI,0);cx.fill();cx.fillStyle='#fff';cx.fillText(n,W-w+22,33)}
+// the board under the clock: a big badge in the colour of the people who get on now, with how many they are, and the groups after them
+function man(x,y,r){cx.beginPath();cx.arc(x,y-r*.42,r*.4,0,TAU);cx.fill();cx.beginPath();cx.moveTo(x-r*.62,y+r*.82);cx.arc(x,y+r*.6,r*.62,Math.PI,0);cx.lineTo(x+r*.62,y+r*.82);cx.closePath();cx.fill()}
+// in the middle where there is room; on a wide screen, where the front of the line stands high up, on the left. The right edge is kept free for the restart button
+function board(){const s=clamp(Math.min(W/390,H/640),1,1.35),w0=92,w1=44,g=6,wide=W>H*.8,G=game.groups(wide?6:clamp(Math.floor((W-76)/s/(w1+g)-1.4),2,6));if(!G.length)return;const w=w0+(G.length-1)*(w1+g)+18+(G.length>1?2:0),k=s*(1+.1*Math.max(0,1-turn.t*4));
+ cx.save();cx.translate(wide?14:Math.min(W/2-w*s/2,W-62-w*s),wide?60:64);cx.scale(s,s);cx.fillStyle='rgba(29,35,48,.85)';cx.beginPath();cx.roundRect(0,0,w,62,20);cx.fill();
+ G.forEach(([c,n],i)=>{const big=!i,bw=big?w0:w1,bh=big?52:38,x=big?5:9+w0+8+(i-1)*(w1+g),y=big?5:12;cx.save();if(big){cx.translate(x+bw/2,y+bh/2);cx.scale(k/s,k/s);cx.translate(-x-bw/2,-y-bh/2)}
+  cx.globalAlpha=big?1:.95-.1*i;cx.fillStyle=PAL[c].css;cx.beginPath();cx.roundRect(x,y,bw,bh,big?16:12);cx.fill();if(big){cx.strokeStyle='#fff';cx.lineWidth=3.5;cx.stroke()}
+  cx.fillStyle='#fff';man(x+(big?26:14),y+bh/2,big?17:9);cx.font=`800 ${big?27:16}px ${FONT}`;cx.textAlign='center';cx.textBaseline='middle';cx.fillText(n,x+(big?62:31),y+bh/2+1);cx.restore()});cx.restore()}
+// the clock in the middle; the last ten seconds are red and tick
+let tickAt=99;function clockHud(){const n=Math.ceil(game.time),low=n<=10&&game.state==='play',t=Math.floor(n/60)+':'+String(n%60).padStart(2,'0'),k=low?1+.1*Math.max(0,1-(n-game.time)*4):1;
+ if(low&&n>0&&n<tickAt)sfx(880,.07,'sine',.07);tickAt=low?n:99;
+ cx.save();cx.translate(W/2,34);cx.scale(k,k);cx.font='800 22px '+FONT;cx.fillStyle=low?'#e0262c':'rgba(29,35,48,.85)';cx.beginPath();cx.roundRect(-48,-21,96,42,21);cx.fill();cx.strokeStyle='#fff';cx.lineWidth=2.5;cx.stroke();cx.fillStyle='#fff';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(t,0,1);cx.restore();
+ if(low){const q=cx.createRadialGradient(W/2,H/2,Math.min(W,H)*.4,W/2,H/2,Math.max(W,H)*.7);q.addColorStop(0,'rgba(224,38,44,0)');q.addColorStop(1,`rgba(224,38,44,${.22+.12*Math.sin(T*8)})`);cx.fillStyle=q;cx.fillRect(0,0,W,H)}}
+
+/* the opening: close on the line yelling at the empty slots, then the camera pulls back and up to the whole lot, timed as in the ad */
+const HOLD=2.2,PULL=1.5;
+let last=performance.now(),moved=true;
+/* The rules run in steps of the same length, so the game is just as hard on a screen that draws 30 or 120 pictures a second as on one that draws 60.
+   left = the time that is still to be played, at most half a step either way; it is let go of little by little, so an uneven screen does not make the steps stumble. */
+const advance=(()=>{const S=1/60;let left=0;return(g,dt)=>{left=left*.98+dt;const n=Math.round(left/S);left-=n*S;for(let i=0;i<n;i++)g.update(S)}})();
+function frame(now){const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;T+=dt;uT.value=T;U=fw/1080;
+ if(intro>=0){intro+=dt;if(intro>HOLD+PULL)intro=-1}
+ const t=intro>=0?ease(clamp((intro-HOLD)/PULL,0,1)):1;setCam(t);far.visible=intro>=0;
+ if(intro<0){if(DEMO&&game.state==='play'&&(demoT-=dt)<=0){demoT=1.1;const id=game.next();if(id>=0)send(id)}
+  advance(game,dt);idle+=dt;onEvents();wait=game.walk.length||game.state!=='play'?0:wait+dt}
+ if(shake>0){camera.position.x+=(R()-.5)*shake*1.6;camera.position.z+=(R()-.5)*shake*1.6;shake=Math.max(0,shake-dt)}
+ drawCars(dt);drawLine(dt);drawPuffs(dt);
+ tints.forEach((m,i)=>{const k=game.slots[i],c=k>=0?game.cars[k]:null;m.visible=!!c&&c.st==='drive';if(m.visible)m.material.color.setHex(PAL[c.col].car)});
+ // shadows are redrawn only while something moves, to spare phones
+ const mv=intro>=0||shuf>0||game.walk.length>0||game.cars.some(c=>c.st==='drive'||c.st==='leave'||c.bump>0);if(mv||moved)ren.shadowMap.needsUpdate=true;moved=mv;
+ ren.render(scene,camera);
+ cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,W,H);rain(dt);
+ if(intro>=0){if(intro>.2&&intro<HOLD+.15){const[x,z]=game.spot(0),[sx,sy]=scr(x+.12,1.5,z);shout(sx+20*U,sy,clamp((intro-.2)*5,0,1)*clamp((HOLD+.15-intro)*7,0,1)*(1+Math.sin(intro*14)*.02))}
+  if(intro>HOLD+.9)firstTip(clamp((intro-HOLD-.9)*5,0,1))}
+ else{const on=game.state==='play'&&game.left()>0&&!DEMO;if(on)frontArrow();faces();drawParts(dt);hud();if(on)board();clockHud();
+  if(level===0&&game.qi===0&&on)firstTip(1);
+  if(on&&(firstHint||idle>4)){const id=game.next();if(id>=0){const c=game.cars[id],[x,y]=scr(c.px,.8,c.py);hand(x,y)}}
+  if(game.state!=='play'&&!endShown&&game.endT>(game.state==='lose'?1:1.2))showEnd()}
+ if(flash>0){cx.fillStyle=game.state==='lose'?`rgba(224,38,44,${flash*.4})`:`rgba(255,255,255,${flash})`;cx.fillRect(0,0,W,H);flash=Math.max(0,flash-dt*1.6)}
+ if(!readySent){readySent=true;adslopSays({adslop:'ready'},'*')}
+ requestAnimationFrame(frame)}
+function showEnd(){endShown=true;const win=game.state==='win';adslopSays({adslop:win?'win':'lose',l:level},'*');
+ $('endX').textContent=win?'✓':'✕';$('endX').className='x'+(win?' ok':'');$('endH').textContent=tr(win?'win':game.late?'late':'lose');
+ $('endP').textContent=win?tr('winP',{n:level+1,cars:game.taps}):tr(game.late?'lateP':'loseP');$('endB').textContent=tr(win?'next':'retry');$('end').style.display='flex'}
+resize();start(0);intro=0;
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

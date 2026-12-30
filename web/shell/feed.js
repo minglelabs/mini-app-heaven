@@ -41,6 +41,7 @@ export class Feed {
     const app = this.appAt(i)
     const el = document.createElement('section')
     el.className = app.mine ? 'floor mine' : 'floor'
+    el.classList.toggle('below', !!app.below)
     el.style.setProperty('--c', app.color)
     el.style.setProperty('--ink', app.ink ?? '#1b1713')
     el.innerHTML = `
@@ -85,7 +86,7 @@ export class Feed {
     frame.title = local(app.title)
     frame.name = `heaven:${lang}:${notch()}` // 미니앱은 이 이름을 읽어 보는 사람의 언어와 노치 높이를 안다
     if (app.html) frame.srcdoc = withSdk(app.html)
-    else frame.src = `apps/${app.id}/`
+    else frame.src = app.src ?? `apps/${app.id}/`
     el.querySelector('.stage').append(frame)
 
     this.dockSwipe(el.querySelector('.dock'))

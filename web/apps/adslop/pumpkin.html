@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="../../sdk/heaven.js" data-touch="all"></script>
+<script src="bridge.js"></script>
+<script src="frame.js"></script>
+<meta charset="utf-8">
+<title>Save the King: Pumpkin</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#5a2608;font:700 15px/1.3 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;color:#2a1608;touch-action:none;user-select:none;-webkit-user-select:none}
+#c,#ui{position:fixed;left:0;top:0;width:100%;height:100%;display:block}
+#c{transition:filter .2s}#c.dim{filter:blur(7px) brightness(.36) saturate(.8);transform:scale(1.04)}#ui{pointer-events:none}
+@keyframes pop{50%{transform:scale(1.12)}}
+@keyframes slam{0%{transform:scale(8) rotate(70deg)}48%{transform:scale(.9) rotate(-5deg)}72%{transform:scale(1.06) rotate(1.5deg)}100%{transform:none}}
+#start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding-top:30%;background:rgba(19,35,47,.18);cursor:pointer}
+#start span{background:#ffcf2e;box-shadow:0 5px 0 #c99a00;border-radius:16px;padding:16px 30px;font-size:24px;animation:pop 1s infinite}
+#end{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px;overflow:hidden}
+#end.won{background:rgba(30,14,6,.55)}
+#end .x{width:min(58vw,232px);height:min(58vw,232px);border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 30%,#ea4238,#d7302b 60%,#bd2220);border:min(6.5vw,26px) solid #f3efea;box-shadow:0 0 0 5px #f0b23a,0 0 0 7px #9a5a08,inset 0 0 0 4px #a81b1a,inset 0 8px 10px rgba(80,0,0,.45),0 14px 26px rgba(0,0,0,.5);color:#ece7e0;font-size:56px;font-weight:800;white-space:nowrap;text-shadow:0 2px 0 #c4bcb1,0 4px 0 #9c1a18,0 7px 9px rgba(70,0,0,.55);animation:slam .42s cubic-bezier(.3,.7,.4,1)}
+#end .ok{width:120px;height:120px;border:0;background:#2fb84a;box-shadow:0 0 0 7px #fff,0 8px 0 7px #1c7a2e;color:#fff;font-size:70px;text-shadow:none}
+#end h2{margin:8px 0 0;font-size:40px;font-weight:800;color:#fff;text-shadow:0 3px 0 #5a2a0a}
+#end p{margin:0;color:#ffe9c8;font-weight:700;font-size:16px}
+#end button{border:0;border-radius:16px;min-height:58px;min-width:220px;font:inherit;font-size:21px;background:#ffcf2e;box-shadow:0 5px 0 #c99a00;cursor:pointer;color:#2a1608;margin-top:6px}
+html:lang(th),html:lang(th) body{line-height:1.45}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas><canvas id="ui"></canvas>
+<div id="start"><span data-tr="start"></span></div>
+<div id="end">
+<div class="x" id="endX"></div><h2 id="endH"></h2><p id="endP"></p><button id="endB"></button></div>
+
+<script>addEventListener('error',e=>adslopSays({adslop:'error',text:String(e.message||'load').slice(0,200)},'*'),true)</script>
+<script id="i18n">
+/* i18n. I18N holds every string this page shows, in 11 languages; tr('key',{n:3}) returns it in the visitor's language
+   and fills {n}. An element with data-tr="key" gets its text here. The code under I18N is the same in every site/*.html.
+   Language: ?lang= in the address, then the one chosen on the home page, then the device's languages, else English. Arabic (ar, arz) turns the page right-to-left.
+   A new string needs a line in all 11 languages. Call tr() from the drawing script, not from #logic (scripts/sim.js runs #logic alone). */
+const I18N={
+en:{title:"Save the King: Pumpkin",fail:"FAIL",win:"You saved the king!",winP:"Level {n} cleared · {taps} matches",loseP:"Clear the pebbles before he reaches the spikes",start:"Tap to start",next:"Next level",retry:"Try again"},
+ko:{title:"호박 속 임금님 구하기",fail:"실패",win:"임금님을 구했어요!",winP:"레벨 {n} 성공 · {taps}번 맞췄어요",loseP:"가시에 닿기 전에 자갈을 빼내세요",start:"탭해서 시작",next:"다음 판",retry:"다시 하기"},
+ja:{title:"かぼちゃの王様を救え",fail:"失敗",win:"王様を救った！",winP:"レベル {n} クリア · {taps}回そろえた",loseP:"トゲに届く前に小石を取り除こう",start:"タップでスタート",next:"次へ",retry:"もう一度"},
+'zh-Hans':{title:"南瓜里的国王",fail:"失败",win:"国王得救了！",winP:"第 {n} 关通过 · 消除 {taps} 次",loseP:"在碰到尖刺前把石子清掉",start:"点击开始",next:"下一关",retry:"再来一次"},
+'zh-Hant':{title:"南瓜裡的國王",fail:"失敗",win:"國王得救了！",winP:"第 {n} 關通過 · 消除 {taps} 次",loseP:"在碰到尖刺前把石子清掉",start:"點擊開始",next:"下一關",retry:"再來一次"},
+vi:{title:"Cứu vua trong quả bí ngô",fail:"THẤT BẠI",win:"Bạn đã cứu nhà vua!",winP:"Qua màn {n} · {taps} lần ghép",loseP:"Hãy gỡ sỏi trước khi chạm vào gai",start:"Chạm để bắt đầu",next:"Màn tiếp",retry:"Chơi lại"},
+th:{title:"ช่วยพระราชาในฟักทอง",fail:"ล้มเหลว",win:"ช่วยพระราชาได้แล้ว!",winP:"ผ่านด่าน {n} · จับคู่ {taps} ครั้ง",loseP:"เอาก้อนกรวดออกก่อนจะถึงหนาม",start:"แตะเพื่อเริ่ม",next:"ด่านต่อไป",retry:"เล่นอีกครั้ง"},
+id:{title:"Selamatkan Raja di Labu",fail:"GAGAL",win:"Raja selamat!",winP:"Level {n} selesai · {taps} kali cocok",loseP:"Singkirkan kerikil sebelum menyentuh duri",start:"Ketuk untuk mulai",next:"Level berikutnya",retry:"Coba lagi"},
+tl:{title:"Iligtas ang Hari sa Kalabasa",fail:"BIGO",win:"Nailigtas mo ang hari!",winP:"Tapos ang level {n} · {taps} na tugma",loseP:"Alisin ang mga bato bago umabot sa mga tinik",start:"I-tap para magsimula",next:"Susunod na level",retry:"Subukan ulit"},
+ar:{title:"أنقذ الملك داخل اليقطينة",fail:"فشل",win:"أنقذت الملك!",winP:"اكتمل المستوى {n} · مرات التطابق: {taps}",loseP:"أزل الحصى قبل الوصول إلى الأشواك",start:"اضغط للبدء",next:"المستوى التالي",retry:"حاول مجددًا"},
+arz:{title:"أنقذ الملك جوّه القرعة",fail:"فشلت",win:"أنقذت الملك!",winP:"خلّصت المستوى {n} · مرات التطابق: {taps}",loseP:"شيل الزلط قبل ما يوصل للشوك",start:"دوس عشان تبدأ",next:"المستوى اللي بعده",retry:"جرّب تاني"}};Object.assign(I18N,{"es":{"title":"Salva al rey: calabaza","fail":"FALLASTE","win":"¡Salvaste al rey!","winP":"Nivel {n} superado · {taps} combinaciones","loseP":"Quita las piedras antes de que llegue a los pinchos","start":"Toca para empezar","next":"Siguiente nivel","retry":"Otra vez"},"pt":{"title":"Salve o rei: abóbora","fail":"FALHOU","win":"Você salvou o rei!","winP":"Nível {n} concluído · {taps} combinações","loseP":"Tire as pedrinhas antes que ele chegue aos espinhos","start":"Toque para começar","next":"Próxima fase","retry":"Tentar de novo"},"fr":{"title":"Sauve le roi : la citrouille","fail":"RATÉ","win":"Tu as sauvé le roi !","winP":"Niveau {n} réussi · {taps} combinaisons","loseP":"Enlève les cailloux avant qu’il n’atteigne les pics","start":"Touche pour commencer","next":"Niveau suivant","retry":"Réessayer"},"de":{"title":"Rette den König: Kürbis","fail":"VERLOREN","win":"Du hast den König gerettet!","winP":"Level {n} geschafft · {taps} Treffer","loseP":"Räum die Kiesel weg, bevor er die Stacheln erreicht","start":"Tippen zum Starten","next":"Nächstes Level","retry":"Nochmal"},"it":{"title":"Salva il re: la zucca","fail":"FALLITO","win":"Hai salvato il re!","winP":"Livello {n} superato · {taps} combinazioni","loseP":"Togli i sassolini prima che arrivi alle punte","start":"Tocca per iniziare","next":"Livello successivo","retry":"Riprova"},"hi":{"title":"कद्दू में फँसा राजा","fail":"असफल","win":"तुमने राजा को बचा लिया!","winP":"लेवल {n} पूरा · {taps} मेल","loseP":"काँटों तक पहुँचने से पहले कंकड़ हटाओ","start":"शुरू करने के लिए टैप करो","next":"अगला लेवल","retry":"फिर कोशिश करो"}});
+const LANG=(()=>{const a=[];try{a.push(heaven.lang)}catch{}try{a.push(localStorage.getItem('adslop-lang'))}catch{}try{a.push(...(navigator.languages||[navigator.language]))}catch{}
+ for(const x of a){const l=String(x||'').toLowerCase(),b=l.split('-')[0],k=b==='zh'?(/hant|-tw|-hk|-mo/.test(l)?'zh-Hant':'zh-Hans'):b==='ar'&&l.endsWith('-eg')?'arz':({in:'id',fil:'tl'})[b]||b;if(Object.hasOwn(I18N,k))return k}return'en'})();
+const tr=(k,v={})=>(I18N[LANG][k]??I18N.en[k]??k).replace(/\{(\w+)\}/g,(_,n)=>v[n]??'');
+if(typeof document!=='undefined'){document.documentElement.lang=LANG;document.documentElement.dir=LANG.startsWith('ar')?'rtl':'ltr';if(I18N.en.title)document.title=tr('title');for(const e of document.querySelectorAll('[data-tr]'))e.textContent=tr(e.dataset.tr)}
+</script>
+<script id="logic">
+/* Game rules, no drawing. A caterpillar pushes a channel full of pebbles into the king's room.
+   Swap two neighbouring tiles to line up 3 or more of a kind; matched tiles break and leave holes.
+   Tiles never fall: pebbles pour into the holes and out of the bottom of the board.
+   Drain the channel before the plank shoves the king onto the spikes. */
+const W=650,H=813;
+const B={x:113,y:447,c:12,r:8,t:35.5},SUB=4,CELL=B.t/SUB,GW=B.c*SUB,GH=B.r*SUB,CA=CELL*CELL,OPEN=3*SUB;
+const ROOM={l:246,r:482,t:269,b:433},RH=ROOM.b-ROOM.t,KW=46,PW=106,GAP=420,TICK=1/30;
+const LEVELS=[{v:22.5,seed:11},{v:23.5,seed:23},{v:25.5,seed:9}];
+const PTS=[[210,-1390],[210,-420],[211,-180],[214,-60],[228,5],[268,42],[330,52],[390,53],[440,64],[468,96],[470,140],[446,174],[396,188],[320,190],[240,190],[196,205],[172,240],[166,300],[166,447]];
+const PATH=(()=>{const o=[];for(let i=0;i<PTS.length-1;i++){const p0=PTS[Math.max(0,i-1)],p1=PTS[i],p2=PTS[i+1],p3=PTS[Math.min(PTS.length-1,i+2)];
+  for(let k=0;k<16;k++){const t=k/16,t2=t*t,t3=t2*t,f=(a,b,c,d)=>.5*(2*b+(-a+c)*t+(2*a-5*b+4*c-d)*t2+(-a+3*b-3*c+d)*t3);o.push([f(p0[0],p1[0],p2[0],p3[0]),f(p0[1],p1[1],p2[1],p3[1])])}}
+ o.push(PTS[PTS.length-1]);let L=0;return o.map((p,i)=>{if(i)L+=Math.hypot(p[0]-o[i-1][0],p[1]-o[i-1][1]);return{x:p[0],y:p[1],s:L}})})();
+const LEN=PATH[PATH.length-1].s;
+const lenAt=i=>PATH[i*16].s,S0=PATH.find(q=>q.y>=-345).s,SMAX=lenAt(12); // the head starts above the screen, so it only shows after a few seconds
+function at(s){s=Math.max(0,Math.min(LEN,s));let i=1;while(i<PATH.length-1&&PATH[i].s<s)i++;const a=PATH[i-1],b=PATH[i],k=(s-a.s)/((b.s-a.s)||1);
+ return{x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k,a:Math.atan2(b.y-a.y,b.x-a.x)}}
+function rng(seed){return()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const tileAt=(x,y)=>{const c=Math.floor((x-B.x)/B.t),r=Math.floor((y-B.y)/B.t);return c>=0&&c<B.c&&r>=0&&r<B.r?r*B.c+c:-1};
+const near=(a,b)=>a>=0&&b>=0&&(Math.abs(a-b)===B.c||(Math.abs(a-b)===1&&(a/B.c|0)===(b/B.c|0)));
+
+// every cell that sits in a straight line of 3 or more of the same tile
+function matches(T){const out=new Set();
+ for(let r=0;r<B.r;r++)for(let c=0;c<B.c;){const k=T[r*B.c+c];let e=c+1;while(e<B.c&&k&&T[r*B.c+e]===k)e++;if(k&&e-c>=3)for(let x=c;x<e;x++)out.add(r*B.c+x);c=e}
+ for(let c=0;c<B.c;c++)for(let r=0;r<B.r;){const k=T[r*B.c+c];let e=r+1;while(e<B.r&&k&&T[e*B.c+c]===k)e++;if(k&&e-r>=3)for(let y=r;y<e;y++)out.add(y*B.c+c);r=e}
+ return[...out]}
+// fewest tiles left between the pebble opening and the bottom row
+function routeCost(T){const N=B.c*B.r,d=new Float64Array(N).fill(1e9),done=new Uint8Array(N);for(let c=0;c<3;c++)d[c]=T[c]?1:0;
+ for(;;){let u=-1;for(let i=0;i<N;i++)if(!done[i]&&(u<0||d[i]<d[u]))u=i;if(u<0)return 1e9;done[u]=1;if((u/B.c|0)===B.r-1)return d[u];
+  const c=u%B.c,r=u/B.c|0;for(const[n,ok]of[[u-1,c>0],[u+1,c<B.c-1],[u-B.c,r>0],[u+B.c,r<B.r-1]])if(ok&&!done[n]){const v=d[u]+(T[n]?1:0);if(v<d[n])d[n]=v}}}
+
+class Board{
+ constructor(l=0){const L=LEVELS[Math.min(l,LEVELS.length-1)];this.l=l;this.speed=L.v;this.ev=[];this.state='play';this.t=0;this.acc=0;this.out=0;this.taps=0;
+  const R=rng(L.seed),T=this.tiles=new Uint8Array(B.c*B.r);
+  // the ad's first move lines up three at the top left, right under the pebbles
+  const fixed={0:2,1:2,2:1,3:2};
+  for(let i=0;i<T.length;i++){if(fixed[i]){T[i]=fixed[i];continue}
+   for(let n=0;n<20;n++){T[i]=1+Math.floor(R()*3);const c=i%B.c,r=i/B.c|0;if(!(c>=2&&T[i-1]===T[i]&&T[i-2]===T[i])&&!(r>=2&&T[i-B.c]===T[i]&&T[i-2*B.c]===T[i]))break}}
+  this.g=new Uint8Array(GW*GH);this.s=S0;this.vol=this.pathArea(S0);this.wall=ROOM.l;this.push=0;this.endT=0}
+ pathArea(s){return(LEN-s)*PW}
+ over(){return Math.max(0,this.vol-this.pathArea(this.s))}
+ gap(){return Math.max(0,(this.pathArea(this.s)-this.vol)/PW)}
+ tileOf(gx,gy){return this.tiles[(gy/SUB|0)*B.c+(gx/SUB|0)]}
+ free(gx,gy){return gx>=0&&gx<GW&&gy>=0&&gy<GH&&!this.tileOf(gx,gy)&&!this.g[gy*GW+gx]}
+ // what a swap would clear, without doing it
+ test(a,b){const T=this.tiles;if(!near(a,b)||!T[a]||!T[b]||T[a]===T[b])return[];[T[a],T[b]]=[T[b],T[a]];const m=matches(T);[T[a],T[b]]=[T[b],T[a]];return m}
+ swap(a,b){if(this.state!=='play')return 0;const m=this.test(a,b);if(!m.length)return 0;const T=this.tiles;[T[a],T[b]]=[T[b],T[a]];
+  const types=m.map(i=>T[i]);for(const i of m)T[i]=0;this.taps++;this.ev.push({k:'pop',cells:m,types});return m.length}
+ // the swap that opens the cheapest way down (the hint and the test bot use it)
+ best(){let top=null,T=this.tiles;for(let a=0;a<T.length;a++)for(const b of[a+1,a+B.c]){if(!near(a,b))continue;const m=this.test(a,b);if(!m.length)continue;
+   [T[a],T[b]]=[T[b],T[a]];const keep=m.map(i=>T[i]);for(const i of m)T[i]=0;const cost=routeCost(T);m.forEach((i,k)=>T[i]=keep[k]);[T[a],T[b]]=[T[b],T[a]];
+   const sc=cost*10-m.length-m.reduce((s,i)=>s+(i/B.c|0),0)*.05;if(!top||sc<top.sc)top={a,b,sc}}
+  return top}
+ hasMove(){for(let a=0;a<this.tiles.length;a++)for(const b of[a+1,a+B.c])if(this.test(a,b).length)return true;return false}
+ // with no swap left that matches, mix up the tiles that are still there
+ shuffle(){const T=this.tiles,idx=[];for(let i=0;i<T.length;i++)if(T[i])idx.push(i);
+  for(let n=0;n<60;n++){const v=idx.map(i=>T[i]);for(let k=v.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[v[k],v[j]]=[v[j],v[k]]}idx.forEach((i,k)=>T[i]=v[k]);if(!matches(T).length&&this.hasMove())return true}return false}
+ tick(){const g=this.g,flip=(this.t*30|0)%2;
+  for(let gy=GH-1;gy>=0;gy--)for(let n=0;n<GW;n++){const gx=(gy+flip)%2?n:GW-1-n,i=gy*GW+gx;if(!g[i])continue;
+   if(gy===GH-1){if(Math.random()<.8){g[i]=0;this.out++;this.ev.push({k:'drop',x:B.x+(gx+.5)*CELL,y:B.y+GH*CELL})}continue}
+   if(this.free(gx,gy+1)){g[i]=0;g[i+GW]=1;continue}
+   const d=Math.random()<.5?-1:1;
+   let moved=false;for(const e of[d,-d])if(this.free(gx+e,gy+1)&&this.free(gx+e,gy)){g[i]=0;g[i+GW+e]=1;moved=true;break}
+   // pebbles also roll sideways along a flat floor, so they fill the holes like in the ad
+   if(!moved&&Math.random()<.5&&this.free(gx+d,gy)){g[i]=0;g[i+d]=1}}
+  for(let gx=0;gx<OPEN;gx++)if(this.vol>CA&&this.free(gx,0)&&Math.random()<.45){this.g[gx]=1;this.vol-=CA}}
+ update(dt){this.t+=dt;
+  if(this.state!=='play'){this.endT+=dt;return}
+  this.s=Math.min(SMAX,this.s+this.speed*dt);
+  if((this.chk=(this.chk||0)+dt)>.6){this.chk=0;if(!this.hasMove()&&this.shuffle())this.ev.push({k:'shuffle'})}
+  this.acc+=dt;while(this.acc>=TICK){this.acc-=TICK;this.tick()}
+  const want=ROOM.l+this.over()/RH,before=this.wall;
+  this.wall=want>this.wall?want:Math.max(want,ROOM.l,this.wall-22*dt);this.push=(this.wall-before)/dt;
+  if(this.wall+6+KW>=ROOM.r){this.state='lose';this.ev.push({k:'lose'})}
+  else if(this.gap()>=GAP){this.state='win';this.ev.push({k:'win'})}}
+}
+</script>
+<script src="three.r128.min.js"></script>
+<script>
+/* Drawing in three.js. One world holds everything: the opening's tunnels, the king's room and the puzzle, so the camera never cuts.
+   World units are the rules' units: x right, y down, the brick face at z 0, the back of every tunnel at z -D. Meshes use y up, so y is negated there. */
+const $=id=>document.getElementById(id),cv=$('c'),ui=$('ui'),cx=ui.getContext('2d');
+const TAU=Math.PI*2,R=Math.random,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,k)=>a+(b-a)*k,ease=k=>k<.5?2*k*k:1-(-2*k+2)**2/2,
+ sm=k=>(k=clamp(k,0,1))*k*(3-2*k),eout=k=>1-(1-clamp(k,0,1))**3,ein=k=>clamp(k,0,1)**2;
+const hash=(a,b,s)=>{let h=Math.imul(a*73856093^b*19349663^s*83492791,0x9E3779B1);h^=h>>>15;h=Math.imul(h,0x85EBCA77);h^=h>>>13;return(h>>>0)/4294967296};
+const V3=(x,y,z)=>new THREE.Vector3(x,y,z),col=h=>{const c=new THREE.Color(h);return[c.r,c.g,c.b]},mix=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k);
+const D=190,TOP=-1390,BOT=1390,HW=PW/2,HX=541.5,HY=256;
+const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(50,1,10,7000);
+scene.add(new THREE.HemisphereLight(0xfff6e4,0x9a7f64,.6));
+const sun=new THREE.DirectionalLight(0xfff4e0,.66);sun.castShadow=true;sun.shadow.mapSize.set(1024,2048);sun.shadow.bias=-.0016;sun.shadow.normalBias=1.2;sun.shadow.camera.near=10;sun.shadow.camera.far=1700;scene.add(sun,sun.target);
+
+/* materials and textures */
+const phong=(c,sh=30,sp=0x333333,o={})=>new THREE.MeshPhongMaterial({color:c,shininess:sh,specular:sp,side:THREE.DoubleSide,...o});
+const lamb=(c,o={})=>new THREE.MeshLambertMaterial({color:c,...o});
+// ru, rv: how many world units one copy of the picture covers (the geometry's uv is its world position)
+function tex(w,h,paint,ru=0,rv=ru){const c=document.createElement('canvas');c.width=w;c.height=h;paint(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);if(ru){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1/ru,1/rv)}t.anisotropy=4;return t}
+function lin(g,x0,y0,x1,y1,stops){const gr=g.createLinearGradient(x0,y0,x1,y1);stops.forEach((c,i)=>gr.addColorStop(i/(stops.length-1),c));return gr}
+function rrp(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+
+/* geometry builders */
+const mat4=(x=0,y=0,z=0,rx=0,ry=0,rz=0,sx=1,sy=sx,sz=sx)=>new THREE.Matrix4().compose(V3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz)),V3(sx,sy,sz));
+function geom(P,N,C,I){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));if(C&&C.length)g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));if(I)g.setIndex(I);if(N)g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));else g.computeVertexNormals();return g}
+// loose triangles with given normals; each one is turned so that it faces the way its normals point
+function Geo(){const P=[],N=[],C=[];const tri=(a,b,c,n,m,o,ca,cb,cc)=>{const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
+  if((uy*vz-uz*vy)*n[0]+(uz*vx-ux*vz)*n[1]+(ux*vy-uy*vx)*n[2]<0){[b,c]=[c,b];[m,o]=[o,m];[cb,cc]=[cc,cb]}
+  P.push(...a,...b,...c);N.push(...n,...m,...o);C.push(...ca,...cb,...cc)};
+ return{tri,quad(a,b,c,d,na,nb,nc,nd,ca,cb,cc,cd){tri(a,b,c,na,nb,nc,ca,cb,cc);tri(a,c,d,na,nc,nd,ca,cc,cd)},done:()=>geom(P,N,C)}}
+// a curved sheet: fn(u,v,i,j) gives a point; closed joins the last column to the first
+function surf(nu,nv,fn,closed=false,color=null){const P=[],C=[],I=[],m=closed?nv:nv+1;
+ for(let i=0;i<=nu;i++)for(let j=0;j<m;j++){P.push(...fn(i/nu,j/nv,i,j));if(color)C.push(...color(i/nu,j/nv,i,j))}
+ for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){const a=i*m+j,b=i*m+(j+1)%m,c=a+m,d=b+m;I.push(a,b,d,a,d,c)}
+ return geom(P,null,C,I)}
+// a round limb along points, with a radius at each point and round ends; fz flattens it
+function limb(pts,rads,nu=14,nv=12,color=null,fz=1){const c=new THREE.CatmullRomCurve3(pts.map(p=>V3(...p))),L=c.getLength(),F=c.computeFrenetFrames(nu,false),Q=[];
+ for(let i=0;i<=nu;i++){const u=i/nu,k=u*(rads.length-1),a=Math.min(rads.length-2,k|0),r=lerp(rads[a],rads[a+1],k-a),d=Math.min(u,1-u)*L;Q.push([c.getPointAt(u),d<r?r*Math.sqrt(Math.max(0,1-(1-d/r)**2)):r])}
+ return surf(nu,nv,(u,v,i)=>{const a=v*TAU,[p,r]=Q[i],n=F.normals[i],b=F.binormals[i],x=Math.cos(a)*r,y=Math.sin(a)*r;return[p.x+n.x*x+b.x*y,p.y+n.y*x+b.y*y,p.z+(n.z*x+b.z*y)*fz]},true,color)}
+// joins geometries: [geometry, colour or null to keep its own colours, matrix]
+function merge(list){const P=[],N=[],C=[],I=[];let n=0;for(const[g,c,m]of list){if(m)g.applyMatrix4(m);const p=g.attributes.position,q=g.attributes.normal,k=g.attributes.color,cc=c?col(c):[1,1,1];
+  for(let i=0;i<p.count;i++){P.push(p.getX(i),p.getY(i),p.getZ(i));N.push(q.getX(i),q.getY(i),q.getZ(i));if(k&&!c)C.push(k.getX(i),k.getY(i),k.getZ(i));else C.push(...cc)}
+  if(g.index)for(const v of g.index.array)I.push(v+n);else for(let i=0;i<p.count;i++)I.push(i+n);n+=p.count}
+ return geom(P,N,C,I)}
+const ball=(x,y,z,rx,ry=rx,rz=rx,c=null,n=16)=>[new THREE.SphereGeometry(1,n,Math.max(6,n*.7|0)),c,mat4(x,y,z,0,0,0,rx,ry,rz)];
+const box=(x,y,z,w,h,d,c=null)=>[new THREE.BoxGeometry(w,h,d),c,mat4(x,y,z)];
+// a swollen, shiny front for a flat outline (a puzzle piece): rings shrink toward the middle c while the surface rises to h
+const puff=(out,c,h,color=null,z=0,p=2.6)=>surf(7,out.length,(u,v,i,j)=>{const q=out[j%out.length];return[c[0]+(q[0]-c[0])*u,-(c[1]+(q[1]-c[1])*u),z+h*Math.sqrt(Math.max(0,1-u**p))]},true,color);
+// the points along a drawn outline (y down), without the repeated last one
+function outline(fn,div=8,s=1){const p=new THREE.Shape();fn(p);const q=p.getPoints(div).map(v=>[v.x*s,v.y*s]);const a=q[0],b=q[q.length-1];if(Math.hypot(a[0]-b[0],a[1]-b[1])<.01)q.pop();return q}
+
+/* soft shapes: a distance function turned into a smooth skin, so a nose, a brow or a finger grows out of the body instead of being stuck on */
+const sCap=(x,y,z,a,b,ra,rb)=>{const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],k=clamp(((x-a[0])*dx+(y-a[1])*dy+(z-a[2])*dz)/(dx*dx+dy*dy+dz*dz),0,1);return Math.hypot(x-a[0]-dx*k,y-a[1]-dy*k,z-a[2]-dz*k)-lerp(ra,rb,k)};
+const sEll=(x,y,z,c,r)=>{const a=(x-c[0])/r[0],b=(y-c[1])/r[1],d=(z-c[2])/r[2],k0=Math.hypot(a,b,d),k1=Math.hypot(a/r[0],b/r[1],d/r[2]);return k1<1e-9?-Math.min(...r):k0*(k0-1)/k1};
+const smin=(a,b,k)=>{const h=Math.max(k-Math.abs(a-b),0)/k;return Math.min(a,b)-h*h*k*.25},smax=(a,b,k)=>-smin(-a,-b,k);
+function blob(f,lo,hi,st,color=null){const n=[0,1,2].map(i=>Math.ceil((hi[i]-lo[i])/st)+1),[nx,ny,nz]=n,F=new Float32Array(nx*ny*nz),at3=(i,j,k)=>i+nx*(j+ny*k),V=new Int32Array(nx*ny*nz).fill(-1),P=[],N=[],C=[],I=[];
+ for(let k=0;k<nz;k++)for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)F[at3(i,j,k)]=f(lo[0]+i*st,lo[1]+j*st,lo[2]+k*st);
+ // one point in every cell the skin passes through, at the middle of its crossings
+ for(let k=0;k<nz-1;k++)for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){let sx=0,sy=0,sz=0,m=0;
+  const cross=(a,b,c,d,e,g)=>{const p=F[at3(i+a,j+b,k+c)],q=F[at3(i+d,j+e,k+g)];if(p<0!==q<0){const t=p/(p-q);sx+=a+(d-a)*t;sy+=b+(e-b)*t;sz+=c+(g-c)*t;m++}};
+  for(const a of[0,1])for(const b of[0,1]){cross(0,a,b,1,a,b);cross(a,0,b,a,1,b);cross(a,b,0,a,b,1)}
+  if(!m)continue;const x=lo[0]+(i+sx/m)*st,y=lo[1]+(j+sy/m)*st,z=lo[2]+(k+sz/m)*st,e=st*.6;
+  const gx=f(x+e,y,z)-f(x-e,y,z),gy=f(x,y+e,z)-f(x,y-e,z),gz=f(x,y,z+e)-f(x,y,z-e),l=Math.hypot(gx,gy,gz)||1;
+  V[at3(i,j,k)]=P.length/3;P.push(x,y,z);N.push(gx/l,gy/l,gz/l);if(color)C.push(...color(x,y,z,gx/l,gy/l,gz/l))}
+ // four neighbouring points round every crossed grid edge make a face, turned outward by the normals
+ const face=(a,b,c,d)=>{if(a<0||b<0||c<0||d<0)return;const g=(i,o)=>P[i*3+o],ux=g(b,0)-g(a,0),uy=g(b,1)-g(a,1),uz=g(b,2)-g(a,2),vx=g(c,0)-g(a,0),vy=g(c,1)-g(a,1),vz=g(c,2)-g(a,2);
+  if((uy*vz-uz*vy)*N[a*3]+(uz*vx-ux*vz)*N[a*3+1]+(ux*vy-uy*vx)*N[a*3+2]>=0)I.push(a,b,c,a,c,d);else I.push(a,c,b,a,d,c)};
+ for(let k=1;k<nz-1;k++)for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){const s=F[at3(i,j,k)]<0;
+  if(s!==F[at3(i+1,j,k)]<0)face(V[at3(i,j,k)],V[at3(i,j-1,k)],V[at3(i,j-1,k-1)],V[at3(i,j,k-1)]);
+  if(s!==F[at3(i,j+1,k)]<0)face(V[at3(i,j,k)],V[at3(i-1,j,k)],V[at3(i-1,j,k-1)],V[at3(i,j,k-1)]);
+  if(s!==F[at3(i,j,k+1)]<0)face(V[at3(i,j,k)],V[at3(i-1,j,k)],V[at3(i-1,j-1,k)],V[at3(i,j-1,k)])}
+ return geom(P,N,C,I)}
+
+/* paths: a table every 4 units, so a point on a path costs nothing to look up. Past its ends a path runs straight on */
+function track(P){const o=[];for(let i=0;i<P.length-1;i++){const p0=P[Math.max(0,i-1)],p1=P[i],p2=P[i+1],p3=P[Math.min(P.length-1,i+2)];
+  for(let k=0;k<20;k++){const t=k/20,t2=t*t,t3=t2*t,f=(a,b,c,d)=>.5*(2*b+(-a+c)*t+(2*a-5*b+4*c-d)*t2+(-a+3*b-3*c+d)*t3);o.push([f(p0[0],p1[0],p2[0],p3[0]),f(p0[1],p1[1],p2[1],p3[1])])}}
+ o.push(P[P.length-1]);return table(o)}
+function table(o){const X=[],Y=[];let L=0,next=0;for(let i=1;i<o.length;i++){const[ax,ay]=o[i-1],[bx,by]=o[i],l=Math.hypot(bx-ax,by-ay);while(l&&next<=L+l){const k=(next-L)/l;X.push(ax+(bx-ax)*k);Y.push(ay+(by-ay)*k);next+=4}L+=l}
+ const n=X.length,end=(n-1)*4;
+ return{L:end,X,Y,at(s,p){let i=clamp(Math.floor(s/4),0,n-2);const k=s/4-i,dx=X[i+1]-X[i],dy=Y[i+1]-Y[i],l=Math.hypot(dx,dy)||1;p.x=X[i]+dx*k;p.y=Y[i]+dy*k;p.tx=dx/l;p.ty=dy/l;return p},
+  // the distance along the path of the point nearest to (x,y)
+  near(x,y){let b=0,m=1e9;for(let i=0;i<n;i++){const d=(X[i]-x)**2+(Y[i]-y)**2;if(d<m){m=d;b=i}}return b*4}}}
+// smooth value of column c at time t from rows that start with their time
+function key(K,t,c){const n=K.length;if(t<=K[0][0])return K[0][c];if(t>=K[n-1][0])return K[n-1][c];let i=0;while(K[i+1][0]<t)i++;const a=K[i],b=K[i+1],h=b[0]-a[0],p=K[Math.max(0,i-1)],q=K[Math.min(n-1,i+2)],
+  ma=i>0?(b[c]-p[c])/(b[0]-p[0])*h:0,mb=i<n-2?(q[c]-a[c])/(q[0]-a[0])*h:0,k=(t-a[0])/h,k2=k*k,k3=k2*k;return(2*k3-3*k2+1)*a[c]+(k3-2*k2+k)*ma+(3*k2-2*k3)*b[c]+(k3-k2)*mb}
+
+/* the shape of the hollow. The puzzle's part follows the rules' numbers; the skin below adds the tunnels at the right */
+function sideOf(T,side,w){const o=[],n=T.length;for(let i=0;i<n;i++){const a=T[Math.max(0,i-1)],b=T[Math.min(n-1,i+1)],d=Math.hypot(b[0]-a[0],b[1]-a[1])||1,x=T[i][0]-side*(b[1]-a[1])/d*w,y=T[i][1]+side*(b[0]-a[0])/d*w;
+  // inside a tight bend the edge would cross itself: leave out points that come too close to the middle line
+  if(T.every(q=>Math.hypot(q[0]-x,q[1]-y)>w-1.2))o.push([x,y])}return o}
+const CHAN=PATH.map(p=>[p.x,p.y]),chL=sideOf(CHAN,1,HW),chR=sideOf(CHAN,-1,HW),ledge=chR.findIndex(p=>p[0]<240&&p[1]>200);
+const hollow=right=>[...chL,[B.x,BOT],[B.x+B.c*B.t,BOT],[B.x+B.c*B.t,B.y],[219,B.y],[219,ROOM.b],...right,[606,TOP],[606,243],[366,243],[366,ROOM.t],[232,ROOM.t],[226,263],[228,253],...chR.slice(0,ledge).reverse()];
+const dense=(P,m)=>P.flatMap((a,i)=>{const b=P[(i+1)%P.length],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/m)),o=[];for(let k=0;k<n;k++)o.push([lerp(a[0],b[0],k/n),lerp(a[1],b[1],k/n)]);return o});
+// the way out of the solid at each edge of a closed outline; air tells whether the inside is hollow
+function edges(P,air){const n=P.length,Q=P.map(p=>[p[0],-p[1]]);let A=0;for(let i=0;i<n;i++){const a=Q[i],b=Q[(i+1)%n];A+=a[0]*b[1]-b[0]*a[1]}const s=A>0===air?1:-1;
+ return{Q,E:Q.map((a,i)=>{const b=Q[(i+1)%n],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return[-s*(b[1]-a[1])/l,s*(b[0]-a[0])/l]})}}
+// the walls of a tunnel: from the front edge back to -D, darker as they go in
+function sides(G,P,air,color){const{Q,E}=edges(P,air),n=P.length,Z=[0,-D*.3,-D],S=[1,.8,.4];
+ const join=(e,o)=>{const x=e[0]+o[0],y=e[1]+o[1],l=Math.hypot(x,y);return e[0]*o[0]+e[1]*o[1]>.75?[x/l,y/l,0]:[e[0],e[1],0]};
+ for(let i=0;i<n;i++){const j=(i+1)%n,a=Q[i],b=Q[j],e=E[i],na=join(e,E[(i+n-1)%n]),nb=join(e,E[j]),lit=1+.3*Math.max(0,e[1]),ca=color(a[0],-a[1]).map(v=>v*lit),cb=color(b[0],-b[1]).map(v=>v*lit);
+  for(let z=0;z<2;z++)G.quad([a[0],a[1],Z[z]],[b[0],b[1],Z[z]],[b[0],b[1],Z[z+1]],[a[0],a[1],Z[z+1]],na,nb,nb,na,ca.map(v=>v*S[z]),cb.map(v=>v*S[z]),cb.map(v=>v*S[z+1]),ca.map(v=>v*S[z+1]))}}
+// the bright rim on the front face along an outline; width(x,y,i) may change along the way
+function rim(G,P,air,width,c0,c1,z=1){const{Q,E}=edges(P,air),n=P.length,up=[0,0,1];
+ const W=Q.map((p,i)=>{const e=E[i],o=E[(i+n-1)%n];let x=-(e[0]+o[0]),y=-(e[1]+o[1]);const l=Math.hypot(x,y)||1;x/=l;y/=l;const w=width(p[0],-p[1],i)/Math.max(.55,-(x*e[0]+y*e[1]));return[x*w,y*w]});
+ for(let i=0;i<n;i++){const j=(i+1)%n,a=Q[i],b=Q[j],ca=c0(a[0],-a[1]),cb=c0(b[0],-b[1]),da=c1(a[0],-a[1]),db=c1(b[0],-b[1]),pt=(q,w,k)=>[q[0]+w[0]*k,q[1]+w[1]*k,z];
+  G.quad(pt(a,W[i],0),pt(b,W[j],0),pt(b,W[j],.55),pt(a,W[i],.55),up,up,up,up,ca,cb,cb,ca);G.quad(pt(a,W[i],.55),pt(b,W[j],.55),pt(b,W[j],1),pt(a,W[i],1),up,up,up,up,da,db,db,da)}}
+function add(g,m,parent=scene,cast=true,take=true){const o=new THREE.Mesh(g,m);o.castShadow=cast;o.receiveShadow=take;parent.add(o);return o}
+
+/* the king: a jointed figure about 125 units tall with a small head, facing the viewer (+z), feet at 0. His coat is cloth that hangs and swings.
+   A pose is: lean, bend, head nod, head turn, [left arm forward, out, elbow], [right arm ...], [left leg forward, knee], [right leg ...], mouth. "Left" is his own left, +x */
+const POSES={
+ stand:[0,0,0,0, .1,.22,.35, .1,.22,.35, 0,0, 0,0, .1],
+ up:[-.08,0,-.1,0, .1,2.65,.25, .1,2.65,.25, .15,.3, -.1,.15, 1],
+ land:[.25,0,.1,0, .5,1.1,.4, .5,1.1,.4, .8,1.3, .6,1.1, .5],
+ point:[.05,0,.05,.2, .2,.5,.6, .3,1.45,.1, .05,.1, -.1,.1, .3],
+ grab:[.95,0,-.35,0, 1.5,.1,.35, 1.5,.1,.35, .75,.9, .15,.6, .2],
+ lift:[.3,0,.1,0, 1.55,.05,.5, 1.5,.05,.4, .5,.7, -.3,.35, .4],
+ shield:[.3,0,-.15,0, 1.75,.08,.35, 1.75,.02,.3, .55,.75, -.55,.2, .7],
+ run:[.25,0,0,0, 1.2,.2,1, -.9,.2,1, .9,.7, -.6,1, .5],
+ slide:[-.05,-.05,.2,-.1, 0,2.15,.15, .2,1.25,.55, .12,.25, -.08,.1, .8],
+ glide:[-.05,-.12,.25,-.1, 0,2.0,.12, .15,1.3,.5, .2,.45, -.05,.1, 1],
+ lie:[0,-.05,.35,-.1, 0,2.3,.15, .95,.7,1.3, .15,.25, -.05,.1, 1],
+ sit:[.35,0,.2,-.2, .3,.9,.3, 1.7,.8,.5, 1.35,1.5, .3,1.7, .5],
+ reach:[.1,0,.1,0, 1.35,.15,.6, 1.3,.05,.6, .1,.15, -.1,.1, .2],
+ push:[.5,0,-.3,0, 2.0,.08,.3, 2.0,.02,.38, .45,.65, -.75,.15, .3],
+ stiff:[.06,0,-.05,0, 1.5,.05,.95, 1.5,0,.95, .06,.1, -.06,.08, .8],
+ cheer:[-.1,0,-.15,0, .1,2.6,.2, .1,2.6,.2, .1,.15, -.1,.1, 1],
+ rest:[0,0,.35,-.25, .2,.75,.7, .25,1.0,.9, .05,.1, -.04,.1, 0]};
+const blend=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k);
+const RCOAT=[[14,92],[17.5,88],[20.5,81],[21.5,70],[22,58],[24,45],[26,32],[27,21]];
+const prof=(P,y)=>{let i=0;while(i<P.length-2&&P[i+1][1]>y)i++;const a=P[i],b=P[i+1];return lerp(a[0],b[0],clamp((y-a[1])/(b[1]-a[1]),0,1))};
+function King(o){const root=new THREE.Group(),body=new THREE.Group(),head=new THREE.Group(),cloths=[];scene.add(root);body.position.y=40;root.add(body);head.position.set(0,52,1);body.add(head);
+ const own=phong(0xffffff,16,0x1c1c1c,{vertexColors:true}),gold=phong(0xf0b322,90,0xaa8844),skin=phong(o.skin||0xf0b48c,26,0x3a2a20),weave=tex(64,64,(g,w)=>{g.fillStyle='#fff';g.fillRect(0,0,w,w);for(let y=0;y<w;y+=2)for(let x=0;x<w;x+=2){const v=225+hash(x,y,4)*30|0;g.fillStyle=`rgb(${v},${v},${v})`;g.fillRect(x,y,2,2)}},1);
+ weave.repeat.set(6,6);
+ const coatM=phong(o.coat,14,0x2a1a1a,{map:weave});
+ const open=y=>lerp(.2,o.gap,clamp((92-y)/70,0,1)),fold=(a,y)=>1+.05*clamp((64-y)/36,0,1)*Math.sin(a*9),at=(a,y,out=0)=>{const r=(prof(RCOAT,y)+out)*fold(a,y)*(o.fat||1);return[r*Math.sin(a),y-40,r*Math.cos(a)*.86]};
+ // a piece of cloth keeps its resting shape; every frame its lower part is pushed about (see cloth())
+ const cloth=(g,m)=>{const e=add(g,m,body);e.frustumCulled=false;cloths.push({g,p:g.attributes.position,b:g.attributes.position.array.slice()});return e};
+ const coat=surf(14,44,(u,v)=>{const y=lerp(92,21,u),w=open(y);return at(w+v*(TAU-2*w),y)});coat.setAttribute('uv',new THREE.Float32BufferAttribute(Array.from({length:15*45},(_,i)=>[(i%45)/44,(i/45|0)/14]).flat(),2));cloth(coat,coatM);
+ // the trim: white fur with black flecks for one king, gold braid for the other
+ const fur=(u,v,i,j)=>o.fur?hash(i,j,7)<.1?[.12,.1,.1]:[.97,.95,.9]:mix(col(o.trim),[1,.95,.6],.35*Math.max(0,Math.sin(v*TAU)));
+ for(const s of[1,-1])cloth(limb(Array.from({length:9},(_,i)=>{const y=lerp(91,22,i/8);return at(s*open(y),y,1)}),[2.6,3.1,3.3],40,8,fur),own);
+ cloth(limb(Array.from({length:25},(_,i)=>{const w=open(22);return at(w+i/24*(TAU-2*w),22,.5)}),[3.6,3.6],96,8,fur),own);
+ // the collar, the vest with its buttons, the belt
+ add(limb(Array.from({length:17},(_,i)=>{const a=.25+i/16*(TAU-.5);const f=o.fat||1;return[13.5*f*Math.sin(a),50.5-Math.cos(a)*1.5,12*f*Math.cos(a)]}),[3.8,3.8],60,8,fur),own,body);
+ add(surf(12,32,(u,v)=>{const y=lerp(91,33,u),r=(prof(RCOAT,y)-1.8)*(o.fat||1),a=v*TAU;return[r*Math.sin(a),y-40,r*Math.cos(a)*.86]},true),phong(o.vest,18,0x2a1a1a),body);
+ add(surf(3,32,(u,v)=>{const a=v*TAU,r=(prof(RCOAT,58)-.6+Math.sin(u*Math.PI)*.8)*(o.fat||1);return[r*Math.sin(a),lerp(21,14.5,u),r*Math.cos(a)*.86]},true),phong(o.belt,50,0x555555),body);
+ const fz=y=>(prof(RCOAT,y)-1.8)*(o.fat||1)*.86;
+ add(merge([box(-4.6,17.8,fz(58)+1.6,2,9.5,2.2),box(4.6,17.8,fz(58)+1.6,2,9.5,2.2),box(0,21.6,fz(58)+1.6,9.2,2,2.2),box(0,14,fz(58)+1.6,9.2,2,2.2),...(o.buttons?[82,75,68].map(y=>ball(0,y-40,fz(y)+.6,1.7,1.7,1.2)):[box(0,33,fz(74)+.7,3.4,24,1.6)])]),gold,body);
+ // head
+ const hy=11;add(merge([ball(0,2,-.5,6,8,6),ball(0,hy,0,10.2,12,10.6,null,24),ball(-10.3,hy,-.5,2,3.2,2.4),ball(10.3,hy,-.5,2,3.2,2.4),ball(0,hy+.6,11.2,2.6,2.8,2.8)]),skin,head);
+ const bm=phong(o.beard,12,0x222222);
+ add(blob((x,y,z)=>{let d=sEll(x,y,z,[0,hy-7.5,2.6],[10.4,9.6,9.6]);d=smin(d,sEll(x,y,z,[0,hy-14,4.5],[6,6,5.5]),5);for(const s of[1,-1]){d=smin(d,sCap(x,y,z,[s*1.2,hy-2.6,12],[s*6.2,hy-3.4,10],2.2,1.9),1.6);d=smin(d,sCap(x,y,z,[s*6.2,hy-3.4,10],[s*9.6,hy-1.2,8.6],1.8,.8),1.2);d=smin(d,sCap(x,y,z,[s*9.8,hy+4,2],[s*9.6,hy-6,4],2,2.6),3)}return d+Math.sin(x*1.3+y*.4)*.22},[-14,hy-24,-10],[14,hy+9,17],1.15),bm,head);
+ add(merge([ball(0,hy+2.4,-3,10.9,11.6,10)]),phong(o.hair,12,0x222222),head);
+ const mouth=add(new THREE.SphereGeometry(1,14,10),lamb(0x4a0c0a),head,false);mouth.position.set(0,hy-6,12.2);
+ add(merge([ball(-4,hy+3.6,8.6,3,3.7,2.4),ball(4,hy+3.6,8.6,3,3.7,2.4)]),phong(0xffffff,60),head,false);
+ add(merge([ball(-3.6,hy+3.4,10.6,1.35,1.6,.8),ball(3.6,hy+3.4,10.6,1.35,1.6,.8)]),phong(0x1c120c,90,0xffffff),head,false);
+ const brow=add(merge([[limb([[-7.4,0,8.4],[-4.4,1.6,10.3],[-1.6,.5,10.9]],[.8,1.3,1],8,6)],[limb([[7.4,0,8.4],[4.4,1.6,10.3],[1.6,.5,10.9]],[.8,1.3,1],8,6)]]),bm,head,false);
+ // the crown: a band with five points, a ball on each, a red stone in front
+ const cr=[[surf(3,40,(u,v)=>{const a=v*TAU,p=1-2*Math.abs((v*5+.5)%1-.5),h=5+7*p**1.3;return[(9.3+u*1.8)*Math.sin(a),u*h,(9.6+u*1.8)*Math.cos(a)]},true)],[limb(Array.from({length:21},(_,i)=>{const a=Math.PI+i/20*TAU;return[9.6*Math.sin(a),.8,9.9*Math.cos(a)]}),[1.1,1.1],40,6)]];
+ for(let i=0;i<5;i++){const a=i/5*TAU;cr.push(ball(11.2*Math.sin(a),12.4,11.5*Math.cos(a),1.4,1.4,1.4,null,10))}
+ const crown=new THREE.Group();crown.position.y=hy+7.4;crown.rotation.x=-.06;head.add(crown);add(merge(cr),gold,crown);add(merge([ball(0,4.4,10.6,1.8,2.2,1.2)]),phong(0xe0182a,120,0xffffff),crown,false);
+ // arms: a gold ring, a puffed striped sleeve, a forearm, a hand with fingers
+ const hand=merge([[blob((x,y,z)=>{let d=sEll(x,y,z,[0,-5,0],[4.6,5.4,2.8]);for(let i=0;i<4;i++){const q=-3.3+i*2.2;d=smin(d,sCap(x,y,z,[q,-8,.2],[q*1.25,-13.4+Math.abs(i-1.5)*.7,1.2],1.5,1.15),.9)}return smin(d,sCap(x,y,z,[3.4,-3.6,.6],[7,-8,2],1.7,1.25),1.4)},[-8,-17,-5],[10,2,6],.8)]]);
+ const arm=s=>{const a=new THREE.Group(),e=new THREE.Group();a.position.set(s*17.5*(o.fat||1),43,0);e.position.y=-20;body.add(a);a.add(e);
+  add(new THREE.TorusGeometry(8.2,2.5,8,20),gold,a).rotation.x=Math.PI/2;a.children[1].position.y=-2.5;
+  add(surf(10,24,(u,v)=>{const r=6.2+4*Math.sin(Math.min(1,u*1.15+.12)*Math.PI*.92),t=v*TAU;return[r*Math.sin(t),2-u*23,r*Math.cos(t)]},true,(u,v,i,j)=>col(j%4<2?o.stripe[0]:o.stripe[1])),own,a);
+  add(merge([ball(0,2,0,8,6,8)]),coatM,a);add(limb([[0,1,0],[0,-8,0],[0,-16,0]],[6.6,6.2,5.2],10,12),phong(o.sleeve,16,0x2a1a1a),e);
+  add(limb(Array.from({length:13},(_,i)=>{const t=Math.PI+i/12*TAU;return[5.4*Math.sin(t),-14.6,5.4*Math.cos(t)]}),[1.7,1.7],24,6),gold,e);const h=add(hand,skin,e);h.position.y=-15;h.scale.x=s;return[a,e]};
+ const leg=s=>{const a=new THREE.Group(),k=new THREE.Group();a.position.set(s*9,40,0);k.position.y=-19;root.add(a);a.add(k);const pm=phong(o.pants,16,0x1a1a2a),bt=phong(o.boot,46,0x553322);
+  add(limb([[0,5,0],[0,-9,0],[0,-22,0]],[9,8.4,7],10,12),pm,a);add(limb([[0,3,0],[0,-10,0]],[7.2,6.2],8,12),pm,k);add(merge([[limb([[0,-4,0],[0,-16,0]],[7.4,6.4],8,12)],ball(0,-17,4.5,6,4.6,10.5),box(0,-20.2,4.4,9.5,1.6,17)]),bt,k);
+  for(const y of[-4,-9.5])add(new THREE.TorusGeometry(7.2-(-4-y)*.1,1.3,6,18),gold,k).rotation.x=Math.PI/2;k.children[k.children.length-2].position.y=-4;k.children[k.children.length-1].position.y=-9.5;
+  if(o.buckle)add(merge([box(-3,-14.5,11,1.3,6,1.3),box(3,-14.5,11,1.3,6,1.3),box(0,-11.9,10.6,7,1.3,1.3),box(0,-17,12.4,7,1.3,1.3)]),gold,k,false);return[a,k]};
+ const aL=arm(1),aR=arm(-1),lL=leg(1),lR=leg(-1);
+ if(o.cape)cloth(surf(12,16,(u,v)=>{const w=lerp(15,33,u**.8),a=(v-.5)*2;return[a*w,49-u*66,-lerp(13,25,u)+Math.cos(a*1.4)*-5+Math.sin(v*22)*1.3*u]},false,(u,v,i,j)=>i>10||j<2||j>14?col(o.trim):col(o.cape)),own);
+ let swx=0,swz=0,lx=0,ly=0;const down=V3(0,0,0),q=new THREE.Quaternion();
+ return{root,set(x,y,z,rz,ry,P,t,dt,scale=1,flare=0){root.position.set(x,-y,z);root.rotation.set(0,ry,rz,'ZYX');root.scale.setScalar(scale);
+   body.rotation.set(P[0],0,P[1]);head.rotation.set(P[2],P[3],0);
+   aL[0].rotation.set(-P[4],0,P[5]);aL[1].rotation.x=-P[6];aR[0].rotation.set(-P[7],0,-P[8]);aR[1].rotation.x=-P[9];
+   lL[0].rotation.x=-P[10];lL[1].rotation.x=P[11];lR[0].rotation.x=-P[12];lR[1].rotation.x=P[13];
+   mouth.scale.set(3+P[14]*.8,.5+P[14]*2.6,1.2);brow.position.y=hy+8+P[14]*1.6;
+   // the cloth trails behind his movement and hangs down whichever way he is turned
+   const vx=dt>0?clamp((x-lx)/dt,-900,900):0,vy=dt>0?clamp((y-ly)/dt,-900,900):0;lx=x;ly=y;root.getWorldQuaternion(q).invert();down.set(-vx*.022,-14+vy*.02,0).applyQuaternion(q);swx+=(down.x+flare*22-swx)*Math.min(1,dt*7);swz+=(down.z+P[0]*4-swz)*Math.min(1,dt*7);
+   for(const c of cloths){const p=c.p.array,b=c.b;for(let i=0;i<p.length;i+=3){const h=clamp((38-b[i+1])/58,0,1.2),k=h*h;p[i]=b[i]+swx*k+Math.sin(t*7+b[i+1]*.12+b[i+2]*.1)*k*1.5;p[i+1]=b[i+1]+Math.abs(swx)*k*.18;p[i+2]=b[i+2]+swz*k+Math.sin(t*6+b[i]*.13)*k*1.5}c.p.needsUpdate=true;c.g.computeVertexNormals()}}}}
+
+/* the serpent: thick overlapping scale plates along a path, and a blunt eel-like head with a round mouth */
+const tri4=a=>1-2*Math.abs(((a/(Math.PI/2)+.5)%1+1)%1-.5);
+const PLATE=(()=>{const X=[.2,-.2,-.62,-1,-.98,-.5],E=[0,.05,.2,.5,.48,.1],Q=[.78,.95,1.06,1.13,.93,.78],C=['#34590c','#6f9e18','#a3cf2a','#d3ec5e','#56820f','#25400a'].map(col);
+ return surf(5,36,(u,v,i)=>{const a=v*TAU,p=tri4(a),r=Q[i]*(.95+.09*p);return[X[i]-E[i]*p**1.2,r*Math.sin(a),r*Math.cos(a)]},true,(u,v,i)=>mix(C[i],[.86,.95,.42],i===2?.25*tri4(v*TAU):0))})();
+// a thick pointed leaf lying along -x, for the crest behind the head
+const leaf=(l,w,h,curl)=>surf(14,14,(u,v)=>{const p=Math.sin(Math.PI*Math.min(1,u*.86+.1)**.8)*(1-u**5),a=v*TAU,y=Math.sin(a);return[-u*l,(y>0?y*h*1.3:y*h*.5)*p+curl*u*u*l+(y>0?Math.max(0,1-Math.abs(Math.cos(a))*2.6)*h*.7*p:0),Math.cos(a)*w*p]},true,(u,v)=>mix(col('#4f8a16'),col('#a6d234'),clamp(.25+u*.55+.35*Math.sin(v*TAU),0,1)));
+function Snake(max,tint){const m=phong(0xffffff,26,0x30401c,{vertexColors:true}),body=new THREE.InstancedMesh(PLATE,m,max);body.frustumCulled=false;body.castShadow=true;body.receiveShadow=true;scene.add(body);if(tint)m.color.set(tint);
+ const head=new THREE.Group(),jaw=new THREE.Group();scene.add(head);
+ const skinC=(x,y,z,nx,ny)=>{const k=clamp(.42+ny*.42+(y-4)/110+Math.sin(x*.21+z*.17)*.05+Math.sin(y*.3-x*.11)*.04,0,1);return mix(mix(col('#3f7413'),col('#7dbb28'),clamp(k*1.7,0,1)),col('#b6d944'),clamp(k*1.9-1,0,1))};
+ const skull=(x,y,z)=>{const s=Math.abs(z);let d=sEll(x,y,z,[-6,5,0],[56,35,35]);d=smin(d,sEll(x,y,z,[36,-2,0],[29,25,27]),18);d=smin(d,sEll(x,y,s,[-22,-6,20],[30,23,16]),14);
+  d=smin(d,sCap(x,y,s,[46,13,11],[2,30,23],6,9),9);d=smin(d,sCap(x,y,z,[50,13,0],[-30,40,0],6,9),14);d=smin(d,sEll(x,y,s,[57,9,10],[8,7,7]),7);
+  d=smax(d,-sEll(x,y,s,[66,11,12],[5.5,3.4,3.4]),2);d=smax(d,-sEll(x,y,s,[21,3,33],[14,12,11]),5);return smax(d,-sEll(x,y,z,[50,-24,0],[56,6.5,60]),4)};
+ add(blob(skull,[-68,-36,-46],[72,54,46],3.1,skinC),m,head);
+ const chin=(x,y,z)=>smin(sEll(x,y,z,[18,-26,0],[42,8,24]),sEll(x,y,z,[-14,-20,0],[30,13,26]),10);add(blob(chin,[-50,-42,-32],[66,-4,32],3.2,skinC),m,jaw);jaw.position.set(-20,-18,0);jaw.children[0].position.set(20,18,0);head.add(jaw);
+ add(merge([ball(16,-20,0,40,6,21)]),lamb(0x4a0f12),head,false);
+ const teeth=[];for(const s of[1,-1])for(let i=0;i<6;i++){const a=.15+i*.23;teeth.push([new THREE.ConeGeometry(2.3,7,8),null,mat4(28+Math.cos(a)*30,-19.5,s*Math.sin(a)*23,Math.PI,0,0)]);if(i<4)teeth.push([new THREE.ConeGeometry(1.9,5.5,8),null,mat4(24+Math.cos(a)*28,-22,s*Math.sin(a)*21,0,0,0)])}
+ add(merge(teeth),phong(0xfff6dc,60),head,false);
+ for(const s of[1,-1]){add(merge([ball(21,4,s*24,10.5,11,8.5,null,22)]),phong(0xf3c593,70,0x999999),head,false);add(merge([ball(25,5,s*30.6,5,6,2.6)]),phong(0x140c08,120,0xffffff),head,false);add(merge([ball(27,8,s*32.8,1.7,1.7,1)]),lamb(0xffffff),head,false);
+  // the heavy lid that makes it scowl
+  add(limb([[40,8,s*23],[27,15,s*32],[11,17,s*33],[-2,12,s*30]],[2.5,4.2,4.4,2.5],16,10,()=>col('#5e9a1c')),m,head)}
+ for(const[l,w,h,cu,x,y,z,rx,ry,rz]of[[84,24,9,.1,-6,32,0,0,0,-.12],[78,22,8,.12,-14,24,22,.75,.12,-.1],[78,22,8,.12,-14,24,-22,-.75,-.12,-.1],[72,21,8,.12,-20,4,33,1.5,.22,.02],[72,21,8,.12,-20,4,-33,-1.5,-.22,.02],[58,17,7,.1,-18,-16,26,2.2,.2,.16],[58,17,7,.1,-18,-16,-26,-2.2,-.2,.16]])add(leaf(l,w,h,cu).applyMatrix4(mat4(x,y,z,rx,ry,rz)),m,head);
+ const p={x:0,y:0,tx:0,ty:0},q={x:0,y:0,tx:0,ty:0},X=V3(0,0,0),U=V3(0,0,0),S=V3(0,0,0),M=new THREE.Matrix4();
+ // nose: distance of the snout along the path; roll 0 shows its side, PI/2 its back
+ return{show(on){head.visible=body.visible=on},set(path,nose,len,r,z,roll,open,t,hs=1,pitch=38){path.at(nose-24*hs,p);path.at(nose-104*hs,q);const dx=p.x-q.x,dy=q.y-p.y,l=Math.hypot(dx,dy)||1;X.set(dx/l,dy/l,0);const c=Math.cos(roll),n=Math.sin(roll);U.set(X.y*c,-X.x*c,n);S.crossVectors(X,U);M.makeBasis(X,U,S);head.quaternion.setFromRotationMatrix(M);path.at(nose-62*hs,p);head.position.set(p.x,-p.y,z);head.scale.setScalar(hs);jaw.rotation.z=-open*.42;
+   const A=body.instanceMatrix.array;for(let i=0;i<max;i++){const s=nose-98*hs-i*pitch,o=i*16,f=clamp((s-nose+len)/(len*.34),0,1),k=f<=0?0:r*(.14+.86*f**.8);path.at(s,p);const w=Math.sin(t*5-i*.6)*1.6,ax=p.tx,ay=-p.ty;
+    A[o]=k?ax*pitch*1.06:0;A[o+1]=k?ay*pitch*1.06:0;A[o+2]=0;A[o+3]=0;A[o+4]=-ay*k;A[o+5]=ax*k;A[o+6]=0;A[o+7]=0;A[o+8]=0;A[o+9]=0;A[o+10]=k;A[o+11]=0;A[o+12]=p.x-ay*w;A[o+13]=-p.y+ax*w;A[o+14]=z;A[o+15]=1}
+   body.instanceMatrix.needsUpdate=true}}}
+
+/* this game's look: the inside of a pumpkin, a king in a purple coat, and a hand with an awl that carves the trap */
+// flesh in upright ribs. One row of ribs is painted, then laid down line by line with a slow wave, so the picture repeats without a seam
+const ribTex=(ribs,cs,groove,fibre,size)=>{const W=1024,row=document.createElement('canvas');row.width=W;row.height=1;const q=row.getContext('2d'),tot=ribs.reduce((a,b)=>a+b,0);let x=0;for(const r of ribs){const w=r/tot*W,gr=q.createLinearGradient(x,0,x+w,0);[[0,groove],[.05,cs[0]],[.22,cs[1]],[.5,cs[2]],[.78,cs[1]],[.95,cs[0]],[1,groove]].forEach(([k,c])=>gr.addColorStop(k,c));q.fillStyle=gr;q.fillRect(Math.floor(x),0,Math.ceil(w)+1,1);x+=w}
+ return tex(W,W,g=>{for(let y=0;y<W;y+=2){const o=Math.sin(y/W*TAU)*16+Math.sin(y/W*TAU*3+1)*5;for(const s of[-W,0,W])g.drawImage(row,0,0,W,1,o+s,y,W,2)}
+  g.lineCap='round';for(let i=0;i<260;i++){const px=hash(i,1,31)*W,py=hash(i,2,31)*W,l=60+hash(i,3,31)*260;g.strokeStyle=(i&1?fibre[0]:fibre[1])+(.05+hash(i,4,31)*.12)+')';g.lineWidth=1+hash(i,5,31)*5;for(const s of[0,-W]){g.beginPath();g.moveTo(px,py+s);g.quadraticCurveTo(px+Math.sin(i)*9,py+s+l/2,px,py+s+l);g.stroke()}}
+  for(let i=0;i<900;i++){g.fillStyle=fibre[i&1]+(.05+hash(i,6,31)*.1)+')';g.beginPath();g.arc(hash(i,7,31)*W,hash(i,8,31)*W,1+hash(i,9,31)*2.4,0,TAU);g.fill()}},size)};
+const deep=(x,a,b)=>mix(a,b,sm((x-600)/40)),SPIKES=[62,74,84,93,97,88].map((h,i)=>({x:1000+i*19,h,t:.95+i*.42}));
+const SK={
+ wall:ribTex([110,146,118,138],['#d95413','#ec6d22','#f78c3c'],'#97350a',['rgba(255,200,120,','rgba(150,50,0,'],512),
+ // the slide runs on up to the right; the tunnel the serpent waits in lies under it
+ hole:hollow([[2300,ROOM.b],[2300,299],[882,299],[2300,-580.2],[2300,-747.5],[746,216],[746,TOP]]),
+ islands:[],
+ side:x=>deep(x,[.95,.6,.15],[.93,.7,.36]),rimW:(x,y,i)=>x<606?6.5:9+2.6*Math.sin(i*.55)+1.8*Math.sin(i*.23+1),rim0:x=>deep(x,[1,.8,.34],[1,.9,.66]),rim1:x=>deep(x,[.78,.4,.06],[.86,.58,.24]),
+ plank:0xf2a336,shove:0x57402f,pebble:1,snake:0xdcf4c4,
+ chips:[null,['#ff3f34','#b00d12','#ff9a90'],['#22b82e','#0f7a1e','#8ff07a'],['#ffd23c','#d08c08','#fff2a0']],
+ king:{coat:0x4b2cb4,vest:0x5030bc,trim:0xf0b322,fur:false,gap:.34,belt:0x1d1c48,sleeve:0x4728aa,stripe:[0x5533c0,0xb7a0ee],pants:0x43269e,boot:0x222f6c,beard:0xdddce4,hair:0xcfced8,buttons:false,buckle:true,cape:0x5232c4,fat:1.12},
+ build(){
+  // pale flesh behind the slide and the lower tunnel, dark wood behind the king's room
+  const pale=ribTex([150,190,172],['#c98a35','#dda24a','#edb964'],'#8a5718',['rgba(255,235,180,','rgba(140,80,15,'],620),dark=ribTex([60,84,70,92,64,80],['#2a130a','#3a1c0f','#4a2614'],'#120704',['rgba(170,100,60,','rgba(0,0,0,'],450);
+  const back=(x0,x1,t)=>{const g=new THREE.PlaneGeometry(x1-x0,2900);g.translate((x0+x1)/2,0,-D);const p=g.attributes.position,u=[];for(let i=0;i<p.count;i++)u.push(p.getX(i),p.getY(i));g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));add(g,lamb(0xffffff,{map:t}),scene,false)};back(-1300,612,dark);back(612,2900,pale);
+  const gold=phong(0xf6a92a,50,0x775522),L=[];
+  // the sill over the board and small caps where the frame begins and ends
+  L.push(box(380,-440.5,-8,330,12.5,22));for(const x of[B.x-4,B.x+B.c*B.t+4])L.push(box(x,-(B.y-2),1,12,12,10),box(x,-(B.y+B.r*B.t+2),1,12,9,10));add(merge(L),gold);
+  // the wall closes over the serpent's tunnel once the view has pulled back, as in the ad
+  const pg=new THREE.PlaneGeometry(1800,1840);pg.translate(1457.5,474,0);{const p=pg.attributes.position,u=[];for(let i=0;i<p.count;i++)u.push(p.getX(i),p.getY(i));pg.setAttribute('uv',new THREE.Float32BufferAttribute(u,2))}
+  const patch=this.patch=add(pg,lamb(0xffffff,{map:this.wall,transparent:true,opacity:0}),scene,false,false);patch.position.z=1.4;patch.visible=false;
+  // pieces: a red cushion, a green leaf, a yellow crown
+  const sq=r=>outline(p=>{const a=r*.52;p.moveTo(-a,-r);p.lineTo(a,-r);p.quadraticCurveTo(r,-r,r,-a);p.lineTo(r,a);p.quadraticCurveTo(r,r,a,r);p.lineTo(-a,r);p.quadraticCurveTo(-r,r,-r,a);p.lineTo(-r,-a);p.quadraticCurveTo(-r,-r,-a,-r)},5);
+  const shade=(a,b)=>(u,v)=>mix(col(a),col(b),clamp(u*.7+.3*Math.sin(v*TAU-1),0,1)),cush=merge([[puff(sq(13.6),[0,0],6.5,shade('#f02a24','#a80a10'),0,7)],[puff(sq(10.2),[0,0],3,shade('#ff4a40','#d2161a'),6,6),null,mat4(0,1.6,0)]]);
+  const lf=outline(p=>{p.moveTo(0,-14);p.bezierCurveTo(9,-9,15,-2,13.5,6);p.bezierCurveTo(12.5,11.5,5,12.5,1.8,9.5);p.lineTo(3,14.4);p.lineTo(-3,14.4);p.lineTo(-1.8,9.5);p.bezierCurveTo(-5,12.5,-12.5,11.5,-13.5,6);p.bezierCurveTo(-15,-2,-9,-9,0,-14)},8);
+  const vein=(a,b)=>[limb([[...a,6.6],[(a[0]+b[0])/2,(a[1]+b[1])/2,6.9],[...b,4.6]],[.9,.8,.5],6,6),'#0d8420'],leafy=merge([[puff(lf,[0,3],7,shade('#3ddb40','#0b8f1e'))],vein([0,-9],[0,8.5]),vein([0,-3.5],[-6.5,1.5]),vein([0,-3.5],[6.5,1.5])]);
+  const cw=outline(p=>{p.moveTo(-11.6,10.6);p.lineTo(-14,-5);p.quadraticCurveTo(-13.4,-8,-10.8,-6);p.lineTo(-6.2,-1.6);p.lineTo(-2,-9.6);p.quadraticCurveTo(0,-12,2,-9.6);p.lineTo(6.2,-1.6);p.lineTo(10.8,-6);p.quadraticCurveTo(13.4,-8,14,-5);p.lineTo(11.6,10.6);p.quadraticCurveTo(0,13.4,-11.6,10.6)},6);
+  const crownP=merge([[puff(cw,[0,4],6.5,shade('#ffdc48','#e89c10'))],[ball(-12.6,6.8,2,3,3,3)[0],'#ffd43a',mat4(-12.6,6.8,2,0,0,0,3)],[ball(0,0,0,1)[0],'#ffd43a',mat4(0,11.4,2.4,0,0,0,3.2)],[ball(0,0,0,1)[0],'#ffd43a',mat4(12.6,6.8,2,0,0,0,3)],[limb([[-10.6,-7,3.6],[0,-9.2,5.6],[10.6,-7,3.6]],[1.5,1.7,1.5],12,8),'#f0a51a']]);
+  this.piece=[null,[cush,phong(0xffffff,100,0x996666,{vertexColors:true})],[leafy,phong(0xffffff,80,0x446644,{vertexColors:true})],[crownP,phong(0xffffff,90,0x887744,{vertexColors:true})]];
+  // the spikes: each skin is ordered from its tip down, so showing more of it looks like the awl cutting downward
+  this.sp=SPIKES.map(s=>{const mkS=(grow,z,c)=>{const g=surf(16,14,(u,v)=>{const a=v*TAU,w=(9.4*u**.5)*grow;return[s.x+Math.cos(a)*w,-(299-s.h*(1-u)*(grow>1?1.05:1)),z+Math.max(0,Math.sin(a))*w*(grow>1?0:.95)]},true,c);const m=add(g,lamb(0xffffff,{vertexColors:true,side:THREE.DoubleSide}));g.setDrawRange(0,0);return g};
+   return[mkS(1.22,.9,()=>[.5,.2,.03]),mkS(1,1.6,(u,v,i,j)=>mix([.72,.45,.16],[1,.84,.52],clamp(.5+.5*Math.sin(v*TAU*5)*.5+.35*Math.sin(v*TAU+.9),0,1)))]});
+  // cubes of flesh that drop out while it cuts
+  const cg=merge([[new THREE.BoxGeometry(1.5,1.1,1.3),'#ffffff']]),cm=this.cube=new THREE.InstancedMesh(cg,lamb(0xffffff),12);cm.frustumCulled=false;cm.castShadow=true;scene.add(cm);const cc=new THREE.Color();
+  this.cubes=SPIKES.flatMap((s,i)=>[0,1].map(j=>({t:s.t+.06+j*.17,x:s.x+7,y:299-s.h*(j?.3:.7),vx:-70+hash(i,j,41)*130,vy:-90-hash(i,j,42)*80,r:hash(i,j,43)*6,z:-34-hash(i,j,44)*70,s:7.5+hash(i,j,45)*3.5})));this.cubes.forEach((c,i)=>{cm.setColorAt(i,cc.set(i%3?'#f4823a':'#ffb765'));setZero(cm,i)});
+  // the awl. Its point is the group's origin: steel, a brass collar, a long dark wooden handle, a brass cap
+  const awl=this.awl=new THREE.Group();awl.position.set(985,900,26);scene.add(awl);
+  add(merge([[new THREE.CylinderGeometry(4.2,.5,205,14),null,mat4(0,102.5,0)]]),phong(0xbcc3c9,130,0xffffff),awl);
+  add(merge([[new THREE.CylinderGeometry(19,16,26,28),null,mat4(0,216,0)],[new THREE.TorusGeometry(18.4,2.4,10,28),null,mat4(0,227,0,Math.PI/2)],[new THREE.CylinderGeometry(20,21,20,28),null,mat4(0,452,0)],[new THREE.SphereGeometry(20,24,12),null,mat4(0,461,0,0,0,0,1,.4,1)]]),phong(0xc9a35c,110,0xffeebb),awl);
+  add(limb([[0,224,0],[0,290,0],[0,370,0],[0,446,0]],[23,19.5,21,24.5],24,28),phong(0x3a1218,90,0x775555),awl);
+  // the whole hand, grown from one distance function so the thumb, the fingers and the palm run into one another. The arm leads away to the upper left
+  const J={thumb:[[-158,462,38,34],[-84,392,56,27],[-30,304,44,20]],index:[[2,520,14,31],[66,462,8,25],[66,366,2,22],[34,284,8,16]],middle:[[-36,524,-18,31],[-22,452,-46,25],[-50,372,-40,21],[-62,300,-26,15]],ring:[[-82,520,-20,29],[-92,440,-40,23],[-100,366,-34,19],[-96,302,-20,14]],little:[[-126,506,-12,26],[-138,434,-28,20],[-140,372,-22,16.5],[-134,318,-10,12.5]]};
+  const fl=Object.values(J),flesh=(x,y,z)=>{let d=sEll(x,y,z,[-84,528,2],[98,62,42]);d=smin(d,sCap(x,y,z,[-120,540,2],[-268,712,-8],56,45),34);d=smin(d,sCap(x,y,z,[-268,712,-8],[-420,900,-14],45,50),20);
+   for(const f of fl){let e=1e9;for(let i=1;i<f.length;i++)e=smin(e,sCap(x,y,z,f[i-1],f[i],f[i-1][3],f[i][3]),7);d=smin(d,e,f===fl[0]?22:12)}
+   // faint creases over the joints
+   for(const f of fl)for(let i=1;i<f.length-1;i++){const q=Math.hypot(x-f[i][0],y-f[i][1],z-f[i][2]);if(q<f[i][3]+9)d+=.55*Math.max(0,Math.sin((y-f[i][1])*.75))*Math.max(0,1-q/(f[i][3]+9))}return d};
+  const tone=(x,y,z,nx,ny,nz)=>{let k=0;for(const f of fl){const e=f[f.length-1];k=Math.max(k,1-Math.hypot(x-e[0],y-e[1],z-e[2])/46);for(let i=1;i<f.length-1;i++)k=Math.max(k,.6-Math.hypot(x-f[i][0],y-f[i][1],z-f[i][2])/60)}return mix([.96,.78,.68],[.93,.56,.47],clamp(k*.85+Math.max(0,-ny)*.22,0,1))};
+  const palm=phong(0xffffff,24,0x33241e,{vertexColors:true});add(blob(flesh,[-484,254,-92],[112,964,104],7.4,tone),palm,awl);
+  add(limb([[-372,840,-13],[-520,1020,-16],[-800,1360,-20],[-1200,1850,-20]],[49,56,68,76],20,22,()=>[.96,.78,.68]),palm,awl);
+  // long red nails that follow the last joint of each finger
+  const red=phong(0xc8101c,150,0xffffff);for(const f of fl){const a=f[f.length-2],b=f[f.length-1],d=V3(b[0]-a[0],b[1]-a[1],b[2]-a[2]).normalize(),r=b[3],face=f===fl[0]?V3(.25,.1,1):f===fl[1]?V3(.75,0,.7):V3(-.35,0,1);
+   const s=V3(0,0,0).crossVectors(d,face).normalize(),n=V3(0,0,0).crossVectors(s,d).normalize(),M=new THREE.Matrix4().makeBasis(s,d,n);
+   const g=surf(14,14,(u,v)=>{const w=(v-.5)*2,wide=r*.78*(1-.55*Math.max(0,(u-.45)/.55)**2)*Math.min(1,(u+.12)*4)**.5;return[w*wide,-r*.55+u*r*2.25,r*(.86-.42*w*w)+2.2-Math.max(0,u-.5)*r*.35]});
+   g.applyMatrix4(M);g.translate(b[0],b[1],b[2]);add(g,red,awl)}
+  // the cartoon hand that shows a move, pointing up, with a frilled red cuff
+  const fin=this.finger=new THREE.Group();fin.visible=false;fin.rotation.z=.2;scene.add(fin);
+  add(blob((x,y,z)=>{let d=sEll(x,y,z,[7,-43,0],[15.5,14,9.5]);d=smin(d,sCap(x,y,z,[1,-6,2],[1,-32,2],5.8,7),4);for(const[a,b]of[[10,-30],[17.5,-33],[23,-39]])d=smin(d,sCap(x,y,z,[a,b,3],[a-1,b-8,8],5.6,5),2);return smin(d,sCap(x,y,z,[-7,-46,3],[-11,-33,6],5.6,4.8),4)},[-22,-64,-14],[34,4,18],1.5),phong(0xf5b791,30,0x443022),fin);
+  add(merge([[new THREE.CylinderGeometry(14.5,16.5,13,28),null,mat4(6,-66,0,0,0,0,1,1,.75)]]),phong(0xd31f2c,50),fin);add(merge([[new THREE.TorusGeometry(14.5,3.6,10,30),null,mat4(6,-58.5,0,Math.PI/2,0,0,1,.75,1)],[new THREE.TorusGeometry(16,2.2,10,30),null,mat4(6,-72.5,0,Math.PI/2,0,0,1,.75,1)]]),phong(0xfaf4ea,30),fin);add(merge([ball(6,-66,12.5,4.6,4.6,2.4)]),phong(0x3a5fe0,130,0xffffff),fin)
+ },
+ // the opening follows the ad: the awl carves a row of spikes at the foot of the slide the king rests on, then he slides
+ len:10.5,ob:1.1,from:4.4,
+ camA:[[0,1122,186,496,620],[5.05,1122,186,496,620]],
+ kingA:[[0,1158,102,-58,0,'rest'],[5.02,1158,102,-58,0,'rest']],
+ headA:[[0,1162,385],[5,1157,385]],
+ cues:[...SPIKES.flatMap(s=>[[s.t,'carve'],[s.t+.16,'carve'],[s.t+.5,'plop']]),[5.1,'slide'],[5.3,'hiss'],[6.5,'scrape'],[7.4,'hiss'],[8.3,'scrape'],[9.05,'clang'],[9.32,'thud']].sort((a,b)=>a[0]-b[0]),
+ path:[[0,986,-440],[.78,996,212],...SPIKES.flatMap(s=>[[s.t,s.x+10,299-s.h],[s.t+.3,s.x+10,289]]),[3.62,1122,168],[4,1128,-190],[4.35,1130,-560]],
+ act(t,dt,K){const saw=t>.9&&t<3.5,A=this.awl;A.visible=t<4.4;A.position.set(key(this.path,t,1)+(saw?Math.sin(t*37)*1.6:0),-key(this.path,t,2)+(saw?Math.sin(t*46)*3.5:0),26);A.rotation.z=-.03+Math.sin(t*2.1)*.03;
+  SPIKES.forEach((s,i)=>{const n=Math.round(16*clamp((t-s.t+.04)/.34,0,1))*14*6;for(const g of this.sp[i])g.setDrawRange(0,n)});
+  this.cubes.forEach((c,i)=>{const u=t-c.t;if(u<0){setZero(this.cube,i);return}const G=1300,yl=427,land=(-c.vy+Math.sqrt(c.vy*c.vy+2*G*(yl-c.y)))/G,v=Math.min(u,land);tmpE.set(c.r+v*5,c.r,c.r*.5+v*6);tmpQ.setFromEuler(tmpE);tmpV.set(c.x+c.vx*v,-(c.y+c.vy*v+G*v*v/2),lerp(14,c.z,v/land));tmpS.setScalar(c.s);tmpM.compose(tmpV,tmpQ,tmpS);this.cube.setMatrixAt(i,tmpM)});this.cube.instanceMatrix.needsUpdate=true;
+  if(t>5.15&&t<5.9&&R()<.6)dust(K.root.position.x+95,-K.root.position.y-95,16);
+  const o=sm((t-9.62)/.4);this.patch.visible=o>0;this.patch.material.opacity=o},
+ rest(){this.awl.visible=this.cube.visible=false;const p=this.patch;p.visible=true;p.material.opacity=1},
+ end(win){const X=$('endX'),f=tr('fail');X.textContent=win?'✓':f;X.className=win?'x ok':'x';X.style.fontSize=win?'':Math.min(56,235/Math.max(3,[...f].length))+'px';$('endH').textContent=win?tr('win'):'';$('endH').style.display=win?'':'none'}
+};
+function setZero(m,i){const a=m.instanceMatrix.array,o=i*16;a.fill(0,o,o+15);a[o+15]=1}
+
+/* the scene both the opening and the puzzle play in */
+SK.build();
+{const v2=p=>new THREE.Vector2(p[0],-p[1]),face=new THREE.Shape([[-1400,-1500],[2900,-1500],[2900,1500],[-1400,1500]].map(v2));face.holes.push(new THREE.Path(SK.hole.map(v2)));
+ const wm=lamb(0xffffff,{map:SK.wall,shadowSide:THREE.DoubleSide});add(new THREE.ShapeGeometry(face),wm,scene,true,false);
+ const G=Geo(),F=Geo(),put=(P,air)=>{const Q=dense(P,40),E=dense(P,14);sides(G,Q,air,SK.side);rim(F,E,air,SK.rimW,SK.rim0,SK.rim1)};put(SK.hole,true);
+ for(const I of SK.islands){add(new THREE.ShapeGeometry(new THREE.Shape(I.map(v2))),wm,scene,true,false);put(I,false)}
+ add(G.done(),lamb(0xffffff,{vertexColors:true}),scene,false);add(F.done(),lamb(0xffffff,{vertexColors:true}),scene,false,false)}
+// the barred gate at the back of the king's room
+{const t=tex(128,256,(g,w,h)=>{const arch=(p)=>{g.beginPath();g.moveTo(p,h);g.lineTo(p,64);g.arc(64,64,64-p,Math.PI,0);g.lineTo(w-p,h);g.closePath()};arch(2);g.fillStyle='#8a5526';g.fill();arch(12);g.fillStyle='#0c0705';g.fill();g.save();arch(12);g.clip();for(let i=0;i<6;i++){const x=16+i*17;g.fillStyle=lin(g,x,0,x+7,0,['#5a3616','#b47a38','#4a2a10']);g.fillRect(x,0,7,h)}for(const y of[70,200]){g.fillStyle=lin(g,0,y,0,y+9,['#a87034','#53300f']);g.fillRect(0,y,w,9)}g.restore()},0);
+ add(new THREE.PlaneGeometry(66,132),lamb(0xffffff,{map:t,transparent:true}),scene,false).position.set(292,-ROOM.b+66,-D+1.5)}
+// the L-shaped steel lever on a ball hinge. In the opening its spiked arm points right; shut, it is the spike wall and the roof of the trap
+const lever=new THREE.Group();lever.position.set(HX,-HY,0);scene.add(lever);
+{const st=tex(64,64,(g,w)=>{g.fillStyle=lin(g,0,0,0,w,['#f2f5f7','#d3d9de','#b4bcc3']);g.fillRect(0,0,w,w);g.strokeStyle='#8c959d';g.lineWidth=3;g.strokeRect(1,1,w-2,w-2)},0),m=phong(0xffffff,60,0x666a70,{map:st}),dk=phong(0x8d959d,40,0x555555);
+ const arm=(w,h,x,y)=>{const e=new THREE.Mesh(new THREE.BoxGeometry(w,h,D-6),[dk,dk,dk,dk,m,m]);e.position.set(x,y,-(D-6)/2+2);e.castShadow=e.receiveShadow=true;lever.add(e)};arm(25.5,176,0,-88);arm(178,25.5,89,0);
+ const cone=[],cuff=[];for(const z of[-30,-82,-134])for(let i=0;i<8;i++){const x=30+i*19.6;cone.push([new THREE.ConeGeometry(6.4,45,14),null,mat4(x,-35.5,z,Math.PI)]);cuff.push([new THREE.CylinderGeometry(7.6,7.6,3.6,14),null,mat4(x,-14.2,z)])}
+ add(merge(cone),phong(0xdfe4e8,120,0xffffff),lever);add(merge(cuff),phong(0xd9981c,80,0x887744),lever);
+ add(merge([[new THREE.TorusGeometry(16.5,5,12,32),null,mat4(0,0,6)],[new THREE.CylinderGeometry(16,16,8,28),null,mat4(0,0,3,Math.PI/2)]]),phong(0xb8701a,70,0x997744),lever,false);add(merge([ball(0,0,9,11.5,11.5,8,null,24)]),phong(0xc9d0d6,140,0xffffff),lever,false)}
+const woodT=tex(64,256,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);for(let i=0;i<40;i++){g.strokeStyle=`rgba(0,0,0,${.05+hash(i,1,5)*.16})`;g.lineWidth=1+hash(i,2,5)*2;const x=hash(i,3,5)*w;g.beginPath();g.moveTo(x,0);g.bezierCurveTo(x+4,h*.3,x-4,h*.6,x+2,h);g.stroke()}},0);
+const plank=add(new THREE.BoxGeometry(12,RH-1,D-8),lamb(SK.plank,{map:woodT})),shove=add(new THREE.BoxGeometry(12,PW-3,D-20),lamb(SK.shove,{map:woodT}));
+const KG=King(SK.king),SER=Snake(64,SK.snake),SER2=Snake(48,SK.snake),CT=table(CHAN);
+
+/* pebbles: every one is its own stone. Those in the channel keep their place behind the front one, so the whole load slides when it is pushed or drained */
+const STONE=new THREE.IcosahedronGeometry(1,1),STONEM=lamb(0xffffff);
+class Stones{constructor(n){const m=this.m=new THREE.InstancedMesh(STONE,STONEM,n);m.frustumCulled=false;m.receiveShadow=true;scene.add(m);this.n=n;this.b=new Float32Array(n*9);const M=new THREE.Matrix4(),q=new THREE.Quaternion(),E=new THREE.Euler(),O=V3(0,0,0),c=new THREE.Color();
+  for(let i=0;i<n;i++){E.set((R()-.5)*.8,(R()-.5)*.8,R()*TAU);q.setFromEuler(E);M.compose(O,q,V3(7.2+R()*1.7,5.7+R()*1.3,5.8));const e=M.elements;this.b.set([e[0],e[1],e[2],e[4],e[5],e[6],e[8],e[9],e[10]],i*9);const g=(.5+R()*.42)*SK.pebble;m.setColorAt(i,c.setRGB(g,g,g*1.03));this.hide(i)}}
+ put(i,x,y,z,k=1){const a=this.m.instanceMatrix.array,o=i*16,b=this.b,p=i*9;a[o]=b[p]*k;a[o+1]=b[p+1]*k;a[o+2]=b[p+2]*k;a[o+4]=b[p+3]*k;a[o+5]=b[p+4]*k;a[o+6]=b[p+5]*k;a[o+8]=b[p+6]*k;a[o+9]=b[p+7]*k;a[o+10]=b[p+8]*k;a[o+12]=x;a[o+13]=-y;a[o+14]=z;a[o+15]=1}
+ hide(i){const a=this.m.instanceMatrix.array,o=i*16;a.fill(0,o,o+15);a[o+15]=1}
+ done(){this.m.instanceMatrix.needsUpdate=true}}
+const ROWS=Math.ceil((LEN-S0)/8.4),COLS=9,chanS=new Stones(ROWS*COLS),chanP=Array.from({length:ROWS*COLS},(_,i)=>[(i/COLS|0)*8.4+5+R()*4,((i%COLS)-4)*11.3+((i/COLS|0)%2?2.6:-2.6)+(R()-.5)*2.6,-11+R()*5]);
+const RR=15,roomS=new Stones(RR*24),roomP=Array.from({length:RR*24},(_,i)=>[(i/RR|0)*10+R()*3,ROOM.t+7+(i%RR)*10.7+((i/RR|0)%2?2.5:-1.5)+(R()-.5)*2.5,-11+R()*5]);
+const boardS=new Stones(GW*GH),boardP=Array.from({length:GW*GH},()=>[(R()-.5)*3,(R()-.5)*3,-13+R()*5]),dropS=new Stones(420);
+// dark grey behind the stones, so no hole shows between them
+const bedN=Math.floor(LEN/8),bed=(()=>{const P=[],I=[],p={x:0,y:0,tx:0,ty:0};for(let i=0;i<=bedN;i++){CT.at(i*8,p);for(const s of[1,-1])P.push(p.x-p.ty*HW*s,-p.y-p.tx*HW*s,-15);if(i<bedN){const a=i*2;I.push(a,a+1,a+3,a,a+3,a+2)}}return add(geom(P,null,null,I),lamb(0x45464a,{side:THREE.DoubleSide}),scene,false)})();
+bed.frustumCulled=false;
+const bedR=add(new THREE.PlaneGeometry(1,RH),lamb(0x45464a),scene,false);
+let lastP0=-1,lastWall=-1;const pt={x:0,y:0,tx:0,ty:0};
+function pebbles(g){const p0=Math.min(LEN,g.s+g.gap());
+ if(Math.abs(p0-lastP0)>.02){lastP0=p0;for(let i=0;i<chanP.length;i++){const q=chanP[i],u=p0+q[0];if(u>LEN+3){chanS.hide(i);continue}CT.at(u,pt);chanS.put(i,pt.x-pt.ty*q[1],pt.y+pt.tx*q[1],q[2])}chanS.done();const a=Math.min(bedN,Math.ceil(p0/8));bed.geometry.setDrawRange(a*6,Math.max(0,bedN-a)*6)}
+ if(Math.abs(g.wall-lastWall)>.02){lastWall=g.wall;for(let i=0;i<roomP.length;i++){const q=roomP[i],x=g.wall-14-q[0];if(x<218)roomS.hide(i);else roomS.put(i,x,q[1],q[2])}roomS.done();const w=Math.max(1,g.wall-6-215);bedR.scale.x=w;bedR.position.set(215+w/2,-(ROOM.t+ROOM.b)/2,-15)}
+ for(let i=0;i<GW*GH;i++){if(g.g[i]){const q=boardP[i];boardS.put(i,B.x+(i%GW+.5)*CELL+q[0],B.y+((i/GW|0)+.5)*CELL+q[1],q[2],.94)}else boardS.hide(i)}boardS.done()}
+
+/* the board: a light block in every cell with a glossy piece on it */
+const N=B.c*B.r,cellXY=i=>[B.x+(i%B.c+.5)*B.t,B.y+((i/B.c|0)+.5)*B.t];
+const blocks=new THREE.InstancedMesh(new THREE.BoxGeometry(B.t-.7,B.t-.7,44),lamb(0xffffff,{map:tex(64,64,(g,w)=>{g.fillStyle='#b3adac';g.fillRect(0,0,w,w);g.fillStyle=lin(g,0,0,w*.3,w,['#e6e1e0','#d8d2d1','#c9c3c2']);rrp(g,1.6,1.6,w-3.2,w-3.2,5);g.fill();g.fillStyle='rgba(255,255,255,.6)';g.fillRect(5,1.6,w-10,2)},0)}),N);
+blocks.frustumCulled=false;blocks.receiveShadow=true;scene.add(blocks);
+const PM=SK.piece.map(p=>{if(!p)return null;const m=new THREE.InstancedMesh(p[0],p[1],N);m.frustumCulled=false;scene.add(m);return m});
+const setI=(m,i,x,y,z,s)=>{const a=m.instanceMatrix.array,o=i*16;a.fill(0,o,o+16);a[o]=a[o+5]=a[o+10]=s;a[o+12]=x;a[o+13]=-y;a[o+14]=z;a[o+15]=1};
+function board(g){const off={};if(anim){const q=clamp(anim.t/anim.d,0,1),k=anim.ok?ease(q):ease(1-Math.abs(1-2*q)),[ax,ay]=cellXY(anim.a),[bx,by]=cellXY(anim.b);off[anim.a]=[(bx-ax)*k,(by-ay)*k,9,1.1];off[anim.b]=[(ax-bx)*k,(ay-by)*k,2,1]}
+ for(let i=0;i<N;i++){const k=g.tiles[i],[x,y]=cellXY(i),o=off[i]||[0,0,.4,i===picked?1.12:1];setI(blocks,i,x,y,-22,k?1:0);for(let n=1;n<4;n++)setI(PM[n],i,x+o[0],y+o[1],o[2],k===n?o[3]:0)}
+ blocks.instanceMatrix.needsUpdate=true;for(let n=1;n<4;n++)PM[n].instanceMatrix.needsUpdate=true}
+
+/* chips of broken pieces, falling pebbles, puffs of dust */
+const chipM=new THREE.InstancedMesh(new THREE.TetrahedronGeometry(1),phong(0xffffff,60),420);chipM.frustumCulled=false;scene.add(chipM);{const c=new THREE.Color(1,1,1);for(let i=0;i<420;i++){chipM.setColorAt(i,c);setI(chipM,i,0,0,0,0)}}
+const chips=Array.from({length:420},()=>({on:false})),drip=Array.from({length:420},()=>({on:false}));let chipN=0,dripN=0;const tmpC=new THREE.Color(),tmpM=new THREE.Matrix4(),tmpE=new THREE.Euler(),tmpQ=new THREE.Quaternion(),tmpV=V3(0,0,0),tmpS=V3(1,1,1);
+function chip(x,y,c){const i=chipN=(chipN+1)%420;Object.assign(chips[i],{on:true,x,y,z:6+R()*14,vx:(R()-.5)*330,vy:-110-R()*260,vz:20+R()*60,r:R()*TAU,w:(R()-.5)*16,s:2.4+R()*3.4,t:0});chipM.setColorAt(i,tmpC.set(c));chipM.instanceColor.needsUpdate=true}
+const puffT=tex(64,64,(g,w)=>{const gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,.95)');gr.addColorStop(.55,'rgba(255,255,255,.5)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,w,w)},0);
+const puffs=Array.from({length:40},()=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:puffT,transparent:true,depthWrite:false,opacity:0}));s.visible=false;scene.add(s);return{s,on:false}});let puffN=0;
+function smoke(x,y,z,size,grow,life,op,c=0xfff2dc){const p=puffs[puffN=(puffN+1)%puffs.length];Object.assign(p,{on:true,x,y,z,size,grow,life,op,t:0,vx:(R()-.5)*24,vy:-12-R()*26});p.s.material.color.set(c);p.s.visible=true}
+const dust=(x,y,size)=>smoke(x+(R()-.5)*18,y+(R()-.5)*8,-34,size+R()*10,70,.6+R()*.3,.42);
+function particles(dt){for(let i=0;i<420;i++){const p=chips[i];if(p.on){p.t+=dt;p.vy+=1250*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.r+=p.w*dt;if(p.t>1.3){p.on=false;setI(chipM,i,0,0,0,0)}else{tmpE.set(p.r,p.r*.7,p.r*1.3);tmpQ.setFromEuler(tmpE);tmpV.set(p.x,-p.y,p.z);tmpS.setScalar(p.s*clamp((1.3-p.t)*4,0,1));tmpM.compose(tmpV,tmpQ,tmpS);chipM.setMatrixAt(i,tmpM)}}
+  const d=drip[i];if(d.on){d.t+=dt;d.vy+=1000*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;if(d.y>1450||d.t>1.5){d.on=false;dropS.hide(i)}else dropS.put(i,d.x,d.y,-13)}}
+ chipM.instanceMatrix.needsUpdate=true;dropS.done();
+ for(const p of puffs)if(p.on){p.t+=dt;const k=p.t/p.life;if(k>=1){p.on=false;p.s.visible=false;continue}p.x+=p.vx*dt;p.y+=p.vy*dt;p.s.position.set(p.x,-p.y,p.z);p.s.scale.setScalar(p.size+p.grow*p.t);p.s.material.opacity=p.op*(1-k)*Math.min(1,k*8)}}
+
+let combo=0,drops=0,creakT=0,hissT=2,game=null,level=0,intro=0,shake=0,idle=0,lastPop=-9,endShown=false,readySent=false,firstHint=true,anim=null,hint=null,down=null,picked=-1,demoT=0;
+let DEMO=/^#demo/.test(location.hash);
+function start(l){level=l;game=new Board(l);idle=0;endShown=false;anim=null;hint=null;picked=-1;lastP0=lastWall=-1;$('end').style.display='none';cv.classList.remove('dim');firstHint=l===0}
+start(0);
+
+/* sound */
+let ac=null,out=null;
+function sfx(f,d=.08,type='square',v=.05,slide=0,at=0){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(f*slide,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(out);o.start(t);o.stop(t+d+.02)}
+function noise(v=.12,d=.08,hp=800,lp=0,at=0){if(!ac)return;const b=ac.createBuffer(1,Math.max(1,ac.sampleRate*d|0),ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(1-i/a.length)**2;
+ const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();f.type='highpass';f.frequency.value=hp;g.gain.value=v;s.buffer=b;let n=s.connect(f);if(lp){const l=ac.createBiquadFilter();l.type='lowpass';l.frequency.value=lp;n=n.connect(l)}n.connect(g).connect(out);s.start(ac.currentTime+at)}
+// a long filtered noise whose pitch sweeps: slides, hisses, whooshes
+function sweep(v,d,f0,f1,q=1.5){if(!ac)return;const b=ac.createBuffer(1,ac.sampleRate*d|0,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;
+ const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),t=ac.currentTime;f.type='bandpass';f.Q.value=q;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+d);g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(v,t+d*.15);g.gain.exponentialRampToValueAtTime(.001,t+d);s.buffer=b;s.connect(f).connect(g).connect(out);s.start(t)}
+const SND={
+ pop(k,n,combo){const p=[0,700,520,600][k]*(1+Math.min(combo,6)*.07);noise(.24,.12,1400);sfx(p,.12,k===3?'square':'triangle',k===3?.05:.11,1.9);sfx(p*1.5,.09,'sine',.06,1.4,.04);if(k===1)sfx(p*2.4,.25,'sine',.04,1,.03);if(n>3)sfx(p*2,.16,'sine',.05,1.2,.08);sfx(120,.1,'sine',.13,.5)},
+ swap(){sweep(.09,.16,700,2200,1.3)},
+ bump(){sfx(170,.12,'triangle',.09,.7);noise(.06,.05,600,2000);sfx(140,.12,'triangle',.07,.7,.15)},
+ rattle(){noise(.05+Math.random()*.05,.025,2200+Math.random()*2500)},
+ creak(){sfx(70+Math.random()*30,.22,'sawtooth',.035,1.25);noise(.05,.12,300,900)},
+ hiss(){sweep(.12,.7,5000,3000,.8)},
+ slide(){sweep(.2,1.5,400,1500,1.2)},
+ clang(){for(const[f,v]of[[520,.09],[1310,.06],[2090,.04]])sfx(f,.7,'triangle',v,.98);noise(.18,.06,2500);sfx(90,.25,'sine',.15,.6)},
+ thud(){sfx(110,.35,'sine',.22,.4);noise(.2,.12,200,1500)},
+ hop(){sfx(300,.12,'triangle',.07,1.8)},
+ step(){noise(.08,.04,300,1400);sfx(90,.06,'sine',.06,.7)},
+ scrape(){sweep(.16,.9,2500,900,.9)},
+ carve(){noise(.13,.07,1800,6500);sfx(820+Math.random()*200,.05,'triangle',.05,.6)},
+ plop(){sfx(210,.09,'sine',.09,.6);noise(.05,.04,500,1500)},
+ lose(){noise(.35,.3,200,2000);sfx(260,.6,'sawtooth',.08,.3);for(let i=0;i<4;i++)sfx(900-i*120,.12,'square',.03,.7,.1+i*.09)},
+ win(){[523,659,784,1047].forEach((f,i)=>sfx(f,i<3?.16:.45,'triangle',.1,1,i*.12));sweep(.08,.9,1500,4000,.6)}};
+let tag=null,playing=false;const SILENT='data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
+function unlock(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+ if(!ac)try{ac=new(window.AudioContext||window.webkitAudioContext)();const c=ac.createDynamicsCompressor();out=ac.createGain();out.gain.value=.9;out.connect(c).connect(ac.destination);
+  }catch(e){}
+ if(ac&&ac.state!=='running')ac.resume().catch(()=>{});
+ // iPhones keep Web Audio muted by the silent switch unless a looping <audio> keeps the page playing as media
+ try{if(!tag){tag=new Audio(SILENT);tag.loop=true;tag.volume=0;tag.setAttribute('playsinline','')}tag.paused&&tag.play().catch(()=>{})}catch(e){}}
+for(const n of['touchstart','pointerdown','touchend','click','pointerup','keydown'])addEventListener(n,unlock,{passive:true});
+$('start').addEventListener('click',()=>{unlock();$('start').style.display='none';playing=true});
+addEventListener('visibilitychange',()=>{if(!document.hidden&&ac)ac.resume().catch(()=>{})});
+
+/* input: drag a piece onto its neighbour, or tap two neighbours */
+function trySwap(a,b){if(anim||game.state!=='play'||!near(a,b)||!game.tiles[a]||!game.tiles[b])return;picked=-1;idle=0;firstHint=false;hint=null;
+ const ok=game.test(a,b).length>0;anim={a,b,t:0,ok,d:ok?.16:.32};SND.swap();if(!ok)setTimeout(()=>SND.bump(),130)}
+addEventListener('pointerdown',e=>{if(!playing||e.target.closest('#end'))return;const fresh=!ac;unlock();
+ if(intro>=0){if(intro>1&&!fresh)intro=-1;return}
+ const x=(e.clientX-ox)/sc,y=(e.clientY-oy)/sc,i=tileAt(x,y);if(i<0||!game.tiles[i]){picked=-1;return}
+ if(picked>=0&&picked!==i&&near(picked,i)){trySwap(picked,i);return}
+ down={i,x,y};picked=i});
+addEventListener('pointermove',e=>{if(!down)return;const x=(e.clientX-ox)/sc,y=(e.clientY-oy)/sc,dx=x-down.x,dy=y-down.y;
+ if(Math.hypot(dx,dy)<B.t*.35)return;const i=down.i,c=i%B.c,r=i/B.c|0;down=null;
+ const j=Math.abs(dx)>Math.abs(dy)?(dx>0?(c<B.c-1?i+1:-1):(c>0?i-1:-1)):(dy>0?(r<B.r-1?i+B.c:-1):(r>0?i-B.c:-1));if(j>=0)trySwap(i,j)});
+addEventListener('pointerup',()=>{down=null});addEventListener('pointercancel',()=>{down=null});
+$('endB').onclick=()=>{unlock();start(game.state==='win'?level+1:level)};
+// for the home page's feed (frame.js): start over, played by itself or by the player. An opening that is running goes on
+function feed(self){DEMO=self;demoT=1.2;playing=true;if(!self)unlock();if(intro<0)start(0)}
+// start this round over, without the opening (again.js)
+function replay(){intro=-1;start(level)}
+
+function onEvents(){for(const e of game.ev){
+ if(e.k==='pop'){e.cells.forEach((i,n)=>{const[x,y]=cellXY(i),c=SK.chips[e.types[n]];for(let m=0;m<9;m++)chip(x+(R()-.5)*18,y+(R()-.5)*18,c[m%3]);smoke(x,y,10,16,90,.28,.6,0xffffff)});
+  combo=T-lastPop<1.2?combo+1:0;lastPop=T;SND.pop(e.types[0],e.cells.length,combo);navigator.vibrate?.(e.cells.length>3?22:12);shake=Math.min(.3,.06+e.cells.length*.02)}
+ if(e.k==='drop'){drops++;const i=dripN=(dripN+1)%420;Object.assign(drip[i],{on:true,x:e.x,y:e.y,vx:(R()-.5)*22,vy:60+R()*60,t:0})}
+ // the trap closes: a white cloud swallows him
+ if(e.k==='lose'){shake=.5;SND.lose();for(let i=0;i<16;i++)smoke(game.wall+16+R()*44,ROOM.b-8-R()*135,-20+R()*26,46+R()*26,40,1.1+R()*.5,.95,0xffffff)}
+ if(e.k==='shuffle'){hint=null;SND.swap();setTimeout(()=>SND.swap(),120);for(let i=0;i<N;i+=5)if(game.tiles[i]){const[x,y]=cellXY(i);smoke(x,y,10,16,60,.3,.5,0xffffff)}}
+ if(e.k==='win')SND.win()}
+ game.ev.length=0}
+
+/* the camera. A view is a middle point and the size that must fit; tall phones see more above and below.
+   At z 0 one unit is always sc pixels, so a tap turns into a cell with plain arithmetic */
+let sc=1,ox=0,oy=0,dpr=1,sunK='';const PUZZLE=[338,406.5,580,833];
+function resize(){dpr=Math.min(devicePixelRatio||1,2);renderer.setPixelRatio(dpr);renderer.setSize(innerWidth,innerHeight,false);ui.width=innerWidth*dpr;ui.height=innerHeight*dpr;sunK=''}
+addEventListener('resize',resize);resize();
+function look(x,y,w,h,kx=0,ky=0){sc=Math.min(innerWidth/w,innerHeight/h);ox=innerWidth/2-x*sc;oy=Math.max(0,innerHeight-h*sc)*.62-(y-h/2)*sc;
+ const my=(innerHeight/2-oy)/sc,C=1.6*w,hh=innerHeight/sc/2,hw=innerWidth/sc/2;cam.aspect=innerWidth/innerHeight;cam.fov=2*Math.atan(hh/C)*180/Math.PI;cam.position.set(x+kx,-my+ky,C);cam.updateProjectionMatrix();
+ const k=[x|0,my|0,hw|0,hh|0].join();if(k!==sunK){sunK=k;const c=sun.shadow.camera,r=Math.min(900,Math.max(hw,hh*.5)+90),v=Math.min(1300,hh+140);sun.target.position.set(x,-my,-80);sun.position.set(x-200,-my+360,720);c.left=-r;c.right=r;c.top=v;c.bottom=-v;c.updateProjectionMatrix()}}
+
+/* the opening is one take. Its first part belongs to the skin; from the foot of the slide on both games move the same way:
+   he glides off the slide, sinks onto his back under the raised spikes with the serpent at his crown, the lever swings over him, and the view pulls back to the puzzle.
+   Rows: time, feet x, y, turn on the screen, turn about himself (degrees), pose */
+const later=K=>K.map(r=>[r[0]+SK.ob,...r.slice(1)]);
+const KING=SK.kingA.concat(later([[4.25,1039,176,-58,0,'slide'],[4.5,817,318,-52,0,'slide'],[4.75,742,402,-38,5,'glide'],[5.1,724,424,-36,5,'glide'],[5.6,702,428,-38,5,'glide'],[6.25,662,424,-46,0,'glide'],[6.75,626,420,-57,0,'lie'],[7.25,592,416,-67,0,'lie'],[7.7,566,413,-75,0,'lie'],[7.98,532,412,-79,0,'lie'],[8.2,392,416,-60,0,'lie'],[8.4,346,430,-22,-20,'sit'],[8.65,324,433,-4,-55,'stand'],[9,317,433,0,-92,'reach'],[9.4,316,433,0,-104,'push']]));
+const CAM=SK.camA.concat(later([[4.25,1059,237,637,796],[4.5,925,285,486,608],[4.75,838,336,450,562],[5.1,826,342,438,548],[6.25,788,350,434,543],[7.25,722,350,434,543],[7.7,690,352,434,543],[8,615,369,438,548],[8.12,523,381,500,630],[8.28,408,401,592,780],[8.46,340,406.5,581,833],[8.8,...PUZZLE],[9.4,...PUZZLE]].filter(r=>r[0]>SK.from)));
+const CHASE=track([[2600,385],[1700,385],[1200,386],[900,385],[790,384],[735,376],[697,345],[679,300],[676,240],[676,0],[676,-700],[676,-1390]]);
+const HEAD=(SK.headA||[]).concat(later([[3.5,1760,385],[4.25,1147,385],[4.5,1009,385],[4.75,925,385],[5.6,872,385],[6.25,834,385],[7.25,768,382],[7.7,738,377],[8,715,362],[8.25,684,322],[8.6,676,262],[9.4,676,130]])).filter((r,i,a)=>!i||r[0]>a[i-1][0]).map(([t,x,y])=>[t,CHASE.near(x,y)]);
+let nose=HEAD[HEAD.length-1][1],icue=0;const RAD=Math.PI/180;
+function chase(b,t){// b: time on the shared clock, or past its end once the puzzle runs
+ const i=nose-CHASE.near(790,384);SER.set(CHASE,nose,2300,46,-76,.95*sm(i/320),b<8.3?lerp(.12,1,sm((b-5.6)/1.6))*(.75+.25*Math.sin(t*8)):.2,t,1.14)}
+function opening(t,dt){const b=t-SK.ob;while(icue<SK.cues.length&&SK.cues[icue][0]<=t){const[ct,k]=SK.cues[icue++];if(t-ct<.35)SND[k]()}
+ let i=0;while(i<KING.length-2&&KING[i+1][0]<=t)i++;const p=KING[i],q=KING[i+1],k=sm((t-p[0])/(q[0]-p[0])),pose=blend(POSES[p[5]],POSES[q[5]],k);
+ // small kicks and waves keep him alive while he hangs in the air
+ const w=Math.sin(t*13)*.09;pose[5]+=w;pose[8]-=w;pose[10]+=Math.sin(t*15)*.1;pose[12]-=Math.sin(t*15)*.1;
+ if(!SK.early||!SK.early(t,dt,KG))KG.set(key(KING,t,1),key(KING,t,2),-74,key(KING,t,3)*RAD,key(KING,t,4)*RAD,pose,t,dt,1,b>3.9&&b<8.1?1:0);KG.root.visible=true;
+ nose=key(HEAD,t,1);if(b>=3.5||!SK.dive)chase(b,t);
+ SK.act(t,dt,KG);
+ if(b>5.3&&b<8&&R()<.35)dust(key(KING,t,1)+50+R()*30,ROOM.b-4,20);
+ const a=clamp((b-7.76)/.44,0,1);lever.rotation.z=-Math.PI/2*(a<1?a*a*(2.6-1.6*a):1)+(b>8.2&&b<8.6?Math.sin((b-8.2)*40)*.035*(1-(b-8.2)/.4):0);
+ if(b>8.18&&b<8.3)shake=Math.max(shake,.22)}
+// the king in his trap: he leans into the plank with all his weight; the closer the spikes, the straighter he has to stand
+function trapped(g,t,dt){const room=ROOM.r-g.wall,lean=clamp((room-60)/95,0,1),hard=clamp(g.push/9,0,1);
+ if(g.state==='win'){const h=Math.abs(Math.sin(t*7))*13;KG.set(g.wall+66,ROOM.b-h,-72,0,-.35,POSES.cheer,t,dt);return}
+ const P=blend(POSES.stiff,POSES.push,lean),s=Math.sin(t*(5+hard*8));P[0]+=s*.03;P[10]+=s*.07;P[12]-=s*.07;P[6]+=s*.06;P[9]-=s*.05;P[2]+=Math.sin(t*1.7)*.07;P[14]=.25+.5*hard+.2*Math.sin(t*3);
+ KG.set(g.wall+8+lerp(25,62,lean)+(hard>.1?(R()-.5)*1.2:0),ROOM.b,-72,0,-1.8-.3*sm(Math.sin(t*.8)*2-1),P,t,dt);KG.root.visible=g.state!=='lose'||g.endT<.16}
+
+/* the hand that shows a move */
+function swipeHint(a,b,t){const[ax,ay]=cellXY(a),[bx,by]=cellXY(b),k=(t%1.3)/1.3,m=ease(clamp((k-.2)/.5,0,1)),x=lerp(ax,bx,m),y=lerp(ay,by,m),al=clamp(Math.min(k*6,(1-k)*6),0,1);
+ cx.globalAlpha=al;cx.strokeStyle='rgba(255,255,255,.95)';cx.lineWidth=3;rrp(cx,ax-B.t/2+1.5,ay-B.t/2+1.5,B.t-3,B.t-3,5);cx.stroke();
+ if(SK.finger){SK.finger.visible=al>.05;SK.finger.position.set(x+2,-y,34-(k>.18&&k<.72?0:-14));return}
+ cx.save();cx.translate(x+1,y+3);cx.rotate(-.32);cx.lineJoin=cx.lineCap='round';
+ // one white glove: the whole shape is outlined first, then filled, then the fingers are drawn on it
+ const glove=()=>{cx.beginPath();cx.moveTo(-5,5);cx.bezierCurveTo(-5,-2,6,-2,6,5);cx.lineTo(6.5,24);cx.bezierCurveTo(8,19,15,20,15,26);cx.bezierCurveTo(17,22,23,23,23,29);cx.bezierCurveTo(25,26,31,27,31,33);cx.lineTo(31,46);cx.bezierCurveTo(31,56,27,60,26,68);cx.lineTo(2,68);cx.bezierCurveTo(0,60,-6,56,-11,46);cx.lineTo(-17,36);cx.bezierCurveTo(-19,30,-12,27,-9,32);cx.lineTo(-4.5,38);cx.closePath()};
+ cx.save();cx.translate(3,4);glove();cx.fillStyle='rgba(0,0,0,.28)';cx.fill();cx.restore();glove();cx.strokeStyle='#111';cx.lineWidth=5.5;cx.stroke();cx.fillStyle='#fff';cx.fill();cx.strokeStyle='#111';cx.lineWidth=2;cx.beginPath();for(const[u,v]of[[6.5,24],[15,26],[23,29]]){cx.moveTo(u,v);cx.lineTo(u,v+11)}cx.stroke();cx.restore()}
+
+/* main loop */
+let last=0,T=0,rested=false;
+/* The rules run in steps of the same length, so the game is just as hard on a screen that draws 30 or 120 pictures a second as on one that draws 60.
+   left = the time that is still to be played, at most half a step either way; it is let go of little by little, so an uneven screen does not make the steps stumble. */
+const advance=(()=>{const S=1/60;let left=0;return(g,dt)=>{left=left*.98+dt;const n=Math.round(left/S);left-=n*S;for(let i=0;i<n;i++)g.update(S)}})();
+function frame(ms){requestAnimationFrame(frame);const dt=Math.min(.05,(ms-last)/1000||0);last=ms;if(playing||!readySent)T+=dt;
+ if(intro>=0){if(playing)intro+=dt;if(intro>=SK.len)intro=-1}
+ if(intro<0){if(!rested){rested=true;lever.rotation.z=-Math.PI/2;nose=Math.max(nose,HEAD[HEAD.length-1][1]);SK.rest()}
+  if(DEMO&&game.state==='play'&&(demoT-=dt)<=0){demoT=.9;const m=game.best();if(m)trySwap(m.a,m.b)}
+  advance(game,dt);idle+=dt;if(anim){anim.t+=dt;if(anim.t>=anim.d){if(anim.ok)game.swap(anim.a,anim.b);anim=null}}
+  onEvents();
+  if(game.state==='play'){for(let n=Math.min(3,Math.ceil(drops/6));n>0;n--)if(R()<.7)SND.rattle();drops=0;
+   if(game.push>2&&(creakT-=dt)<=0){creakT=.28;SND.creak()}if((hissT-=dt)<=0){hissT=4+R()*3;SND.hiss()}}}
+ const kx=shake>0?(R()-.5)*shake*22:0,ky=shake>0?(R()-.5)*shake*22:0;shake=Math.max(0,shake-dt);
+ if(intro>=0){look(key(CAM,intro,1),key(CAM,intro,2),key(CAM,intro,3),key(CAM,intro,4),kx,ky);opening(intro,playing?dt:0)}
+ else{look(...PUZZLE,kx,ky);trapped(game,T,dt);
+  // the serpent that chased him climbs away up the shaft at the right; its head comes round through the channel, behind the pebbles
+  const top=CHASE.near(676,-500);nose+=dt*(nose<top?95:30);SER.show(!SK.patch);chase(20,T)}
+ at3(game,dt);
+ cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,ui.width,ui.height);if(SK.finger)SK.finger.visible=false;
+ if(intro<0){cx.setTransform(dpr*sc,0,0,dpr*sc,dpr*ox,dpr*oy);cx.globalAlpha=1;
+  if(picked>=0&&game.state==='play'&&game.tiles[picked]&&!anim){const[x,y]=cellXY(picked);cx.strokeStyle='#fff';cx.lineWidth=3;rrp(cx,x-B.t/2+1.5,y-B.t/2+1.5,B.t-3,B.t-3,5);cx.stroke()}
+  if(game.state==='play'&&!anim&&!DEMO&&(firstHint||idle>3.5)){if(firstHint)hint={a:2,b:3};else if(!hint)hint=game.best();if(hint)swipeHint(hint.a,hint.b,T)}
+  if(game.state!=='play'&&!endShown&&game.endT>(game.state==='lose'?.45:1.1))showEnd()}
+ renderer.render(scene,cam);
+ if(!readySent){readySent=true;adslopSays({adslop:'ready'},'*')}}
+// everything of the puzzle that moves with the rules
+function at3(g,dt){pebbles(g);board(g);particles(dt);plank.position.set(g.wall+(g.push>2?(R()-.5)*1.2:0),-(ROOM.t+ROOM.b)/2,-D/2);
+ CT.at(g.s,pt);shove.position.set(pt.x,-pt.y,-D/2+4);shove.rotation.z=Math.atan2(-pt.ty,pt.tx)-.12;SER2.set(CT,g.s-9,6000,44,-64,Math.PI/2-.25,.05,T,1.06,42)}
+function showEnd(){endShown=true;const win=game.state==='win';adslopSays({adslop:win?'win':'lose',l:level},'*');SK.end(win);
+ $('endP').textContent=win?tr('winP',{n:level+1,taps:game.taps}):tr('loseP');$('endB').textContent=tr(win?'next':'retry');
+ if(!win){cv.classList.add('dim');SND.thud();navigator.vibrate?.(60)}$('end').className=win?'won':'lost';$('end').style.display='flex'}
+if(DEMO){$('start').style.display='none';playing=true}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

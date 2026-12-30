@@ -36,6 +36,16 @@ cd app/android && gradle :app:bundleRelease
 
 The Android upload key lives outside this repo. Store images are in `app/store/`.
 
+## Games from AdSlop
+
+28 floors come from [AdSlop](https://github.com/minglelabs/adslop) (14 game pages, some with several maps). They live in `web/apps/adslop` and are generated, so change them in AdSlop or in `scripts/adslop` and import again:
+
+```sh
+node scripts/adslop/import.mjs <adslop>/site <three@0.128>/build/three.min.js
+```
+
+They are marked `"web": true` in `web/apps/index.json`: the web feed shows them, `app/build.mjs` leaves them out of the store apps. To check them, run `PORT=4181 node scripts/serve.mjs` and the `app/store/adslop-*.mjs` scripts.
+
 ## Languages
 
 The app and all six mini apps speak 15 languages: English, 한국어, 简体中文, 繁體中文, 日本語, Español, Tiếng Việt, ไทย, Bahasa Indonesia, हिन्दी, العربية, Français, Português, Italiano and Deutsch. The app follows the phone's language, falls back to English, and can be switched from the globe at the top. Mini apps are told which language to speak.

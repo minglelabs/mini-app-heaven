@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="../../sdk/heaven.js" data-touch="x"></script>
+<script src="bridge.js"></script>
+<script src="frame.js"></script>
+<meta charset="utf-8">
+<title>Hold the Zombie Bridge</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#9db8e2;font:700 15px/1.3 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;color:#13232f;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block;transition:filter .6s}
+canvas.gray{filter:grayscale(1) brightness(.6) contrast(1.15)}
+#start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding-top:30%;cursor:pointer;z-index:5}
+#start span{background:#ffcf2e;box-shadow:0 5px 0 #c99a00;border-radius:16px;padding:16px 30px;font-size:24px;animation:pop 1s infinite}
+@keyframes pop{50%{transform:scale(1.12)}}
+#tip{position:fixed;left:0;right:0;bottom:6%;text-align:center;pointer-events:none;transition:opacity .5s}
+#tip span{background:rgba(255,255,255,.94);border-radius:14px;padding:11px 16px;display:inline-block;font-size:17px;box-shadow:0 4px 14px rgba(0,0,0,.25);max-width:92%;line-height:1.35;word-break:keep-all;overflow-wrap:break-word}#tip b{margin-inline-end:7px}
+#hand{display:inline-block;animation:sw 1.4s ease-in-out infinite}
+@keyframes sw{0%,100%{transform:translateX(-7px)}50%{transform:translateX(7px)}}
+#end{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:24px;background:linear-gradient(rgba(0,0,0,0) 20%,rgba(0,0,0,.55) 45%,rgba(0,0,0,.55) 70%,rgba(0,0,0,0) 95%)}
+#endH{margin:0;font-size:68px;font-weight:900;font-style:italic;letter-spacing:6px;color:#f4f4f4;text-transform:uppercase;transform:skewX(-8deg) scaleY(1.08);text-shadow:3px 3px 0 rgba(0,0,0,.6),-2px 0 0 rgba(255,255,255,.25);border-bottom:3px solid rgba(255,255,255,.75);padding:0 14px 2px;line-height:1.05;animation:slam .35s cubic-bezier(.2,1.6,.4,1)}
+@keyframes slam{from{transform:skewX(-8deg) scale(2.2);opacity:0}}
+#endH b{color:#e3261f;font-weight:900}
+#end.win #endH b{color:#ffcf2e}
+#rank{width:58px;height:58px;border-radius:50%;border:4px solid #d9d9d9;box-shadow:0 0 0 3px rgba(0,0,0,.5),inset 0 0 0 3px rgba(0,0,0,.45);background:#3b3d42;color:#f1f1f1;font:italic 900 34px/50px Georgia,serif;margin-top:-6px}
+#end.win #rank{border-color:#ffd65a;color:#ffd65a;background:#4a3a12}
+#end p{margin:0;color:#fff;font-weight:700;font-size:16px;max-width:340px;line-height:1.4;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+#end button{border:2px solid #f3b0a8;border-radius:6px;min-height:54px;min-width:200px;font:inherit;font-size:21px;letter-spacing:1px;text-transform:uppercase;background:linear-gradient(#d93a2c,#8f1a12);box-shadow:0 4px 0 #4f0d09,0 0 0 2px rgba(0,0,0,.5);cursor:pointer;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.5)}
+#end.win button{background:linear-gradient(#e7b83a,#a37512);border-color:#ffe9a8;box-shadow:0 4px 0 #5e4208,0 0 0 2px rgba(0,0,0,.5)}
+html:lang(th),html:lang(th) body{line-height:1.45}
+html:lang(ko) #endH,html:lang(ja) #endH,html:lang(zh) #endH{letter-spacing:12px;font-size:72px}
+html:lang(vi) #endH,html:lang(tl) #endH,html:lang(id) #endH,html:lang(th) #endH,html:lang(ar) #endH,html:lang(arz) #endH{font-size:42px;letter-spacing:1px}
+html:lang(ar) #endH,html:lang(arz) #endH,html:lang(th) #endH{font-style:normal;letter-spacing:0}
+</style>
+</head>
+<body>
+<div id="start"><span data-tr="start"></span></div>
+<div id="tip" style="display:none"><span><b id="hand">👆</b> <bdi id="tipT" data-tr="tip"></bdi></span></div>
+<div id="end"><h2 id="endH"></h2><div id="rank"></div><p id="endP"></p><button id="endB"></button></div>
+
+<script>addEventListener('error',e=>adslopSays({adslop:'error',text:String(e.message||'load').slice(0,200)},'*'),true)</script>
+<script id="i18n">
+/* i18n. I18N holds every string this page shows, in 11 languages; tr('key',{n:3}) returns it in the visitor's language
+   and fills {n}. An element with data-tr="key" gets its text here. The code under I18N is the same in every site/*.html.
+   Language: ?lang= in the address, then the one chosen on the home page, then the device's languages, else English. Arabic (ar, arz) turns the page right-to-left.
+   A new string needs a line in all 11 languages. Call tr() from the drawing script, not from #logic (scripts/sim.js runs #logic alone). */
+const I18N={
+en:{title:"Hold the Zombie Bridge",tip:"Drag left and right, the guns fire by themselves",tip2:"Left: free the wolf. Right: stop the horde and shoot the red gates blue",win:"Victory",lose:"Defeat",winP:"The wolf tore the giant down and the bridge held.",loseP:"Shoot a red gate until it turns blue, or step left out of it. Free the wolf on the left before the giant arrives.",start:"Tap to start",retry:"Retry",again:"Play again"},
+ko:{title:"좀비 다리 사수",tip:"끌어서 좌우로 이동, 총은 알아서 쏴요",tip2:"왼쪽: 늑대 풀기 · 오른쪽: 좀비를 막고 빨간 문을 쏴서 파랗게",win:"승리",lose:"패배",winP:"늑대가 거인을 쓰러뜨려 다리를 지켜냈어요.",loseP:"빨간 문은 파랗게 될 때까지 쏘거나 왼쪽으로 피하세요. 거인이 오기 전에 왼쪽 늑대를 풀어야 해요.",start:"탭해서 시작",retry:"다시 하기",again:"한 번 더"},
+ja:{title:"ゾンビ橋を守れ",tip:"左右にドラッグで移動、射撃は自動",tip2:"左：オオカミを解放　右：群れを止めて赤いゲートを撃って青に",win:"勝利",lose:"敗北",winP:"オオカミが巨人を倒し、橋を守りきった。",loseP:"赤いゲートは青くなるまで撃つか、左によけよう。巨人が来る前に左のオオカミを解放しよう。",start:"タップでスタート",retry:"もう一度",again:"もう一回遊ぶ"},
+'zh-Hans':{title:"死守僵尸大桥",tip:"左右拖动移动，自动开枪",tip2:"左边：放出狼人　右边：挡住尸群，把红门打成蓝色",win:"胜利",lose:"失败",winP:"狼人撕碎了巨人，大桥守住了。",loseP:"把红门打到变蓝，或者向左躲开。在巨人到来之前放出左边的狼人。",start:"点击开始",retry:"再来一次",again:"再玩一次"},
+'zh-Hant':{title:"死守殭屍大橋",tip:"左右拖曳移動，自動開槍",tip2:"左邊：放出狼人　右邊：擋住屍群，把紅門打成藍色",win:"勝利",lose:"失敗",winP:"狼人撕碎了巨人，大橋守住了。",loseP:"把紅門打到變藍，或者向左躲開。在巨人到來之前放出左邊的狼人。",start:"點擊開始",retry:"再來一次",again:"再玩一次"},
+vi:{title:"Tử thủ cầu zombie",tip:"Kéo sang trái phải để di chuyển, súng tự bắn",tip2:"Trái: giải thoát người sói. Phải: chặn bầy zombie và bắn cổng đỏ thành xanh",win:"Chiến thắng",lose:"Thất bại",winP:"Người sói đã hạ gục gã khổng lồ và cây cầu được giữ vững.",loseP:"Bắn cổng đỏ đến khi nó chuyển xanh, hoặc né sang trái. Giải thoát người sói bên trái trước khi gã khổng lồ tới.",start:"Chạm để bắt đầu",retry:"Chơi lại",again:"Chơi lần nữa"},
+th:{title:"ยันสะพานซอมบี้",tip:"ลากซ้ายขวาเพื่อขยับ ปืนยิงเอง",tip2:"ซ้าย: ปล่อยมนุษย์หมาป่า ขวา: หยุดฝูงซอมบี้และยิงประตูแดงให้เป็นสีน้ำเงิน",win:"ชนะ",lose:"แพ้",winP:"มนุษย์หมาป่าล้มยักษ์ได้ และสะพานยังอยู่รอด",loseP:"ยิงประตูแดงจนเปลี่ยนเป็นสีน้ำเงิน หรือหลบไปทางซ้าย ปล่อยมนุษย์หมาป่าทางซ้ายให้ทันก่อนยักษ์มาถึง",start:"แตะเพื่อเริ่ม",retry:"เล่นอีกครั้ง",again:"เล่นอีกรอบ"},
+id:{title:"Pertahankan Jembatan Zombi",tip:"Geser kiri-kanan untuk bergerak, senjata menembak sendiri",tip2:"Kiri: bebaskan serigala. Kanan: tahan gerombolan dan tembak gerbang merah sampai biru",win:"Menang",lose:"Kalah",winP:"Serigala menumbangkan raksasa dan jembatan bertahan.",loseP:"Tembak gerbang merah sampai jadi biru, atau menghindar ke kiri. Bebaskan serigala di kiri sebelum raksasa datang.",start:"Ketuk untuk mulai",retry:"Coba lagi",again:"Main lagi"},
+tl:{title:"Depensahan ang Tulay ng Zombie",tip:"I-drag pakaliwa't pakanan para gumalaw, kusang pumuputok ang baril",tip2:"Kaliwa: palayain ang lobo. Kanan: pigilan ang mga zombie at barilin ang pulang gate hanggang maging asul",win:"Panalo",lose:"Talo",winP:"Pinabagsak ng lobo ang higante at nanatiling ligtas ang tulay.",loseP:"Barilin ang pulang gate hanggang maging asul, o umiwas pakaliwa. Palayain ang lobo sa kaliwa bago dumating ang higante.",start:"I-tap para magsimula",retry:"Subukan ulit",again:"Maglaro ulit"},
+ar:{title:"الصمود على جسر الزومبي",tip:"اسحب يمينًا ويسارًا للتحرك، والأسلحة تطلق تلقائيًا",tip2:"اليسار: حرّر المستذئب. اليمين: أوقف الحشد وأطلق على البوابات الحمراء حتى تصير زرقاء",win:"انتصار",lose:"هزيمة",winP:"مزّق المستذئب العملاق وصمد الجسر.",loseP:"أطلق على البوابة الحمراء حتى تصير زرقاء، أو ابتعد عنها إلى اليسار. حرّر المستذئب في اليسار قبل وصول العملاق.",start:"اضغط للبدء",retry:"حاول مجددًا",again:"العب مرة أخرى"},
+arz:{title:"اصمد على كوبري الزومبي",tip:"اسحب يمين وشمال عشان تتحرك، والسلاح بيضرب لوحده",tip2:"الشمال: فُكّ المستذئب. اليمين: وقّف الزومبي واضرب البوابات الحمرا لحد ما تبقى زرقا",win:"كسبت",lose:"خسرت",winP:"المستذئب وقّع العملاق والكوبري صمد.",loseP:"اضرب البوابة الحمرا لحد ما تبقى زرقا، أو ابعد عنها ناحية الشمال. فُكّ المستذئب اللي على الشمال قبل ما العملاق يوصل.",start:"دوس عشان تبدأ",retry:"جرّب تاني",again:"العب تاني"}};Object.assign(I18N,{"es":{"title":"Defiende el puente zombi","tip":"Arrastra a los lados, las armas disparan solas","tip2":"Izquierda: libera al lobo. Derecha: frena la horda y dispara a las puertas rojas hasta que sean azules","win":"Victoria","lose":"Derrota","winP":"El lobo derribó al gigante y el puente resistió.","loseP":"Dispara a la puerta roja hasta que sea azul o esquívala por la izquierda. Libera al lobo antes de que llegue el gigante.","start":"Toca para empezar","retry":"Otra vez","again":"Jugar otra vez"},"pt":{"title":"Defenda a ponte zumbi","tip":"Arraste para os lados, as armas atiram sozinhas","tip2":"Esquerda: solte o lobo. Direita: segure a horda e atire nos portões vermelhos até ficarem azuis","win":"Vitória","lose":"Derrota","winP":"O lobo derrubou o gigante e a ponte resistiu.","loseP":"Atire no portão vermelho até ficar azul ou desvie pela esquerda. Solte o lobo antes que o gigante chegue.","start":"Toque para começar","retry":"De novo","again":"Jogar de novo"},"fr":{"title":"Tiens le pont des zombies","tip":"Glisse à gauche et à droite, les armes tirent seules","tip2":"À gauche : libère le loup. À droite : arrête la horde et tire sur les portes rouges pour les rendre bleues","win":"Victoire","lose":"Défaite","winP":"Le loup a terrassé le géant et le pont a tenu.","loseP":"Tire sur la porte rouge jusqu’à ce qu’elle soit bleue, ou évite-la par la gauche. Libère le loup avant l’arrivée du géant.","start":"Touche pour commencer","retry":"Réessayer","again":"Rejouer"},"de":{"title":"Halte die Zombiebrücke","tip":"Zieh nach links und rechts, die Waffen feuern von selbst","tip2":"Links: befrei den Wolf. Rechts: stopp die Horde und schieß die roten Tore blau","win":"Sieg","lose":"Niederlage","winP":"Der Wolf hat den Riesen gerissen, und die Brücke hielt.","loseP":"Schieß auf das rote Tor, bis es blau wird, oder weich nach links aus. Befrei den Wolf, bevor der Riese kommt.","start":"Tippen zum Starten","retry":"Nochmal","again":"Nochmal spielen"},"it":{"title":"Difendi il ponte zombie","tip":"Trascina a destra e sinistra, le armi sparano da sole","tip2":"A sinistra: libera il lupo. A destra: ferma l’orda e spara alle porte rosse finché diventano blu","win":"Vittoria","lose":"Sconfitta","winP":"Il lupo ha abbattuto il gigante e il ponte ha retto.","loseP":"Spara alla porta rossa finché diventa blu, o schivala a sinistra. Libera il lupo prima che arrivi il gigante.","start":"Tocca per iniziare","retry":"Riprova","again":"Gioca ancora"},"hi":{"title":"ज़ॉम्बी पुल बचाओ","tip":"दाएँ-बाएँ खींचो, बंदूकें अपने आप चलती हैं","tip2":"बाएँ: भेड़िये को छुड़ाओ। दाएँ: झुंड रोको और लाल गेट को गोली मारकर नीला करो","win":"जीत","lose":"हार","winP":"भेड़िये ने दैत्य को गिरा दिया और पुल बच गया।","loseP":"लाल गेट को नीला होने तक गोली मारो या बाएँ हट जाओ। दैत्य के आने से पहले बाएँ भेड़िये को छुड़ाओ।","start":"शुरू करने के लिए टैप करो","retry":"फिर से","again":"फिर खेलो"}});
+const LANG=(()=>{const a=[];try{a.push(heaven.lang)}catch{}try{a.push(localStorage.getItem('adslop-lang'))}catch{}try{a.push(...(navigator.languages||[navigator.language]))}catch{}
+ for(const x of a){const l=String(x||'').toLowerCase(),b=l.split('-')[0],k=b==='zh'?(/hant|-tw|-hk|-mo/.test(l)?'zh-Hant':'zh-Hans'):b==='ar'&&l.endsWith('-eg')?'arz':({in:'id',fil:'tl'})[b]||b;if(Object.hasOwn(I18N,k))return k}return'en'})();
+const tr=(k,v={})=>(I18N[LANG][k]??I18N.en[k]??k).replace(/\{(\w+)\}/g,(_,n)=>v[n]??'');
+if(typeof document!=='undefined'){document.documentElement.lang=LANG;document.documentElement.dir=LANG.startsWith('ar')?'rtl':'ltr';if(I18N.en.title)document.title=tr('title');for(const e of document.querySelectorAll('[data-tr]'))e.textContent=tr(e.dataset.tr)}
+</script>
+<script src="three.r128.min.js"></script>
+<script id="logic">
+/* The whole game without drawing. scripts/sim.js runs this alone, so nothing here touches the page.
+   Distances are road units and the squad looks toward -z. One soldier starts at z=74 with a long blade, runs to the rifle
+   at z=27, walks to z=0 past the short cylinder and two gates, and from there the squad only slides left and right:
+   left of the middle is the tall cylinder with the wolf inside, right is the ramp the horde and the number gates come down. */
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const XM=2.9,RX0=.35,RX1=3.75,CX=-2.4,CR=2.1,MOUTH=-16.5,FAR=-40,   // how far the squad slides; the ramp's edges; cylinder middle and radius; where the wide deck ends; top of the ramp
+ Z0=74,ZGUN=27,ZSMALL=12,ZPLUS=5,ZBIG=-14.25,                          // start, rifle, short cylinder and the -2 gate, the +0 gate, tall cylinder
+ MAXN=10,DENS=8,BIG=870,BOSS_AT=39,                              // hits for +1 on a gate; biggest squad; zombies per unit of ramp; hits to free the wolf; when the boss comes by himself
+ GATES=[[-10,1,2.6],[-18,15,2.6],[-20,11,3.1],[-24,9,3.3],[-28,9,3.3],[-30,9,3.3]],   // value, seconds after the one before, speed
+ FORM=[[0.0,0.0],[-0.98,0.19],[0.98,0.19],[-0.49,1.0],[0.49,1.0],[0.0,-0.9],[-1.45,1.1],[1.45,1.1],[-0.98,-0.78],[0.98,-0.78],[0.0,1.9],[-0.98,1.94]];   // where each soldier stands in the squad
+class Bridge{
+ constructor(){
+  this.t=0;this.ct=0;this.state='play';this.phase='blade';this.why='';this.ev=[];this.end=0;
+  this.x=0;this.tx=0;this.pz=Z0;this.n=1;this.cool=.3;this.kills=0;
+  this.zs=[];this.wave=0;this.slashT=0;          // the two crowds of the opening, one zombie each
+  this.shots=[];
+  this.small=6;                                  // hits left on the short cylinder with the ally inside
+  this.big=BIG;this.stage=0;                     // hits left on the tall cylinder; how much of the wolf shows (0..4, 4 = free)
+  this.gates=[{x0:.9,x1:RX1,z:ZSMALL,v:-2,h:0,max:3,per:4,sp:0},{x0:-1.7,x1:1.7,z:ZPLUS,v:0,h:0,max:3,per:4,sp:0}];
+  this.gi=0;this.gt=GATES[0][1];
+  this.fz=-34;this.bite=0;                       // front of the horde on the ramp
+  this.wolf=false;this.wolfT=0;this.boss=null;
+  this.spawn(-1)}
+ spawn(side){for(let i=0;i<70;i++)this.zs.push({x:side*(.4+Math.random()*3.3),z:this.pz-(side<0?34:12)-Math.random()*15,s:5.4+Math.random()*1.6,w:Math.random()*6.28})}
+ lose(why){this.state='lose';this.why=why;this.ev.push({k:'lose',why})}
+ add(v){const was=this.n;this.n=clamp(this.n+v,0,MAXN);return this.n-was}
+ update(dt){
+  if(this.state==='slam'||this.state==='cheer'){this.t+=dt;if((this.end-=dt)<=0){if(this.state==='slam'){this.ev.push({k:'ghost',n:this.n});this.n=0;this.lose('boss')}else{this.state='win';this.ev.push({k:'win'})}}return}
+  if(this.state!=='play')return;
+  this.t+=dt;
+  if(this.phase==='run')this.tx=0;
+  this.x+=clamp(clamp(this.tx,-XM,XM)-this.x,-16*dt,16*dt);
+  if(this.small>0&&Math.abs(this.pz-ZSMALL)<2.1&&Math.abs(this.x-CX)<CR+.6)this.x=CX+CR+.6;   // walk round the short cylinder
+  if(this.phase==='blade'){
+   if(!this.wave&&this.t>=2.2){this.wave=1;this.spawn(1)}
+   if(this.t>.5&&this.pz>ZGUN+20&&!this.zs.some(z=>this.pz-z.z<2))this.pz-=4*dt;   // he walks on over whom he has cut
+   for(const z of this.zs){const dx=this.x-z.x,dz=this.pz-z.z;   // each stays on his side of the road; only who is out of the blade's reach comes closer
+    if(dz>1)z.z+=z.s*(dz>15?3.5:1)*dt;if(dz<9&&(Math.abs(dx)>3.4||dz<1.5))z.x+=clamp(dx,-1,1)*(Math.abs(dx)>1?3:0)*dt}
+   if((this.slashT-=dt)<=0){this.slashT=.1;const near=this.zs.filter(z=>Math.hypot((this.x-z.x)*.68,(this.pz-z.z)*.8)<2.9).sort((a,b)=>b.z-a.z).slice(0,5);
+    for(const z of near){this.zs.splice(this.zs.indexOf(z),1);this.kills++;this.ev.push({k:'slash',x:z.x,z:z.z,o:z})}}
+   if(this.wave&&!this.zs.length&&this.t>4)this.phase='run';return}
+  if(this.phase==='run'){if((this.pz-=16*dt)<=ZGUN){this.pz=ZGUN;this.phase='walk';this.cool=.45;this.ev.push({k:'pickup'})}return}
+  if(this.phase==='walk'){if((this.pz-=5.4*dt)<=0){this.pz=0;this.phase='stand';this.ev.push({k:'stand'})}}
+  else this.ct+=dt;
+  /* every soldier fires straight up the road */
+  if((this.cool-=dt)<=0){this.cool+=this.phase==='walk'?.25:1/6;for(let i=0;i<this.n;i++)this.shots.push({x:this.x+FORM[i][0],z:this.pz+FORM[i][1]-.9});this.ev.push({k:'shot',n:this.n})}
+  const b=this.boss;let killed=0;
+  for(let i=this.shots.length-1;i>=0;i--){const s=this.shots[i];s.z-=30*dt;let gone=s.z<this.pz-42;
+   if(!gone)for(const g of this.gates)if(s.x>=g.x0&&s.x<=g.x1&&s.z<=g.z&&s.z>g.z-1.4){gone=true;if(g.v<g.max&&++g.h>=g.per){g.h=0;g.v++;this.ev.push({k:'gateUp',g})}else this.ev.push({k:'gateHit',g,x:s.x});break}
+   if(!gone&&Math.abs(s.x-CX)<CR){
+    if(this.small>0&&s.z<=ZSMALL+1.3&&s.z>ZSMALL-1){gone=true;this.ev.push({k:'chip',small:1,x:s.x});if(!--this.small){this.add(1);this.ev.push({k:'ally'})}}
+    else if(this.big>0&&s.z<=ZBIG+1.5){gone=true;this.big--;this.ev.push({k:'chip',x:s.x});const st=Math.floor((1-this.big/BIG)*4);
+     if(st>this.stage){this.stage=st;this.ev.push({k:'stage',n:st});if(st===4){this.wolf=true;this.gates=this.gates.filter(q=>!q.sp);this.ev.push({k:'wolf'})}}}}
+   if(!gone&&s.x<RX0-.15&&s.z<=MOUTH)gone=true;                                    // the barrier where the wide deck ends
+   if(!gone&&s.x>=RX0-.15){
+    if(b&&b.hp>0&&b.z>this.fz-5&&s.z<=b.z+.8){gone=true;b.hp=Math.max(.01,b.hp-1);this.ev.push({k:'bossHit',x:s.x})}
+    else if(s.z<=this.fz){gone=true;killed++;this.fz=Math.max(FAR,this.fz-1/DENS)}}
+   if(gone)this.shots.splice(i,1)}
+  if(killed){this.kills+=killed;this.ev.push({k:'kills',n:killed})}
+  /* gates: the two on the way stand still and the squad walks into them, the later ones slide down the ramp */
+  if(this.phase==='stand'&&!this.wolf&&this.gi<GATES.length&&(this.gt-=dt)<=0){const[v,,sp]=GATES[this.gi++];this.gates.push({x0:RX0,x1:RX1,z:-37,v,h:0,max:3,per:12,sp});if(this.gi<GATES.length)this.gt=GATES[this.gi][1]}
+  for(let i=this.gates.length-1;i>=0;i--){const g=this.gates[i];g.z+=g.sp*dt;
+   if(g.z>=this.pz-.3){this.gates.splice(i,1);if(this.x>=g.x0-.55&&this.x<=g.x1+.55){const was=this.n,d=this.add(g.v);this.ev.push({k:'pass',v:g.v,d,was,x0:g.x0,x1:g.x1});if(d<0)this.ev.push({k:'ghost',n:-d});if(this.n<=0)return this.lose('gate')}else this.ev.push({k:'miss',v:g.v})}}
+  if(this.phase!=='stand')return;
+  /* the horde walks down the ramp; every shot that reaches it pushes its front back */
+  if(this.wolf){this.wolfT+=dt;this.fz=this.fz>-19?Math.max(-19,this.fz-9*dt):Math.min(-19,this.fz+1.5*dt)}
+  else{this.fz=Math.min(-1.2,this.fz+(1.17+Math.min(.95,.023*this.ct))*dt);
+   if(this.fz>=-1.2){if((this.bite-=dt)<=0){this.bite=.35;this.n--;this.ev.push({k:'ghost',n:1,bite:1});if(this.n<=0)return this.lose('horde')}}else this.bite=.2}
+  /* the boss: the squad alone can hardly stop him, the wolf can */
+  if(!b&&(this.ct>=BOSS_AT||this.wolfT>=1)){this.boss={z:-39,hp:888,on:false};this.ev.push({k:'boss'});return}
+  if(b&&b.hp>0){
+   if(this.wolf&&this.wolfT>=.8&&b.z>=-22){if(!b.on){b.on=true;this.ev.push({k:'clash'})}b.hp-=110*dt}
+   else{b.z+=2.8*dt;if(b.z>=-3.4&&!this.wolf){this.state='slam';this.end=1.25;this.ev.push({k:'slam'});return}}
+   if(b.hp<=0){b.hp=0;this.state='cheer';this.end=2.4;this.ev.push({k:'bossDead'})}}}}
+/* Plays by itself: frees the ally, stands in the blue gate, then works on the wolf. It goes right to push the horde back
+   when it is close, turns a red gate blue when the squad can do that in time, and steps left out of a gate that stays red. */
+const BOT=g=>{
+ if(g.phase==='blade'){let sx=0,c=0;for(const z of g.zs)if(g.pz-z.z<12){sx+=z.x;c++}return c?clamp(sx/c*.3,-1,1):0}
+ if(g.phase==='run')return 0;
+ if(g.phase==='walk')return g.small>0&&g.pz>ZSMALL+2.4?CX:0;
+ if(g.wolf)return 2;
+ if(g.fz>-9)g.hold=true;else if(g.fz<-17)g.hold=false;
+ const q=g.gates.find(q=>q.sp>0);
+ if(q){const eta=-q.z/q.sp,need=((1-q.v)*q.per-q.h)/(g.n*6);
+  if(q.v>=1)return eta<1.2||g.n<MAXN&&q.v<q.max&&q.z>g.fz?2:g.hold?2:CX;
+  if(g.n<MAXN&&need<eta-(q.z>g.fz?.5:2.5))return 2;
+  if(eta<1.1)return CX}
+ return g.hold?2:CX};
+</script>
+<script>
+/* Drawing, sound and input. The figures are pictures rendered beforehand from modelled bodies, a different one for every step of every movement;
+   the road, the paper columns, the city and the fire are painted beforehand too (tools/art/bridge, all of it lies in siteassets/bridge).
+   Here they are put on the road of the game: a figure is an upright picture that faces the camera and throws its own shape as a shadow.
+   Sizes, colours and the three camera places are measured from the ad's frames (a 9:16 video). */
+const $=id=>document.getElementById(id),TAU=Math.PI*2,DEG=Math.PI/180,rnd=(a,b)=>a+Math.random()*(b-a),lerp=(a,b,k)=>a+(b-a)*k,ease=k=>k*k*(3-2*k),hash=(a,b)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s)};
+const renderer=new THREE.WebGLRenderer({antialias:true,stencil:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));document.body.prepend(renderer.domElement);
+const L=(color,o={})=>new THREE.MeshLambertMaterial({color,...o}),B=(color,o={})=>new THREE.MeshBasicMaterial({color,...o});
+function ctex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t}
+// the pictures: T.<name> can be used at once, its image arrives before the first frame is drawn. ART.at.<picture>: its sheet, its place there and its place around the figure's feet
+const ASSET='assets/bridge/',AV='?v=2',T={},SHEETS=['men','zeds','wolf0','wolf1','butcher0','butcher1','butcher2'];let ART=null;
+const LOAD=Promise.all([fetch(ASSET+'art.json'+AV).then(r=>r.json()).then(j=>ART=j),...[...SHEETS,'road','first','ramp','beam_top','beam_side','plate','tall','short','lid','sky','fire','bolt'].map(n=>new Promise((ok,no)=>{const t=T[n]=new THREE.TextureLoader().load(ASSET+n+'.webp'+AV,ok,undefined,()=>no(new Error(n)));t.anisotropy=4;
+ if(SHEETS.includes(n))t.premultiplyAlpha=true;if(/wolf|butcher|sky|bolt/.test(n)){t.generateMipmaps=false;t.minFilter=THREE.LinearFilter}}))]);
+for(const n of['road','first','ramp','beam_top','beam_side','plate'])T[n].wrapS=T[n].wrapT=THREE.RepeatWrapping;
+const HAZEA=new THREE.Color(0xc3d4ea),HAZEC=new THREE.Color(0x8a9cc8),scene=new THREE.Scene();scene.fog=new THREE.Fog(0xc3d4ea,60,330);
+const FOGU={fogC:{value:scene.fog.color},fogR:{value:new THREE.Vector2(60,330)}},FOGG='uniform vec3 fogC;uniform vec2 fogR;';
+/* Camera: low behind the soldier on the first frame, far and high while the blade works, nearer and high from the rifle on;
+   the fourth place looks a little farther up, so that the giant's head and his number are in the picture.
+   h height, d distance behind the squad, p pitch down, t tangent of half the view angle of the 9:16 video.
+   A taller phone keeps the video's width and sees more road above and below. */
+const CAMS=[{h:5.15,d:17.1,p:.263,t:.364},{h:23.2,d:35.6,p:.522,t:.262},{h:18.2,d:24.5,p:.497,t:.25},{h:18.2,d:24.7,p:.452,t:.268}];
+const camera=new THREE.PerspectiveCamera(36,1,1,1500);camera.rotation.order='YXZ';let camT=CAMS[0].t;
+function resize(){const w=innerWidth,h=innerHeight,a=w/h;renderer.setSize(w,h);camera.aspect=a;camera.fov=2*Math.atan(camT*Math.max(1,.5625/a))*180/Math.PI;camera.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+// the sun stands to the right behind the camera: a thing of height 1 throws its shadow SX to the left and SZ up the road
+const SX=.907,SZ=.395;scene.add(new THREE.HemisphereLight(0xffffff,0x8a8ea8,.64));{const s=new THREE.DirectionalLight(0xfff4e4,.62);s.position.set(SX,1,SZ);scene.add(s)}
+function box(w,h,d,x,y,z,mat,par=scene){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);par.add(m);return m}
+
+/* ---- sky, haze and city: one wide picture round the way ahead. While the squad is still far down the bridge the towers are drawn a little smaller, and on the first frame lower ---- */
+const skyM=new THREE.ShaderMaterial({uniforms:{map:{value:T.sky},k:{value:1},up:{value:0},dim:{value:0}},side:THREE.BackSide,depthWrite:false,depthTest:false,vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:'uniform sampler2D map;uniform float k,up,dim;varying vec3 d;void main(){vec3 n=normalize(d);float az=degrees(atan(n.x,-n.z))/k,el=degrees(asin(n.y))/k+up;gl_FragColor=vec4(mix(vec3(1.),vec3(.80,.83,.89),dim)*texture2D(map,clamp(vec2((az+52.)/104.,(el+50.)/74.),.001,.999)).rgb,1.);}'}),
+ sky=new THREE.Mesh(new THREE.SphereGeometry(900,48,32),skyM);sky.renderOrder=-10;sky.frustumCulled=false;scene.add(sky);
+
+/* ---- shadows: every shape is laid flat on the road and darkens it once, however many shapes lie over each other ---- */
+const RL=RX0-.31,RR=RX1+.31,   // the ramp's edges as they are drawn
+ SHADE={transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.CustomBlending,blendSrc:THREE.ZeroFactor,blendDst:THREE.SrcColorFactor,stencilWrite:true,stencilFunc:THREE.EqualStencilFunc,stencilRef:0,stencilZPass:THREE.IncrementStencilOp,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-6},
+ SHADEF=FOGG+`varying vec3 w;void dim(float k){if(w.z>${MOUTH.toFixed(2)}?abs(w.x)>4.6:(w.x<${RL.toFixed(3)}||w.x>${RR.toFixed(3)}))discard;float f=smoothstep(fogR.x,fogR.y,distance(w,cameraPosition));gl_FragColor=vec4(mix(vec3(.60,.575,.65),vec3(1.),max(f,1.-k)),1.);}`;
+class Shade{constructor(n){this.p=new Float32Array(n*9);this.g=new THREE.BufferGeometry();this.g.setAttribute('position',new THREE.BufferAttribute(this.p,3));this.i=0;
+  this.m=new THREE.Mesh(this.g,new THREE.ShaderMaterial({...SHADE,uniforms:FOGU,vertexShader:'varying vec3 w;void main(){w=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',fragmentShader:SHADEF+'void main(){dim(1.);}'}));this.m.renderOrder=1;this.m.frustumCulled=false;scene.add(this.m)}
+ // a flat convex shape: points [x,z]
+ poly(q){for(let i=1;i<q.length-1;i++)for(const k of[0,i,i+1]){if(this.i>this.p.length-3)return;this.p[this.i++]=q[k][0];this.p[this.i++]=.02;this.p[this.i++]=q[k][1]}}
+ wall(x0,x1,z,h){this.poly([[x0,z],[x1,z],[x1-h*SX,z-h*SZ],[x0-h*SX,z-h*SZ]])}
+ block(x0,x1,z0,z1,h){this.poly([[x1,z1],[x1,z0],[x1-h*SX,z0-h*SZ],[x0-h*SX,z0-h*SZ],[x0-h*SX,z1-h*SZ],[x0,z1]])}
+ drum(x,z,r,h){const q=[],a0=Math.atan2(-SZ,-SX);for(let i=0;i<=16;i++){const a=a0+Math.PI/2+i/16*Math.PI;q.push([x+Math.cos(a)*r,z+Math.sin(a)*r])}for(let i=0;i<=16;i++){const a=a0-Math.PI/2+i/16*Math.PI;q.push([x-h*SX+Math.cos(a)*r,z-h*SZ+Math.sin(a)*r])}this.poly(q)}
+ done(){this.g.setDrawRange(0,this.i/3);this.g.attributes.position.needsUpdate=true;this.i=0}}
+const still=new Shade(400),moving=new Shade(900);
+
+/* ---- the bridge: the first stretch has worn white dashes and steel railings; from the rifle on it is the wide deck between two steel beams,
+        and where the tall column stands only the right lane goes on, as a ramp ---- */
+const DECK0=94,SEAM=21,RAMP1=-170,RAMPE=-420,TILE=18.4;
+{const flat=(w,z0,z1,x,map)=>{const l=z0-z1,g=new THREE.PlaneGeometry(w,l,1,8),u=g.attributes.uv,m=new THREE.Mesh(g,B(0xffffff,{map}));for(let i=0;i<u.count;i++)u.setY(i,u.getY(i)*l/TILE);m.rotation.x=-Math.PI/2;m.position.set(x,0,(z0+z1)/2);scene.add(m)};
+ flat(9.2,DECK0+40,SEAM,0,T.first);flat(9.2,SEAM,MOUTH,0,T.road);flat(RR-RL,MOUTH,RAMPE,(RL+RR)/2,T.ramp);
+ // a beam: light worn top, dark ribbed sides. The pictures run along the road
+ const beam=(x,w,h,z0,z1,y=0,k=1)=>{const l=z0-z1,g=new THREE.BoxGeometry(w,h,l),u=g.attributes.uv;for(let f=0;f<6;f++)for(let i=f*4;i<f*4+4;i++){const a=u.getX(i),b=u.getY(i);if(f<2)u.setXY(i,a*l/7.4,b);else if(f<4)u.setXY(i,b*l/16,a);else u.setXY(i,a*.1,b)}
+  const side=L(0xffffff,{map:T.beam_side}),top=L(0xffffff,{map:T.beam_top}),m=new THREE.Mesh(g,[side,side,top,side,side,side]);m.position.set(x,y+h/2,(z0+z1)/2);scene.add(m)};
+ for(const s of[-1,1])beam(s*4.86,.54,.86,SEAM,MOUTH);beam(RL-.21,.42,.86,MOUTH,RAMPE);beam(RR+.21,.42,.86,MOUTH,RAMPE);
+ {const g=new THREE.BoxGeometry(RL+4.6,.52,.42),m=new THREE.Mesh(g,L(0xc9b9a6,{map:T.plate}));m.position.set((RL-4.6)/2,.2,MOUTH-.2);scene.add(m)}
+ // the joints: thick plates with cut corners that stand over the beams, and a bolted foot on the road
+ const post=(x,z,w=.92,h=1.55,d=.62)=>{const s=new THREE.Shape(),a=w/2;s.moveTo(-a,-.3);s.lineTo(a,-.3);s.lineTo(a,h*.66);s.lineTo(a*.62,h);s.lineTo(-a*.62,h);s.lineTo(-a,h*.66);const g=new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:true,bevelThickness:.05,bevelSize:.05,bevelSegments:1}),m=new THREE.Mesh(g,L(0xbdb2ad,{map:T.plate}));m.position.set(x,0,z-d/2);scene.add(m);
+  const n=box(w*.72,h*.34,.10,x,h*.42,z+d/2+.08,L(0x8d817c,{map:T.plate}));n.material.map=T.plate;const foot=Math.sign(x<1?1:-1);if(x>1||x<-4)box(.5,.10,d*1.25,x+foot*(a+.12),.05,z,L(0x9a8d86,{map:T.plate}));still.block(x-a,x+a,z-d/2,z+d/2,h)};
+ for(const x of[-4.86,4.86]){post(x,SEAM-.2);post(x,2.4);post(x,MOUTH-.1)}post(RL-.21,MOUTH-.5,.7,1.35);box(.62,.46,.9,RL-.14,.23,MOUTH+.55,L(0x9a8d86,{map:T.plate}));
+ for(let z=-34;z>-200;z-=17.5)for(const x of[RL-.21,RR+.21])post(x,z,.8,1.45);
+ // the railings of the first stretch: thin bars between two rails, a post with a knob at every eighth bar, on a low kerb
+ const steel=L(0x5d6675),dark=L(0x474f5e),l0=DECK0+40-SEAM,mid=SEAM+l0/2,n=Math.floor(l0/.2875),bars=new THREE.InstancedMesh(new THREE.BoxGeometry(.045,.95,.045),steel,n*2),posts=new THREE.InstancedMesh(new THREE.BoxGeometry(.13,1.34,.13),dark,n/4+4|0),knobs=new THREE.InstancedMesh(new THREE.SphereGeometry(.10,10,8),dark,n/4+4|0),M=new THREE.Matrix4();let a=0,b=0;
+ for(const s of[-1,1]){for(let i=0;i<n;i++){const z=SEAM+.14+i*.2875;if(i%8)bars.setMatrixAt(a++,M.makeTranslation(s*4.72,.66,z));else{posts.setMatrixAt(b,M.makeTranslation(s*4.72,.72,z));knobs.setMatrixAt(b++,M.makeTranslation(s*4.72,1.46,z))}}
+  for(const[y,h,w]of[[1.12,.09,.15],[.92,.045,.07],[.22,.06,.08]])box(w,h,l0,s*4.72,y,mid,y>1?dark:steel);box(.62,.16,l0,s*4.84,.08,mid,L(0xb5aaa6))}
+ bars.count=a;posts.count=knobs.count=b;for(const m of[bars,posts,knobs]){m.frustumCulled=false;scene.add(m)}
+ const under=L(0x5b5663);box(10.3,1.6,DECK0+40-MOUTH,0,-.83,(DECK0+40+MOUTH)/2,under);box(RR-RL+.84,1.6,MOUTH-RAMPE,(RL+RR)/2,-.83,(MOUTH+RAMPE)/2,under);still.done()}
+
+/* ---- figures: upright pictures that face the camera ----
+   a: feet x y z and size, b: place on the sheet, c: place around the feet (y down), d: turn in the picture, the height it turns about, how white it flashes, how solid it is, e: colour of a cut (1 green, 2 yellow, 3 orange).
+   A picture is drawn flat toward the camera, but its depth is that of an upright board at the feet, so figures stand behind and before each other like bodies. */
+const PLACE=`attribute vec4 a,b,c,d;attribute float e;varying vec2 v;varying vec3 w;varying vec3 q;
+ vec2 spot(){vec2 k=uv;v=vec2(mix(b.x,b.z,k.x),1.-mix(b.w,b.y,k.y));vec2 p=vec2(mix(c.x,c.z,k.x),-mix(c.w,c.y,k.y)-d.y);float s=sin(d.x),o=cos(d.x);q=vec3(d.z,d.w,e);return vec2(o*p.x-s*p.y,s*p.x+o*p.y+d.y);}`,
+ STAND=PLACE+`void main(){vec2 p=spot();mat4 V=viewMatrix;vec3 R=vec3(V[0][0],V[1][0],V[2][0]),U=vec3(V[0][1],V[1][1],V[2][1]);float sn=max(V[1][2],.1);
+  w=a.xyz+(R*p.x+U*p.y)*a.w;vec3 g=a.xyz+(p.y>0.||a.y>.3?vec3(p.x,p.y/max(U.y,.3),0.):vec3(p.x,0.,-p.y/sn))*a.w;vec4 C=projectionMatrix*V*vec4(w,1.),D=projectionMatrix*V*vec4(g,1.);C.z=D.z/D.w*C.w;gl_Position=C;w=a.xyz;}`,
+ BODY=FOGG+`uniform sampler2D map;varying vec2 v;varying vec3 w;varying vec3 q;void main(){vec4 t=texture2D(map,v);float al=clamp((t.a-.5)/max(fwidth(t.a),.002)+.5,0.,1.)*q.y;if(al<.06)discard;vec3 k=t.rgb/max(t.a,.02);
+  if(q.z>.5){float g=k.g-max(k.r,k.b);k=mix(k,(q.z<1.5?vec3(.22,.86,.20):q.z<2.5?vec3(.97,.83,.12):vec3(1.,.52,.10))*(.70+.30*k.g),smoothstep(.12,.35,g));}
+  k=mix(k,vec3(1.,.95,.86),q.x);gl_FragColor=vec4(mix(k,fogC,smoothstep(fogR.x,fogR.y,distance(w,cameraPosition))*.92),al);}`,
+ LIE=PLACE+`void main(){vec2 p=spot();float cs=max(viewMatrix[1][1],.3),sn=max(viewMatrix[1][2],.1),h=max(p.y/cs,0.)+a.y/a.w;w=vec3(a.x+(p.x*.78-h*${SX})*a.w,.02,a.z+(-p.x*.55-h*${SZ}+max(-p.y,0.)/sn*.6)*a.w);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
+ LIEF=SHADEF+'uniform sampler2D map;varying vec2 v;varying vec3 q;void main(){if(texture2D(map,v).a*q.y<.5)discard;dim(1.);}';
+class Cast{constructor(sheets,max){this.max=max;this.of={};for(const n of sheets){const g=new THREE.InstancedBufferGeometry(),s=new THREE.PlaneGeometry(1,1),o={n:0,at:{}};g.index=s.index;g.attributes.position=s.attributes.position;g.attributes.uv=s.attributes.uv;
+   for(const[k,l]of[['a',4],['b',4],['c',4],['d',4],['e',1]]){o[k]=new Float32Array(max*l);const t=new THREE.InstancedBufferAttribute(o[k],l);t.setUsage(THREE.DynamicDrawUsage);g.setAttribute(k,t)}
+   const U={map:{value:T[n]},...FOGU};o.m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:U,vertexShader:STAND,fragmentShader:BODY,alphaToCoverage:true,extensions:{derivatives:true}}));o.s=new THREE.Mesh(g,new THREE.ShaderMaterial({...SHADE,uniforms:U,vertexShader:LIE,fragmentShader:LIEF}));o.s.renderOrder=1;for(const m of[o.m,o.s]){m.frustumCulled=false;scene.add(m)}o.g=g;this.of[SHEETS.indexOf(n)]=o}}
+ // r: an entry of ART.at
+ add(r,x,y,z,s,flip=false,turn=0,piv=0,flash=0,solid=1,cap=0){const o=this.of[r[0]],i=o.n;if(i>=this.max)return;o.n++;const j=i*4,{a,b,c,d}=o;a[j]=x;a[j+1]=y;a[j+2]=z;a[j+3]=s;b[j+1]=r[2];b[j+3]=r[4];c[j+1]=r[6];c[j+3]=r[8];
+  if(flip){b[j]=r[3];b[j+2]=r[1];c[j]=-r[7];c[j+2]=-r[5]}else{b[j]=r[1];b[j+2]=r[3];c[j]=r[5];c[j+2]=r[7]}d[j]=turn;d[j+1]=piv;d[j+2]=flash;d[j+3]=solid;o.e[i]=cap}
+ done(){for(const k in this.of){const o=this.of[k];o.g.instanceCount=o.n;o.m.visible=o.s.visible=o.n>0;if(o.n)for(const n of'abcde'){const t=o.g.attributes[n];t.updateRange.count=o.n*t.itemSize;t.needsUpdate=true}o.n=0}}}
+const NZ=2100,HN=600,men=new Cast(['men'],48),crowd=new Cast(['zeds'],NZ+HN+900),beasts=new Cast(SHEETS.slice(2),2),SS=1.15,WS=3.42,GS=3.3;   // sizes of the soldiers, the wolf and the giant on the road
+const seq=(p,n)=>Array.from({length:n},(_,i)=>ART.at[p+i]);let P=null;
+// the pictures by name; those of the crowd, the giant and the man with the blade exist for several heights of the camera
+const names=()=>{P={gat:seq('gat_f',4),gatL:seq('gat_l',10),gatR:seq('gat_r',10),rif:seq('rif_',12),gho:seq('gho_',8),gun:seq('gun_',9),leg:[17,22,28,33].map(t=>seq('leg_'+t+'_',8)),arm:[17,22,28,33].map(t=>seq('arm_'+t+'_',9)),
+ z:[15,24,34].map(t=>[0,1,2,3,4,5].map(i=>seq('z_'+t+'_'+i+'_',8))),side:[0,1,2,3,4,5].map(i=>seq('z_side_'+i+'_',8)),low:[0,1,2,3,4,5].map(i=>seq('low_'+i+'_',6)),top:[0,1,2,3,4,5].map(i=>seq('top_'+i+'_',2)),paper:[0,1,2,3].map(i=>seq('s_'+i+'_',10)),
+ idle:seq('w_idle',8),howl:seq('w_howl',10),open:seq('w_open',10),leap:seq('w_leap',9),rake:seq('w_rake',14),won:seq('w_won',8),walk:[14,19,25,29].map(t=>{const s=seq('b_walk'+t+'_',16);return s[8]?s:s.slice(0,8)}),slam:seq('b_slam',14),reel:seq('b_reel',10),fall:seq('b_fall',10)};
+ P.side=P.side.map(s=>s.filter(Boolean));P.hand=Array.from({length:9},(_,i)=>ART.hand[i*30-120])};
+// how steeply the camera looks down at a spot, in degrees, and which of several pictures fits it
+const steep=(z,y=0)=>Math.atan2(camera.position.y-y,camera.position.z-z)/DEG,pick=(l,v)=>{let i=0;while(i<l.length&&v>l[i])i++;return i};
+
+/* ---- the long blade of the opening: a sabre of pale steel with a dark back, a black guard and an orange wrapped grip, and the light it draws behind it ---- */
+const blade=new THREE.Group();scene.add(blade);{const n=28,len=6.9,pos=[],col=[],idx=[],K=new THREE.Color();
+ // across the blade: the back, the dark line under it, the flat, the ridge, the edge
+ const X=[.150,.085,.075,-.080,-.095,-.215],Y=[0,.030,.034,.046,.044,0],C=[0x35343a,0x4a484e,0xb3aea2,0xd9d3c4,0xffffff,0xeeeadf];
+ for(let i=0;i<=n;i++){const t=i/n,z=-.62-t*len,w=t>.86?Math.sqrt(Math.max(0,1-((t-.86)/.14)**2)):1,bend=.34*t*t;for(let k=0;k<6;k++){pos.push((X[k]-.15)*w+.15+bend,Y[k]*(.4+.6*w),z);K.set(C[k]);col.push(K.r,K.g,K.b)}}
+ for(let i=0;i<n;i++)for(let k=0;k<5;k++){const a=i*6+k;idx.push(a,a+6,a+1,a+1,a+6,a+7)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);blade.add(new THREE.Mesh(g,B(0xffffff,{vertexColors:true,side:THREE.DoubleSide})));
+ const wrap=ctex(64,128,(t,w,h)=>{t.fillStyle='#e2611f';t.fillRect(0,0,w,h);for(let i=-1;i<9;i++){t.fillStyle='#8a2f0c';t.beginPath();t.moveTo(0,i*16+8);t.lineTo(w/2,i*16);t.lineTo(w,i*16+8);t.lineTo(w/2,i*16+16);t.fill();t.fillStyle='#ff9a55';t.fillRect(0,i*16+15,w,1.5)}}),
+  rod=(r0,r1,l,z,m)=>{const c=new THREE.Mesh(new THREE.CylinderGeometry(r0,r1,l,14),m);c.rotation.x=Math.PI/2;c.position.z=z;blade.add(c);return c},ink=L(0x2b2829);
+ rod(.062,.056,.86,-.12,L(0xffffff,{map:wrap,emissive:0x2a0e04}));rod(.075,.06,.10,.34,ink);rod(.072,.072,.06,-.57,L(0xb89a55));const d=rod(.21,.21,.035,-.53,ink);d.scale.x=.8;for(let i=0;i<4;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(.06,10,8),ink);s.position.set(Math.cos(i*TAU/4)*.17,Math.sin(i*TAU/4)*.2,-.53);blade.add(s)}}
+const fanM=new THREE.ShaderMaterial({uniforms:{k:{value:0},dir:{value:1}},transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcColorFactor,vertexShader:'varying vec2 p;void main(){p=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ // measured from the blade backward: brightest at the blade and toward its point, in fine streaks
+ fragmentShader:`uniform float k,dir;varying vec2 p;float h(float x){return fract(sin(x*91.7)*4375.5);}void main(){float r=length(p)/8.,a=atan(p.x*dir,-p.y);if(r>1.||a<0.)discard;float s=h(floor(r*70.))*.45+h(floor(r*23.))*.35+.35,f=pow(max(0.,1.-a/(1.35*(.55+.45*s))),1.7)*smoothstep(.16,.36,r)*smoothstep(1.,.93,r)*(.35+.65*r*r);vec3 c=mix(vec3(1.,.62,.22),vec3(1.,.97,.86),f);gl_FragColor=vec4(c*f*s*k,1.);}`}),
+ fan=new THREE.Mesh(new THREE.PlaneGeometry(16.4,16.4).rotateX(-Math.PI/2),fanM);fan.position.y=1.35;fan.renderOrder=6;scene.add(fan);
+
+/* ---- the glowing pad with the green rifle over it ---- */
+const pad=new THREE.Group();pad.position.set(0,0,ZGUN);scene.add(pad);
+{const wall=ctex(8,128,(t,w,h)=>{const g=t.createLinearGradient(0,0,0,h);for(const[k,c]of[[0,'rgba(255,246,190,.95)'],[.05,'rgba(255,232,130,.55)'],[.35,'rgba(255,220,92,.42)'],[.80,'rgba(255,206,50,.72)'],[1,'rgba(255,240,150,1)']])g.addColorStop(k,c);t.fillStyle=g;t.fillRect(0,0,w,h)}),
+ disc=ctex(256,256,(t,w,h)=>{const g=t.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);for(const[k,c]of[[0,'rgba(255,214,80,.55)'],[.62,'rgba(255,205,62,.80)'],[.80,'rgba(255,240,150,1)'],[.86,'rgba(255,214,70,.75)'],[1,'rgba(255,200,40,0)']])g.addColorStop(k,c);t.fillStyle=g;t.fillRect(0,0,w,h)});
+ const c=new THREE.Mesh(new THREE.CylinderGeometry(1.02,1.02,.74,48,1,true),B(0xffffff,{map:wall,transparent:true,depthWrite:false,side:THREE.DoubleSide,fog:false}));c.position.y=.40;c.renderOrder=3;const d=new THREE.Mesh(new THREE.PlaneGeometry(2.5,2.5).rotateX(-Math.PI/2),B(0xffffff,{map:disc,transparent:true,depthWrite:false,fog:false}));d.position.y=.05;d.renderOrder=2;pad.add(c,d)}
+
+/* ---- the two columns: stacks of white paper with a wavy edge, and the drawing of what is sealed inside printed across all the sheets ---- */
+const FL=28,CXV=CX+.1,RV=2.02,HC=7.1,HS=2.1,FOOT=.8;   // FOOT: what is left of the tall column at the end, a low white disc
+function fluted(R,H,turn=0){const seg=FL*8,pos=[],uv=[],idx=[],cap=[0,H,0],cuv=[.5,.5],ci=[];
+ for(let i=0;i<=seg;i++){const u=i/seg,a=(u-.5)*TAU,f=.93+.07*Math.abs(Math.sin(a*FL/2)),r=R*f,x=Math.sin(a+turn)*r,z=Math.cos(a+turn)*r;pos.push(x,0,z,x,H,z);uv.push(u,0,u,1);cap.push(x,H,z);cuv.push(.5+Math.sin(a+turn)*f*.5,.5-Math.cos(a+turn)*f*.5)}
+ for(let i=0;i<seg;i++){const a=i*2;idx.push(a,a+2,a+1,a+1,a+2,a+3);ci.push(0,i+1,i+2)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);
+ const c=new THREE.BufferGeometry();c.setAttribute('position',new THREE.Float32BufferAttribute(cap,3));c.setAttribute('uv',new THREE.Float32BufferAttribute(cuv,2));c.setIndex(ci);return[g,c]}
+const lidM=B(0xffffff,{map:T.lid});
+// the uppermost sheets lie a little askew
+function sheets(R,seed){const G=new THREE.Group();for(let i=0;i<5;i++){const[g,c]=fluted(R*(.985+.03*hash(i,seed)),.035,hash(i,seed+1)*.24),k=.80+.05*i,m=new THREE.Mesh(g,B(new THREE.Color(k*.98,k*.97,k)));const q=new THREE.Group();q.add(m,new THREE.Mesh(c,i<4?B(0xe9e6ea):lidM));q.position.set((hash(i,seed+2)-.5)*.10,i*.040,(hash(i,seed+3)-.5)*.10);G.add(q)}return G}
+const big=new THREE.Group();big.position.set(CXV,0,ZBIG);scene.add(big);const bigWall=new THREE.Mesh(fluted(RV,HC)[0],B(0xffffff,{map:T.tall})),bigTop=sheets(RV,3);big.add(bigWall,bigTop);
+const small=new THREE.Group();small.position.set(CXV,0,ZSMALL);scene.add(small);small.body=new THREE.Group();{const t=sheets(RV*.95,9);t.position.y=HS;small.body.add(new THREE.Mesh(fluted(RV*.95,HS)[0],B(0xffffff,{map:T.short})),t);small.add(small.body);
+ const[g,c]=fluted(RV*.95,.22);small.rest=new THREE.Group();small.rest.add(new THREE.Mesh(g,B(0xd9d6dc)),new THREE.Mesh(c,lidM));small.add(small.rest)}
+function setBig(f){const h=Math.max(FOOT,HC*clamp(f,0,1));bigWall.scale.y=h/HC;bigTop.position.y=h-.02;T.tall.repeat.y=h/HC;return h}
+const shards=[],SHN=60;
+function shard(x,y,z,big){if(shards.length>=SHN)return;shards.push({x,y,z,vx:rnd(-6.5,-1.4),vy:rnd(3,7.5),vz:rnd(-1.5,2),k:Math.random()*4|0,f:rnd(0,10),sf:rnd(9,16),a:rnd(0,6),sa:rnd(-2,2),s:big?rnd(.7,1.7):rnd(.5,1),flip:Math.random()<.5,t:0})}
+
+/* ---- the giant's life in red numbers over his head, and the wave his blow sends over the road ---- */
+let bossShown=-1,bossHurt=0,wolfJump=0;const wolf={x:0,y:0,z:0},boss={x:0,z:0,fall:0};
+const bossNum=(()=>{const c=document.createElement('canvas');c.width=320;c.height=136;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,fog:false,transparent:true}));s.scale.set(4.9,2.08,1);s.renderOrder=9;s.visible=false;scene.add(s);return s})();
+function bossHp(n){n=Math.max(0,Math.ceil(n));if(n===bossShown)return;bossShown=n;const c=bossNum.material.map.image,t=c.getContext('2d');t.clearRect(0,0,320,136);t.font='900 112px "Arial Rounded MT Bold",system-ui,"Helvetica Neue",Arial,sans-serif';t.textAlign='center';t.textBaseline='middle';t.lineJoin='round';t.lineWidth=22;t.strokeStyle='rgba(60,8,6,.55)';t.strokeText(n,160,76);t.lineWidth=16;t.strokeStyle='#fff';t.strokeText(n,160,72);const g=t.createLinearGradient(0,24,0,120);g.addColorStop(0,'#ff5a4a');g.addColorStop(1,'#d21d18');t.fillStyle=g;t.fillText(n,160,72);bossNum.material.map.needsUpdate=true}
+const ringM=new THREE.ShaderMaterial({uniforms:{k:{value:0},map:{value:T.fire}},transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcColorFactor,vertexShader:'varying vec2 p;void main(){p=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:`uniform float k;varying vec2 p;float h(vec2 q){return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5);}float n(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+ void main(){float r=length(p),a=atan(p.y,p.x);float m=n(vec2(a*7.,r*3.))*.6+n(vec2(a*19.,r*9.))*.4,e=r+(m-.5)*.10;float f=smoothstep(.40,.86,e)*smoothstep(1.,.90,e)*(.45+.75*m)+.35*smoothstep(1.,.2,e)*m;vec3 c=mix(vec3(.75,.14,.03),vec3(1.,.55,.14),smoothstep(.2,.55,f));c=mix(c,vec3(1.,.95,.75),smoothstep(.6,.95,f));gl_FragColor=vec4(c*f*k,1.);}`}),
+ ring=new THREE.Mesh(new THREE.PlaneGeometry(2,2).rotateX(-Math.PI/2),ringM);ring.position.y=.10;ring.renderOrder=3;scene.add(ring);let ringT=0;
+
+/* ---- number gates: a glossy red board, blue once its number is no longer below zero; shooting it raises the number ---- */
+const boards=new Map(),rr=(t,x,y,w,h,r)=>{t.beginPath();t.moveTo(x+r,y);t.arcTo(x+w,y,x+w,y+h,r);t.arcTo(x+w,y+h,x,y+h,r);t.arcTo(x,y+h,x,y,r);t.arcTo(x,y,x+w,y,r);t.closePath()};
+function drawBoard(q,v){q.v=v;const t=q.c.getContext('2d'),w=512,h=272,blue=v>=0;t.clearRect(0,0,w,h);const g=t.createLinearGradient(0,0,0,h);
+ if(blue){g.addColorStop(0,'rgba(112,140,255,.95)');g.addColorStop(.5,'rgba(74,98,240,.95)');g.addColorStop(1,'rgba(52,68,206,.95)')}else{g.addColorStop(0,'#ff7a56');g.addColorStop(.45,'#f0492f');g.addColorStop(1,'#c92a1c')}
+ t.fillStyle=g;rr(t,4,4,w-8,h-8,10);t.fill();const s0=t.createLinearGradient(0,0,w,h);s0.addColorStop(0,'rgba(255,255,255,.34)');s0.addColorStop(.34,'rgba(255,255,255,.10)');s0.addColorStop(.36,'rgba(255,255,255,0)');t.fillStyle=s0;rr(t,14,14,w-28,h-28,6);t.fill();
+ t.lineWidth=8;t.strokeStyle=blue?'#2b3aa8':'#9c2116';rr(t,6,6,w-12,h-12,9);t.stroke();t.lineWidth=5;t.strokeStyle=blue?'#dbe6ff':'#ffc79a';rr(t,17,17,w-34,h-34,5);t.stroke();
+ const s=(v<0?'-':'+')+Math.abs(v);t.font='900 168px "Arial Rounded MT Bold","Arial Black",system-ui,sans-serif';t.textAlign='center';t.textBaseline='middle';t.lineJoin='round';
+ t.lineWidth=30;t.strokeStyle=blue?'#16206e':'#2a0c0a';t.strokeText(s,w/2,h/2+12);t.fillStyle='#fff';t.fillText(s,w/2,h/2+8);q.tex.needsUpdate=true}
+function board(q){const c=document.createElement('canvas');c.width=512;c.height=272;const tex=new THREE.CanvasTexture(c);tex.anisotropy=4;const w=Math.min(q.x1-q.x0,3.4),h=w*.53,g=new THREE.Group(),m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),B(0xffffff,{map:tex,transparent:true,fog:false})),back=box(w-.05,h-.05,.12,0,h/2+.16,-.07,L(q.v>=0?0x3848b8:0x8f2016),g);
+ m.position.y=h/2+.16;g.add(m);for(const s of[-1,1])box(.16,.30,.34,s*(w/2-.10),.13,-.04,L(0x3a3436),g);g.position.set((q.x0+q.x1)/2,0,q.z);scene.add(g);const o={g,m,back,c,tex,w,h,punch:0};drawBoard(o,q.v);boards.set(q,o);return o}
+function dropBoard(q){const o=boards.get(q);if(!o)return;scene.remove(o.g);o.tex.dispose();o.m.material.dispose();o.m.geometry.dispose();boards.delete(q)}
+
+/* ---- fire, sparks, smoke, tracers ----
+   fx: pictures of fire that add their light to the picture. a: place and size, b: column and row on the sheet, turn, stretch, c: colour and strength */
+const FXV=`attribute vec4 a,b,c;varying vec2 v;varying vec4 k;void main(){vec2 p=uv-.5;p.y*=b.w;v=vec2((b.x+uv.x)/8.,1.-(b.y+1.-uv.y)/4.);k=c;float s=sin(b.z),o=cos(b.z);p=mat2(o,s,-s,o)*p;vec4 e=viewMatrix*vec4(a.xyz,1.);e.xy+=p*a.w;vec4 C=projectionMatrix*e;e.z+=a.w*.45+.3;vec4 D=projectionMatrix*e;C.z=D.z/D.w*C.w;gl_Position=C;}`;
+class Fx{constructor(max,frag,o){this.max=max;this.n=0;const g=this.g=new THREE.InstancedBufferGeometry(),s=new THREE.PlaneGeometry(1,1);g.index=s.index;g.attributes.position=s.attributes.position;g.attributes.uv=s.attributes.uv;for(const k of'abc'){this[k]=new Float32Array(max*4);const t=new THREE.InstancedBufferAttribute(this[k],4);t.setUsage(THREE.DynamicDrawUsage);g.setAttribute(k,t)}
+  this.m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:{map:{value:T.fire}},transparent:true,depthWrite:false,vertexShader:FXV,fragmentShader:'uniform sampler2D map;varying vec2 v;varying vec4 k;void main(){vec3 t=texture2D(map,v).rgb;'+frag+'}',...o}));this.m.frustumCulled=false;scene.add(this.m)}
+ add(x,y,z,s,col,row,turn,tall,r,g,b,k){const i=this.n;if(i>=this.max)return;this.n++;const j=i*4;this.a.set([x,y,z,s],j);this.b.set([col,row,turn,tall],j);this.c.set([r,g,b,k],j)}
+ done(){this.g.instanceCount=this.n;this.m.visible=this.n>0;for(const k of'abc'){const t=this.g.attributes[k];t.updateRange.count=this.n*4;t.needsUpdate=true}this.n=0}}
+const SCREEN={blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcColorFactor},fx=new Fx(900,'gl_FragColor=vec4(t*k.rgb*k.a,1.);',SCREEN),smoke=new Fx(160,'float l=max(t.r,t.g);gl_FragColor=vec4(k.rgb*(.8+.2*t.g),smoothstep(0.,.8,l)*k.a);',{});smoke.m.renderOrder=4;fx.m.renderOrder=5;
+const boltG=new THREE.InstancedBufferGeometry(),BN=700,boltA=new Float32Array(BN*4),boltB=new Float32Array(BN*4),boltM=new THREE.ShaderMaterial({uniforms:{map:{value:T.bolt},c:{value:new THREE.Color(1,1,1)}},transparent:true,depthWrite:false,...SCREEN,
+ vertexShader:'attribute vec4 a,b;varying vec2 v;varying float k;void main(){v=uv;k=b.w;vec3 h=(viewMatrix*vec4(a.xyz,1.)).xyz,t=(viewMatrix*vec4(b.xyz,1.)).xyz;vec2 d=normalize(h.xy/-h.z-t.xy/-t.z);vec3 p=mix(t,h,uv.y);p.xy+=vec2(d.y,-d.x)*(uv.x-.5)*a.w;gl_Position=projectionMatrix*vec4(p,1.);}',fragmentShader:'uniform sampler2D map;uniform vec3 c;varying vec2 v;varying float k;void main(){gl_FragColor=vec4(texture2D(map,v).rgb*c*k,1.);}'});
+{const s=new THREE.PlaneGeometry(1,1);boltG.index=s.index;boltG.attributes.position=s.attributes.position;boltG.attributes.uv=s.attributes.uv;for(const[k,f]of[['a',boltA],['b',boltB]]){const t=new THREE.InstancedBufferAttribute(f,4);t.setUsage(THREE.DynamicDrawUsage);boltG.setAttribute(k,t)}const m=new THREE.Mesh(boltG,boltM);m.frustumCulled=false;m.renderOrder=6;scene.add(m)}
+const PN=600,ppos=new Float32Array(PN*3).fill(-99),pcol=new Float32Array(PN*3),pv=Array.from({length:PN},()=>({x:0,y:0,z:0,life:0}));let pi=0;
+const pgeo=new THREE.BufferGeometry();pgeo.setAttribute('position',new THREE.BufferAttribute(ppos,3));pgeo.setAttribute('color',new THREE.BufferAttribute(pcol,3));
+const dot=ctex(32,32,(t,w,h)=>{t.fillStyle='#fff';t.beginPath();t.arc(16,16,14,0,TAU);t.fill()}),pts=new THREE.Points(pgeo,new THREE.PointsMaterial({size:.17,map:dot,alphaTest:.5,vertexColors:true,fog:false}));pts.frustumCulled=false;scene.add(pts);const pc=new THREE.Color();
+function burst(x,y,z,color,n,sp=3,up=5){pc.set(color);for(let i=0;i<n;i++){const k=pi++%PN,v=pv[k],s=rnd(.7,1.1);ppos[k*3]=x+rnd(-.3,.3);ppos[k*3+1]=y;ppos[k*3+2]=z+rnd(-.3,.3);pcol[k*3]=pc.r*s;pcol[k*3+1]=pc.g*s;pcol[k*3+2]=pc.b*s;v.x=rnd(-sp,sp);v.y=rnd(up*.4,up);v.z=rnd(-sp,sp);v.life=rnd(.35,.8)}}
+const GN=900,gpos=new Float32Array(GN*3).fill(-99),gcol=new Float32Array(GN*3),gv=Array.from({length:GN},()=>({x:0,y:0,z:0,life:0,max:1,r:0,g:0,b:0}));let gi=0;
+const ggeo=new THREE.BufferGeometry();ggeo.setAttribute('position',new THREE.BufferAttribute(gpos,3));ggeo.setAttribute('color',new THREE.BufferAttribute(gcol,3));
+const soft=ctex(64,64,(t,w,h)=>{const g=t.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.12,'rgba(255,255,255,.8)');g.addColorStop(.3,'rgba(255,255,255,.22)');g.addColorStop(1,'rgba(255,255,255,0)');t.fillStyle=g;t.fillRect(0,0,w,h)});
+const glows=new THREE.Points(ggeo,new THREE.PointsMaterial({size:.85,map:soft,vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));glows.frustumCulled=false;glows.renderOrder=7;scene.add(glows);
+// a broad glow on everything round a fire
+const haloM=()=>new THREE.SpriteMaterial({map:ctex(128,128,(t,w,h)=>{const g=t.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.4,'rgba(255,255,255,.42)');g.addColorStop(1,'rgba(255,255,255,0)');t.fillStyle=g;t.fillRect(0,0,w,h)}),color:0xff4a22,transparent:true,opacity:0,depthTest:false,depthWrite:false,fog:false,blending:THREE.AdditiveBlending}),halos=[0,1].map(()=>{const s=new THREE.Sprite(haloM());s.renderOrder=8;scene.add(s);return s});
+const FN=520,fl=Array.from({length:FN},()=>({life:0}));let fi=0;
+// n puffs of fire: size, how fast they scatter and rise, life in seconds, how far from the point they start. kind: 0 puff, 2 tongue, 3 a splash of sparks, 4 smoke
+function flame(x,y,z,n,size=1,sp=.6,up=2,life=.4,wide=.3,kind=0){for(let i=0;i<n;i++){const f=fl[fi++%FN];f.x=x+rnd(-wide,wide);f.y=y+rnd(-.15,.15);f.z=z+rnd(-wide,wide);f.vx=rnd(-sp,sp);f.vy=rnd(up*.4,up);f.vz=rnd(-sp,sp);f.s=size*rnd(.75,1.3);f.life=f.max=life*rnd(.75,1.25);f.kind=kind;f.c=Math.random()*8|0;f.a=kind===2?rnd(-.2,.2):rnd(0,TAU)}}
+const hit=(x,y,z,s=1.2)=>flame(x,y,z,1,s,0,0,.13,.05,3);
+// n sparks of one colour round a point
+function glow(x,y,z,color,n,sp=1,up=1,life=.3,wide=.2){pc.set(color);for(let i=0;i<n;i++){const k=gi++%GN,v=gv[k];gpos[k*3]=x+rnd(-wide,wide);gpos[k*3+1]=y+rnd(-.1,.1);gpos[k*3+2]=z+rnd(-wide,wide);v.r=pc.r;v.g=pc.g;v.b=pc.b;v.x=rnd(-sp,sp);v.y=rnd(up*.3,up);v.z=rnd(-sp,sp);v.life=v.max=life*rnd(.6,1.2)}}
+function stepPts(dt){for(let k=0;k<PN;k++){const v=pv[k];if(v.life<=0)continue;v.life-=dt;v.y-=15*dt;ppos[k*3]+=v.x*dt;ppos[k*3+1]+=v.y*dt;ppos[k*3+2]+=v.z*dt;if(v.life<=0||ppos[k*3+1]<0){v.life=0;ppos[k*3+1]=-99}}pgeo.attributes.position.needsUpdate=true;pgeo.attributes.color.needsUpdate=true;
+ for(let k=0;k<GN;k++){const v=gv[k];if(v.life<=0)continue;v.life-=dt;v.y-=5*dt;const f=Math.max(0,v.life/v.max);gpos[k*3]+=v.x*dt;gpos[k*3+1]+=v.y*dt;gpos[k*3+2]+=v.z*dt;gcol[k*3]=v.r*f;gcol[k*3+1]=v.g*f;gcol[k*3+2]=v.b*f;if(v.life<=0)gpos[k*3+1]=-99}ggeo.attributes.position.needsUpdate=true;ggeo.attributes.color.needsUpdate=true;
+ for(const f of fl){if(f.life<=0)continue;f.life-=dt;if(f.life<=0)continue;const k=1-f.life/f.max;f.x+=f.vx*dt;f.y+=f.vy*dt;f.z+=f.vz*dt;
+  if(f.kind===3)fx.add(f.x,f.y,f.z,f.s*(1.2+.5*k),f.c,3,f.a,1,1,1-.15*k,1-.3*k,1-k*k);else if(f.kind===2)fx.add(f.x,f.y+f.s*.5,f.z,f.s*(1-.3*k),(f.c+Math.floor(k*6))%8,2,f.a,1,1,1,1,Math.min(1,(1-k)*2.5));
+  else if(f.kind===4)smoke.add(f.x,f.y,f.z,f.s*(.8+k),Math.min(5,1+k*5|0),f.c%2,f.a+k*.4,1,.42,.38,.40,.42*(1-k)*Math.min(1,k*6));else fx.add(f.x,f.y,f.z,f.s*1.9,Math.min(7,k*7.5|0),f.c%2,f.a,1,1,1,1,1)}
+ for(let i=shards.length;i--;){const s=shards[i];if((s.t+=dt)>1.7){shards.splice(i,1);continue}s.vy-=5.5*dt;s.vx*=1-.5*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;s.z+=s.vz*dt;s.f+=s.sf*dt;s.a+=s.sa*dt;crowd.add(P.paper[s.k][Math.floor(s.f)%10],s.x,s.y,s.z,s.s,s.flip,s.a,0,0,Math.min(1,(1.7-s.t)*4))}
+ fx.done();smoke.done()}
+
+/* ---- sound: every sound is made here from sine waves and noise ---- */
+let ac=null,out=null;function sfx(f,d=.08,type='square',v=.05,slide=0,at=0){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(f*slide,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(out);o.start(t);o.stop(t+d)}
+const BUF={};function mkBuf(d,fn){const sr=ac.sampleRate,b=ac.createBuffer(1,Math.floor(sr*d),sr);fn(b.getChannelData(0),sr);return b}
+function makeSounds(){
+ // shot: a dry crack with a short low thump under it
+ BUF.shot=mkBuf(.1,(a,sr)=>{let lp=0,ph=0;for(let i=0;i<a.length;i++){const t=i/sr,n=Math.random()*2-1;lp+=.45*(n-lp);ph+=TAU*(210*Math.exp(-t*40)+70)/sr;a[i]=(lp*.9*Math.exp(-t*70)+Math.sin(ph)*.6*Math.exp(-t*34))*Math.min(1,t/.001)}});
+ // slash: the blade through the air, then something wet
+ BUF.slash=mkBuf(.16,(a,sr)=>{let lp=0,hp=0;for(let i=0;i<a.length;i++){const t=i/sr,n=Math.random()*2-1,c=.1+.5*Math.sin(Math.PI*t/.16);lp+=c*(n-lp);hp=lp-hp*.2;a[i]=hp*.8*Math.sin(Math.PI*t/.16)**2}});
+ BUF.squish=mkBuf(.09,(a,sr)=>{let lp=0,ph=0;for(let i=0;i<a.length;i++){const t=i/sr,n=Math.random()*2-1;lp+=.2*(n-lp);ph+=TAU*(150-70*t/.09)/sr;a[i]=(Math.sin(ph)*.5+lp*.9)*Math.min(1,t/.002)*Math.exp(-t*34)}});
+ // chip: a bullet on the hard white cylinder
+ BUF.chip=mkBuf(.06,(a,sr)=>{for(let i=0;i<a.length;i++){const t=i/sr;a[i]=(Math.sin(TAU*1420*t)*.45+Math.sin(TAU*2210*t)*.25+(Math.random()*2-1)*.35*Math.exp(-t*160))*Math.min(1,t/.001)*Math.exp(-t*70)}});
+ // ting: a gate's number going up
+ BUF.ting=mkBuf(.2,(a,sr)=>{for(let i=0;i<a.length;i++){const t=i/sr;a[i]=(Math.sin(TAU*1319*t)*.5+Math.sin(TAU*1976*t)*.25)*Math.min(1,t/.003)*Math.exp(-t*18)}});
+ // boom: the giant's steps and his slam
+ BUF.boom=mkBuf(.6,(a,sr)=>{let lp=0,ph=0;for(let i=0;i<a.length;i++){const t=i/sr,n=Math.random()*2-1;lp+=.06*(n-lp);ph+=TAU*(70*Math.exp(-t*5)+32)/sr;a[i]=(Math.sin(ph)*.9+lp*1.6*Math.exp(-t*9))*Math.min(1,t/.003)*Math.exp(-t*6)}});
+ // roar: a rough low voice that falls
+ BUF.roar=mkBuf(1.0,(a,sr)=>{let lp=0,ph=0;for(let i=0;i<a.length;i++){const t=i/sr,n=Math.random()*2-1;lp+=.12*(n-lp);const f=(150-70*t)*(1+.07*Math.sin(TAU*31*t));ph+=TAU*f/sr;const s=((ph/TAU)%1)*2-1;a[i]=(s*.5+Math.sign(Math.sin(ph*.5))*.25+lp*1.1)*Math.sin(Math.PI*Math.min(1,t/1))**.6*Math.min(1,t/.04)}})}
+function play(name,v=.3,rate=1,at=0){if(!ac||!BUF[name])return;const s=ac.createBufferSource(),g=ac.createGain();s.buffer=BUF[name];s.playbackRate.value=rate;g.gain.value=v;s.connect(g).connect(out);s.start(ac.currentTime+at)}
+function noise(v=.12,d=.08,hp=800){if(!ac)return;const b=ac.createBuffer(1,ac.sampleRate*d,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(1-i/a.length)**2;
+ const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();f.type='highpass';f.frequency.value=hp;g.gain.value=v;s.buffer=b;s.connect(f).connect(g).connect(out);s.start()}
+const tune=(notes,type='triangle',v=.09,step=.11,d=.2)=>notes.forEach((f,i)=>sfx(f,d,type,v,1,i*step));
+
+/* Input: drag left and right anywhere; arrow keys or A/D on a computer */
+let game,drag=null,started=false;const keys=new Set();
+// sound has to be unlocked inside a real tap (touchend or click count on iPhones, a drag may not),
+// so the game waits behind a "tap to start" button and every touch tries again.
+// A silent looping <audio> switches iOS to playback, so the silent switch doesn't mute the game.
+const SILENT='data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';let tag=null,playing=false;
+function unlock(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
+ try{if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();out=ac.createGain();out.gain.value=2.6;out.connect(ac.createDynamicsCompressor()).connect(ac.destination);makeSounds()}
+  if(ac.state!=='running'){ac.resume().catch(()=>{});const b=ac.createBufferSource();b.buffer=ac.createBuffer(1,1,22050);b.connect(ac.destination);b.start(0)}}catch{}
+ try{if(!tag){tag=new Audio(SILENT);tag.loop=true;tag.volume=0;tag.setAttribute('playsinline','')}tag.paused&&tag.play().catch(()=>{})}catch{}}
+function begin(){unlock();if(!started){started=true;$('tip').style.opacity=0}}
+for(const n of['touchstart','pointerdown','touchend','click','pointerup','keydown'])addEventListener(n,unlock,{passive:true});
+$('start').addEventListener('click',()=>{unlock();$('start').style.display='none';$('tip').style.display='';playing=true;sfx(660,.08,'triangle',.06,1.5)});
+addEventListener('visibilitychange',()=>{if(!document.hidden&&ac&&ac.state!=='running')ac.resume().catch(()=>{})});
+const cv=renderer.domElement;
+// the wide deck fills the width of the picture at the squad's feet, so a finger moves the squad as far as it moves itself
+cv.addEventListener('pointerdown',e=>{if(!playing||game.state!=='play')return;begin();drag={x:e.clientX,tx:game.x};try{cv.setPointerCapture(e.pointerId)}catch{}});
+cv.addEventListener('pointermove',e=>{if(drag&&game.state==='play')game.tx=clamp(drag.tx+(e.clientX-drag.x)/innerWidth*9.6*Math.max(1,camera.aspect/.5625),-XM,XM)});
+for(const n of['pointerup','pointercancel'])cv.addEventListener(n,()=>drag=null);
+addEventListener('keydown',e=>{keys.add(e.key);if(/^(Arrow|a$|d$)/i.test(e.key))begin()});addEventListener('keyup',e=>keys.delete(e.key));
+
+let ghosts=[],tipT=0;
+// zombies the blade went through: the legs stay standing with a bright cap on the cut and fold a moment later, the upper half flies off
+const cutL=[],cutT=[],dying=[];
+// each zombie of the rules is drawn as a knot of four: number, x and z of member c
+function member(z,c){z.id??=zid++;const j=z.id*4+c;return[j,z.x+(c?(hash(j,1)-.5)*1.7:0),z.z-(c?hash(j,2)*2.6:0)]}
+function halve(z){for(let c=0;c<4;c++){const[j,x,zz]=member(z,c);if(cutL.length>=HN)cutL.shift();if(cutT.length>=HN)cutT.shift();
+  cutL.push({x,z:zz,v:j%6,flip:j%4>1,t:-c*.03,d:3.4+hash(j,5)*3});if(c===j%3)cutT.push({x,y:1.25,z:zz,v:j%6,flip:j%4>1,k:j&1,t:0,vx:rnd(-3.4,2.4),vy:rnd(2.4,5.4),vz:rnd(-3.6,1),p:0,sp:rnd(-6,6)})}}
+function drawHalves(dt){
+ for(let i=cutL.length;i--;)if((cutL[i].t+=dt)>cutL[i].d+1.6)cutL.splice(i,1);for(let i=cutT.length;i--;)if((cutT[i].t+=dt)>1.3)cutT.splice(i,1);
+ for(const q of cutL){const f=clamp((q.t-q.d)/.42,0,1);crowd.add(P.low[q.v][Math.min(5,f*5.99|0)],q.x,0,q.z,1.06,q.flip,0,0,q.t<.07?.8:0,Math.min(1,(q.d+1.6-q.t)*3),q.t<.22?3:q.t<.62?2:1)}
+ for(const q of cutT){if(q.y>.3||q.vy>0){q.vy-=14*dt;q.x+=q.vx*dt;q.y=Math.max(.28,q.y+q.vy*dt);q.z+=q.vz*dt;q.p+=q.sp*dt}else q.p+=((Math.round(q.p/Math.PI-.5)+.5)*Math.PI-q.p)*Math.min(1,dt*12);crowd.add(P.top[q.v][q.k],q.x,q.y-1.3,q.z,1.06,q.flip,q.p,1.3,q.t<.07?.7:0,Math.min(1,(1.3-q.t)*3),1)}
+ // those of the horde that bullets struck: white with fire, thrown backward
+ for(let i=dying.length;i--;){const q=dying[i];if((q.t+=dt)>.5){dying.splice(i,1);continue}const k=q.t/.5;crowd.add(q.r,q.x+q.vx*q.t,Math.sin(Math.PI*k)*.35,q.z-2.2*k,1,q.flip,q.a*k*k,.5,Math.max(0,1-k*1.9),Math.min(1,(1-k)*3))}}
+function build(){game=new Bridge();for(const q of[...boards.keys()])dropBoard(q);ghosts=[];cutL.length=cutT.length=dying.length=shards.length=0;for(const f of fl)f.life=0;
+ pad.visible=true;small.body.visible=true;bossHurt=0;bossShown=-1;boss.fall=0;bossNum.visible=false;wolfJump=0;setBig(1);ringM.uniforms.k.value=0;ringT=0;for(const h of halos)h.material.opacity=0;
+ cv.classList.remove('gray');$('end').style.display='none';$('tipT').textContent=tr('tip');clock=0;camAB=0;camBC=0;camD=0;camX=0;shake=0;slamDone=false;tipT=0;heat=0;burn=0;roar=0;wonT=0;bladeYaw=Math.PI/2}
+function finish(win){const e=$('end'),h=$('endH'),w=tr(win?'win':'lose');e.style.display='flex';e.className=win?'win':'lose';h.textContent='';
+ if(/^(ar|th)/.test(LANG))h.textContent=w;else{h.append(w.slice(0,-1));const b=document.createElement('b');b.textContent=w.slice(-1);h.append(b)}   // the last letter in red, as on the ad's end card
+ $('rank').textContent=win?'S':'D';$('endP').textContent=tr(win?'winP':'loseP');$('endB').textContent=tr(win?'again':'retry');$('tip').style.opacity=0;
+ if(!win)cv.classList.add('gray');adslopSays({adslop:win?'win':'lose',l:1},'*')}
+$('endB').addEventListener('click',()=>{build();playing=true});
+// for the home page's feed (frame.js): start over, played by itself or by the player
+function feed(self){DEMO=self;if(!self){unlock();started=false;$('tip').style.opacity=1;$('tip').style.display=''}build();playing=true}
+// start this round over, without the opening (again.js)
+function replay(){build();playing=true}
+
+/* ---- one step: move the game on, play what happened, put everything in its place ---- */
+let last=0,clock=0,camAB=0,camBC=0,camD=0,camX=0,shake=0,readySent=false,slamDone=false,recoil=0,slashT=0,chipT=0,sqT=0,hitT=0,stepT=0,swing=0,heat=0,burn=0,roar=0,wonT=0,bladeYaw=Math.PI/2;
+let zid=0;const ZS=.38,ZC=9;   // rows of the horde and zombies per row
+/* The rules run in steps of the same length, so the game is just as hard on a screen that draws 30 or 120 pictures a second as on one that draws 60.
+   left = the time that is still to be played, at most half a step either way; it is let go of little by little, so an uneven screen does not make the steps stumble. */
+const advance=(()=>{const S=1/60;let left=0;return(g,dt)=>{left=left*.98+dt;const n=Math.round(left/S);left-=n*S;for(let i=0;i<n;i++)g.update(S)}})();
+const GX=.47,GY=1.12,GZ=1.5;   // the muzzle of a soldier's gun, from his feet
+function step(dt){const g=game;clock+=dt;
+ if(playing){if(DEMO&&g.state==='play')g.tx=BOT(g);else if(g.state==='play'){const d=(keys.has('ArrowRight')||keys.has('d')||keys.has('D')?1:0)-(keys.has('ArrowLeft')||keys.has('a')||keys.has('A')?1:0);if(d)g.tx=clamp(g.tx+d*9*dt,-XM,XM)}
+  advance(g,dt)}
+ slashT-=dt;chipT-=dt;sqT-=dt;hitT-=dt;
+ const top=setBig(g.big/BIG),stand=g.phase==='stand';
+ for(const e of g.ev){
+  if(e.k==='slash'){halve(e.o);burst(e.x,1.1,e.z,0x35d13a,3,2.4,4);const r=rnd(1.6,4.6),sx=g.x-Math.sin(bladeYaw)*r,sz=g.pz-Math.cos(bladeYaw)*r;hit(sx,1.25,sz,rnd(.6,1.1));glow(sx,1.3,sz,0xffa030,6,3,4,.5,.4);glow(e.x,1.3,e.z,0xffd040,3,3,4,.45,.4);burst(e.x+rnd(-1,1),1.1,e.z+rnd(-1.5,.5),Math.random()<.5?0xffc21a:0xff7a1c,3,2.6,4.4);if(Math.random()<.5)flame(e.x+rnd(-1,1),1.0,e.z+rnd(-1.5,.5),1,.42,.6,1.6,.34,.3,2);if(Math.random()<.3)flame(sx,1.2,sz,1,.5,1,1.6,.3,.3);swing=1;if(slashT<=0){slashT=.09;play('slash',.2,rnd(.9,1.25));play('squish',.16,rnd(.8,1.2),.04)}}
+  else if(e.k==='pickup'){pad.visible=false;glow(0,1.2,ZGUN,0xffe9a0,60,4,7,.7,.7);hit(0,1.3,ZGUN,3.4);tune([659,880,1319],'triangle',.1,.06,.18);noise(.1,.06,2500)}
+  else if(e.k==='stand'){$('tipT').textContent=tr('tip2');$('tip').style.opacity=1;tipT=5}
+  else if(e.k==='shot'){recoil=1;play('shot',stand?.1+.012*e.n:.2,stand?rnd(1.25,1.45):rnd(.95,1.05));if(stand){play('shot',.08+.01*e.n,rnd(1.3,1.5),.083);if(e.n>4)play('shot',.07,rnd(1.1,1.3),.04)}
+   for(let i=0;i<e.n;i++){const x=g.x+FORM[i][0],z=g.pz+FORM[i][1];if(stand){flame(x+GX,GY,z-GZ-.1,1,.62,0,0,.09,.03,3);glow(x+GX,GY,z-GZ,0xffb060,1,2,2,.2,.05)}else flame(x+.12,1.55,z-1.1,1,.5,0,0,.08,.02,3)}}
+  else if(e.k==='gateUp'){const o=boards.get(e.g);if(o){drawBoard(o,e.g.v);o.back.material.color.setHex(e.g.v>=0?0x3848b8:0x8f2016);o.punch=1}glow((e.g.x0+e.g.x1)/2,1.1,e.g.z+.2,e.g.v>=0?0xbcd0ff:0xffb070,14,3,3.5,.4,1.2);play('ting',.16,.8+.06*clamp(e.g.v+10,0,16));if(e.g.v===0)tune([784,1047,1319],'triangle',.08,.05,.16)}
+  else if(e.k==='gateHit'){const y=rnd(.5,1.6);hit(e.x+rnd(-.2,.2),y,e.g.z+.2,.8);if(Math.random()<.5)glow(e.x,y,e.g.z+.2,e.g.v>=0?0xcfe0ff:0xffa860,2,3,3,.3,.1);if(hitT<=0){hitT=.06;play('chip',.07,1.5)}}
+  else if(e.k==='chip'){const fz=Math.sqrt(Math.max(.1,RV*RV-(e.x-CXV)**2));
+   if(e.small){hit(e.x,rnd(.4,HS*.8),ZSMALL+fz*.95+.1,1.1);burst(e.x,rnd(.5,HS),ZSMALL+fz,0xffffff,2,2,4);shard(e.x,HS,ZSMALL+rnd(-.5,.5),false)}
+   else{const x=e.x+rnd(-.25,.25);burn=Math.min(1,burn+.09);hit(x,rnd(.15,.8),ZBIG+fz+.2,rnd(.9,1.6));if(Math.random()<.5)flame(x,rnd(.2,.5),ZBIG+fz+.2,1,.75,.8,1.6,.34,.25);if(Math.random()<.12)flame(x,.5,ZBIG+fz+.3,1,1.5,.4,1.6,.8,.3,4);if(Math.random()<.4)glow(x,.5,ZBIG+fz+.2,0xffa050,2,4,5,.5,.15);if(Math.random()<.16)shard(CXV+rnd(-1.8,1.4),top+.1,ZBIG+rnd(-1,1.4),true)}
+   if(chipT<=0){chipT=.05;play('chip',.13,rnd(.85,1.15))}}
+  else if(e.k==='ally'){small.body.visible=false;for(let i=0;i<16;i++)shard(CXV+rnd(-1.5,1.5),rnd(.6,HS),ZSMALL+rnd(-1,1),i%2);flame(CX,1,ZSMALL,10,1.2,2,2.4,.5,1.1);burst(CX,1,ZSMALL,0xffffff,40,5,8);glow(CX,1.2,ZSMALL,0x9fc4ff,30,4,6,.6,.8);noise(.2,.25,900);tune([784,988,1319],'triangle',.1,.07,.2)}
+  else if(e.k==='stage'){shake=Math.max(shake,.25);roar=1;for(let i=0;i<7;i++)shard(CXV+rnd(-1.6,1.6),top+rnd(0,.6),ZBIG+rnd(-1,1.4),true);burst(CX,top+.3,ZBIG,0xffffff,40,5,8);noise(.22,.3,700);if(e.n<4)play('roar',.3+.08*e.n,1.25-.1*e.n)}
+  else if(e.k==='wolf'){wolfJump=.001;shake=.5;for(let i=0;i<12;i++)shard(CXV+rnd(-1.8,1.8),rnd(.8,2.4),ZBIG+rnd(-1,1.4),true);flame(CX,1.2,ZBIG,16,1.8,3,3,.6,1.5);burst(CX,1,ZBIG,0xffffff,60,7,10);play('roar',.75,.8);play('boom',.6,1);tune([262,330,392,523],'sawtooth',.07,.08,.25)}
+  else if(e.k==='kills'){heat=Math.min(1.6,heat+.14*e.n);for(let i=0;i<e.n&&dying.length<60;i++){const v=Math.random()*6|0,x=rnd(RX0+.1,RX1-.1),z=g.fz+rnd(-.2,.5);dying.push({r:P.z[pick([19.5,29],steep(z))][v][Math.random()*8|0],x,z,flip:Math.random()<.5,a:rnd(-1.4,1.4),vx:rnd(-1,1),t:0});if(i<4)hit(x,rnd(.6,1.4),z+.3,rnd(.8,1.5));glow(x,1,z+.3,0xffa040,2,4,5,.4,.2)}if(sqT<=0){sqT=.07;play('squish',.09,rnd(.8,1.3))}}
+  else if(e.k==='pass'){const good=e.d>0,cx=clamp(g.x,e.x0,e.x1);burst(cx,1,g.pz,good?0x9fc0ff:e.d<0?0xff5a48:0xffffff,good||e.d<0?40:16,5,7);glow(cx,1.1,g.pz,good?0x9fb8ff:e.d<0?0xff5a30:0xffffff,40,4.5,5,.6,1.2);
+   if(good)tune([523,659,784,1047],'triangle',.1,.06,.2);else if(e.d<0){sfx(160,.35,'sawtooth',.12,.5);sfx(110,.4,'square',.07,.5);shake=Math.max(shake,.2)}else sfx(440,.1,'triangle',.06)}
+  else if(e.k==='ghost'){for(let i=0;i<e.n&&ghosts.length<24;i++){const f=FORM[Math.min(MAXN-1,g.n+i)];ghosts.push({x:g.x+f[0],z:g.pz+f[1],t:0,flip:Math.random()<.5})}sfx(700,.5,'sine',.07,.35);noise(.08,.3,1800);if(e.bite)play('squish',.25,.7)}
+  else if(e.k==='boss'){bossHp(888);play('roar',.5,.55);play('boom',.5,.8)}
+  else if(e.k==='bossHit'){bossHurt=.12;const y=rnd(1.4,4.2);hit(e.x+rnd(-.4,.4),y,g.boss.z+1.2,rnd(1,1.8));if(Math.random()<.35)flame(e.x,y,g.boss.z+1.2,1,.8,1,2,.3,.3);if(Math.random()<.4)burst(e.x,y,g.boss.z+1,0x8a2a20,1,2,3)}
+  else if(e.k==='clash'){shake=.4;hit(2.2,3.4,g.boss.z+2,5);play('boom',.6,1.1);play('roar',.5,.9)}
+  else if(e.k==='slam'){play('roar',.6,.5)}
+  else if(e.k==='bossDead'){flame(2.4,2.5,g.boss.z+.6,26,1.7,3,4,.7,1.5);burst(2.4,2.5,g.boss.z,0xa8b59a,60,6,9);glow(2.4,2.5,g.boss.z,0xff8a3a,80,6,9,.9,1.6);shake=.6;play('boom',.8,.7);play('roar',.6,1);tune([392,330,262,196],'sawtooth',.08,.1,.25)}
+  else if(e.k==='win'){tune([523,659,784,1047,1319,1568],'square',.07,.12,.3);finish(true)}
+  else if(e.k==='lose'){tune([392,349,294,220,165],'sawtooth',.08,.2,.45);play('boom',.5,.6);finish(false)}}
+ g.ev.length=0;
+ if(tipT>0&&(tipT-=dt)<=0)$('tip').style.opacity=0;
+ const b=g.boss,intro=g.phase==='blade'||g.phase==='run',walk=g.phase==='walk';
+ // flames along the front of the horde while bullets land in it
+ heat=Math.max(0,heat-dt*2.4);burn=Math.max(0,burn-dt*2.6);if(heat>.05&&stand)for(let i=Math.random()<heat*1.1?1:0;i--;){const z=g.fz+rnd(-1.4,.5);flame(rnd(RX0,RX1),rnd(.5,1.5),z,1,1.05,.6,2.4,.38,.25);if(Math.random()<.4)flame(rnd(RX0,RX1),1.2,z,1,1.7,.5,2,.9,.3,4)}
+ // the soldier with the blade, then the squad; the ones that were lost, thrown on their backs behind it
+ recoil=Math.max(0,recoil-dt*10);moving.i=0;
+ if(intro){swing=Math.max(0,swing-dt*2.5);const to=swing>0?Math.sin(clock*11)*2:g.phase==='run'?0:Math.PI/2+.1*Math.sin(clock*3);bladeYaw+=(to-bladeYaw)*Math.min(1,dt*(swing>0?28:7));
+  const run=playing&&(g.phase==='run'||Math.abs(g.tx-g.x)>.1),l=pick([19.5,25,30.5],steep(g.pz,.9)),a=clamp(Math.round(bladeYaw/DEG/30)+4,0,8),h=P.hand[a],sway=run?0:.012*Math.sin(clock*3);
+  men.add(P.leg[l][run?Math.floor(clock*13)%8:0],g.x,0,g.pz,SS);men.add(P.arm[l][a],g.x,sway,g.pz+.01,SS);
+  blade.visible=true;blade.position.set(g.x-h[0]*SS,h[1]*SS+sway,g.pz-h[2]*SS);
+  // the light trails the way the blade is turning
+  const dir=bladeYaw-blade.rotation.y;blade.rotation.y=bladeYaw;fan.visible=swing>.02;fan.position.x=g.x;fan.position.z=g.pz;fan.rotation.y=bladeYaw;if(Math.abs(dir)>.004)fanM.uniforms.dir.value=dir<0?-1:1;fanM.uniforms.k.value=Math.min(1,swing*1.3)*.95;
+  const s=Math.sin(bladeYaw),c=Math.cos(bladeYaw),hx=blade.position.x-1.4*SX,hz=blade.position.z-1.4*SZ,w=.10;moving.poly([[hx+c*w+s*.3,hz-s*w+c*.3],[hx-c*w+s*.3,hz+s*w+c*.3],[hx-c*w-s*7.2,hz+s*w-c*7.2],[hx+c*w-s*7.2,hz-s*w-c*7.2]])}
+ else{blade.visible=fan.visible=false;const mv=g.tx-g.x,go=Math.abs(mv)>.06;
+  for(let i=0;i<g.n;i++){const f=walk?P.rif[Math.floor(clock*14+hash(i,3)*12)%12]:go?(mv>0?P.gatR:P.gatL)[Math.floor(clock*15+i*3)%10]:P.gat[Math.floor(clock*22+i*3)%4];men.add(f,g.x+FORM[i][0],0,g.pz+FORM[i][1]+(walk?0:recoil*.05),SS)}}
+ for(const q of ghosts){q.t+=dt;const k=Math.min(1,q.t/.55);men.add(P.gho[Math.min(7,k*7.99|0)],q.x,0,q.z+2*k,SS,q.flip,0,0,q.t<.08?.8:0,Math.min(1,(2.1-q.t)/.5))}ghosts=ghosts.filter(q=>q.t<2.1);
+ if(pad.visible)men.add(P.gun[clamp(4+Math.round(4*Math.sin(clock*1.6)),0,8)],0,1.42+.10*Math.sin(clock*3),ZGUN,2.6);
+ // the two crowds of the opening, each zombie turned toward the soldier; then the halves of the ones the blade went through
+ for(const z of g.zs)for(let c=0;c<4;c++){const[j,x,zz]=member(z,c),yaw=Math.atan2(g.x-x,g.pz-zz),v=j%6,s=1+(j%7)*.02;
+   if(Math.abs(yaw)<.62){const S=P.z[pick([19.5,29],steep(zz,.8))][v];crowd.add(S[Math.floor(clock*11+hash(j,4)*8)%8],x,0,zz,s,j%4>1)}else{const S=P.side[v];crowd.add(S[Math.floor(clock*S.length*1.4+hash(j,4)*8)%S.length],x,0,zz,s,yaw<0)}}
+ drawHalves(dt);
+ // the horde on the ramp in rows from its front upward; those in front of the bullets glow
+ for(let k=0,n=0;n<NZ;k++){const z=g.fz-k*ZS;if(z<RAMP1+2)break;const S=P.z[pick([19.5,29],steep(z,.8))],lit=k<4?heat*(1-k/4)*.6:0;for(let c=0;c<ZC&&n<NZ;c++,n++){const h=hash(c,k),h2=hash(k,c+5);
+   crowd.add(S[h2*6|0][Math.floor(clock*9+h*8)%8],RX0+.05+c*(RX1-RX0-.1)/(ZC-1)+(h-.5)*.26,0,z+(h2-.5)*.32,.96+h*.12,h>.5,0,0,lit&&hash(c+n,Math.floor(clock*14))<lit?.75:0)}}
+ // tracers: white-hot drops with a rosy glow from the squad's guns, thin bluish ones from the rifle
+ let n=0;const tracer=(x,y,z,l,w,k)=>{if(n>=BN)return;boltA.set([x,y,z,w],n*4);boltB.set([x,y,z+l,k],n*4);n++};
+ for(const s of g.shots)if(stand){const h=hash(s.x*31.7,2),y=GY-.15;tracer(s.x+GX+(h-.5)*.2,y,s.z-GZ+.4,2.9,.82,1);if(g.n<9)tracer(s.x+GX+(.5-h)*.7,y+.1,s.z-GZ-1.6-h*1.5,2.1,.58,.85);if(g.n<6)tracer(s.x+GX+(h-.5)*1.0,y,s.z-GZ+1.2+h*1.8,1.6,.40,.75)}else tracer(s.x+.12,1.5,s.z-.6,1.9,.34,.9);
+ boltG.instanceCount=n;boltG.attributes.a.needsUpdate=boltG.attributes.b.needsUpdate=true;boltM.uniforms.c.value.set(stand?0xffffff:0xc4e2ff);
+ // gates
+ for(const q of g.gates){const o=boards.get(q)||board(q);o.g.position.z=q.z;o.punch=Math.max(0,o.punch-dt*6);o.g.scale.setScalar(1+o.punch*.12);if(o.v!==q.v)drawBoard(o,q.v);const m=(q.x0+q.x1)/2;moving.wall(m-o.w/2,m+o.w/2,q.z-.05,o.h+.16)}
+ for(const q of[...boards.keys()])if(!g.gates.includes(q))dropBoard(q);
+ moving.drum(CXV,ZBIG,RV*.97,top);small.rest.visible=g.pz>9;if(small.rest.visible)moving.drum(CXV,ZSMALL,RV*.92,small.body.visible?HS:.22);moving.done();
+ // the tall column sinks under fire and the wolf comes out of it from the head down; once free he leaps onto the ramp and fights
+ roar=Math.max(0,roar-dt*.62);let w=null;
+ if(wolfJump){wolfJump=Math.min(1,wolfJump+dt*1.4);const k=wolfJump,on=b&&b.on,tz=on?b.z+3.3:MOUTH-1.6,tx=on?.95:2.05;wolf.x=k<1?lerp(CXV,2.05,k):wolf.x+(tx-wolf.x)*Math.min(1,dt*4);wolf.z=k<1?lerp(ZBIG,MOUTH-1.6,k):wolf.z+(tz-wolf.z)*Math.min(1,dt*4);wolf.y=k<1?Math.sin(Math.PI*k)*4:0;
+  if(b&&b.hp<=0)wonT+=dt;w=k<1?P.leap[Math.min(8,Math.round(k*8))]:wonT>.35?P.won[Math.min(7,(wonT-.35)*9|0)]:P.rake[Math.floor(clock*17)%14];
+  if(k>=1&&g.state==='play'&&(stepT-=dt)<=0){stepT=.22;const x=rnd(RX0+.3,RX1-.3),z=wolf.z-1.6;if(on){hit(rnd(1.6,3),rnd(2,4.4),b.z+1.4,rnd(2,3.4));burst(2.4,3,b.z+1,0x8a2a20,7,3.5,6);play('boom',.22,1.5);shake=Math.max(shake,.1)}else{hit(x,1.2,z,1.8);burst(x,.9,z,0x7a2a22,6,3,6);flame(x,1.2,z,2,1.2,1.5,2.6,.35,.5)}play('squish',.2,rnd(.6,.9))}}
+ else{// he glowers in the column; at every step of the way he throws his head back and howls, and once his arms are free they go up with it
+  const up=ease(Math.min(1,(1-roar)*5))*ease(Math.min(1,roar*4));wolf.x=CXV;wolf.y=0;wolf.z=ZBIG;w=roar>0&&up>.06?(top<3.4?P.open:P.howl)[Math.min(9,up*9.99|0)]:P.idle[Math.floor(clock*8)%8]}
+ beasts.add(w,wolf.x,wolf.y,wolf.z,WS);
+ // the giant
+ bossNum.visible=false;
+ if(b){bossHp(b.hp);bossHurt=Math.max(0,bossHurt-dt);const k=g.state==='slam'||g.state==='lose'&&g.why==='boss'?1-clamp(g.end/1.25,0,1):0;boss.x+=((b.on?2.95:2.05)-boss.x)*Math.min(1,b.z<-38?1:dt*4);boss.z=b.z;let r;
+  if(b.hp<=0){boss.fall+=dt;r=P.fall[Math.min(9,boss.fall*8|0)]}
+  else{const l=pick([17,22,27],steep(b.z,2.4)),W=P.walk[l];r=k?P.slam[Math.min(13,(k<.55?k/.55*8:8+(k-.55)/.10*3+Math.max(0,k-.65)*6)|0)]:b.on?P.reel[Math.floor(clock*13)%10]:W[Math.floor(clock/1.24*W.length)%W.length];
+   // his number stays on the screen: where there is no room over his head it moves beside it
+   bossNum.visible=true;bossNum.position.set(boss.x,7.1,b.z);_v.copy(bossNum.position).project(camera);const y=.93-1.04/(camera.position.distanceTo(bossNum.position)*Math.tan(camera.fov*DEG/2));if(_v.y>y){_v.x+=Math.min(1,(_v.y-y)*7)*3.5/(camera.position.distanceTo(bossNum.position)*Math.tan(camera.fov*DEG/2)*camera.aspect);_v.y=y;_v.unproject(camera);bossNum.position.copy(_v)}bossNum.material.opacity=g.state==='lose'?.35:1;
+   if(k>=.62&&!slamDone){slamDone=true;ringT=.001;shake=.9;play('boom',1,.6);noise(.35,.5,200);burst(2.05,.5,b.z+2.5,0x8a7a70,70,9,9);flame(2.05,.7,b.z+2.5,40,1.7,8,5,.7,1.8);flame(2.05,.8,b.z+2.5,14,3,6,2.4,1.3,2,4);glow(2.05,.6,b.z+2.5,0xffd27a,140,14,9,.9,1.6);hit(2.05,1,b.z+2.6,7)}
+   if(!k&&!b.on&&g.state==='play'&&(stepT-=dt)<=0){stepT=.62;play('boom',.3,1.2);shake=Math.max(shake,.1);flame(2.05,.15,b.z+.6,4,1,1.6,.8,.7,1,4)}}
+  beasts.add(r,boss.x,0,b.z,GS,false,0,0,bossHurt>0?.22:0)}
+ if(ringT){ringT+=dt*1.25;const s=2+ease(ringT)*15;ring.position.set(2.05,.10,b?b.z+2.5:0);ring.scale.set(s,1,s);ringM.uniforms.k.value=Math.max(0,1-ringT*ringT);if(ringT>=1){ringT=0;ringM.uniforms.k.value=0}}
+ halos[0].position.set(CXV,1,ZBIG+2);halos[0].scale.setScalar(12);halos[0].material.opacity=burn*.34;halos[1].position.set(2.05,1,g.fz);halos[1].scale.setScalar(11);halos[1].material.opacity=Math.min(1,heat)*.34;
+ stepPts(dt);men.done();crowd.done();beasts.done();
+ // camera: three places taken from the ad, blended as the game moves from the first frame to the blade work to the squad's stand
+ if(playing&&g.t>.7)camAB=Math.min(1,camAB+dt/1.5);camBC=clamp(camBC+(intro?-1:1)*dt/1.3,0,1);
+ const ka=ease(camAB),kb=ease(camBC);scene.fog.color.copy(HAZEA).lerp(HAZEC,ka);camD=clamp(camD+(b?dt/1.4:-dt),0,1);const kd=ease(camD),mix=f=>lerp(lerp(lerp(CAMS[0][f],CAMS[1][f],ka),CAMS[2][f],kb),CAMS[3][f],kd),t=mix('t');
+ if(t!==camT){camT=t;camera.fov=2*Math.atan(camT*Math.max(1,.5625/camera.aspect))*180/Math.PI;camera.updateProjectionMatrix()}
+ camX+=((intro?g.x*.5:0)-camX)*Math.min(1,dt*3);shake=Math.max(0,shake-dt);const sh=shake*.5;
+ camera.position.set(camX+rnd(-sh,sh),mix('h')+rnd(-sh,sh),g.pz+mix('d'));camera.rotation.set(-mix('p'),0,0);camera.updateMatrixWorld();sky.position.copy(camera.position);skyM.uniforms.k.value=lerp(1,.84,clamp(g.pz/Z0,0,1));skyM.uniforms.up.value=6.5*(1-ka);skyM.uniforms.dim.value=kb}
+const _v=new THREE.Vector3();
+function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;step(dt);renderer.render(scene,camera);
+ if(!readySent){readySent=true;adslopSays({adslop:'ready'},'*')}
+ requestAnimationFrame(frame)}
+// #demo plays by itself (for previews)
+let DEMO=/^#demo/.test(location.hash);if(DEMO){$('tip').style.display='none';$('start').style.display='none';playing=true}
+build();LOAD.then(()=>{names();requestAnimationFrame(frame)}).catch(e=>adslopSays({adslop:'error',text:'picture '+String(e.message).slice(0,80)},'*'));
+</script>
+</body>
+</html>

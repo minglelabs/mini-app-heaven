@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="../../sdk/heaven.js" data-touch="all"></script>
+<script src="bridge.js"></script>
+<script src="frame.js"></script>
+<meta charset="utf-8">
+<title>Save the King</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#3a200c;font:700 15px/1.3 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;color:#2a1608;touch-action:none;user-select:none;-webkit-user-select:none}
+#c,#ui{position:fixed;left:0;top:0;width:100%;height:100%;display:block}
+#film{position:fixed;display:none;transition:opacity .25s;object-fit:fill;pointer-events:none}
+#c{transition:filter .2s}#c.dim{filter:blur(7px) brightness(.36) saturate(.8);transform:scale(1.04)}#ui{pointer-events:none}
+@keyframes pop{50%{transform:scale(1.12)}}
+@keyframes slam{0%{transform:scale(8) rotate(70deg)}48%{transform:scale(.9) rotate(-5deg)}72%{transform:scale(1.06) rotate(1.5deg)}100%{transform:none}}
+#start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding-top:30%;background:rgba(19,35,47,.18);cursor:pointer}
+#start span{background:#ffcf2e;box-shadow:0 5px 0 #c99a00;border-radius:16px;padding:16px 30px;font-size:24px;animation:pop 1s infinite}
+#end{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px;overflow:hidden}
+#end.won{background:rgba(30,14,6,.55)}
+#endX{width:min(46vw,230px);height:auto;overflow:visible;animation:slam .42s cubic-bezier(.3,.7,.4,1)}
+#endOk{width:120px;height:120px;border-radius:50%;background:#2fb84a;box-shadow:0 0 0 7px #fff,0 8px 0 7px #1c7a2e;color:#fff;font-size:70px;line-height:120px;font-weight:800}
+#end h2{margin:8px 0 0;font-size:40px;font-weight:800;color:#fff;text-shadow:0 3px 0 #5a2a0a}
+#end.lost h2{font-size:min(17vw,78px);line-height:1.1;color:#ece7e0;text-shadow:0 2px 0 #c9c1b6,0 4px 0 #a89f93,0 6px 0 #867d72,0 10px 14px rgba(0,0,0,.55);animation:slam .46s cubic-bezier(.3,.7,.4,1)}
+#end p{margin:0;color:#ffe9c8;font-weight:700;font-size:16px}
+#end button{border:0;border-radius:16px;min-height:58px;min-width:220px;font:inherit;font-size:21px;background:#ffcf2e;box-shadow:0 5px 0 #c99a00;cursor:pointer;color:#2a1608;margin-top:6px}
+html:lang(th),html:lang(th) body{line-height:1.45}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas><video crossorigin="anonymous" id="film" muted playsinline preload="auto"></video><canvas id="ui"></canvas>
+<div id="start"><span data-tr="start"></span></div>
+<div id="end">
+<svg id="endX" viewBox="-86 -86 172 180" aria-hidden="true"><defs><linearGradient id="xr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4a3e"/><stop offset=".5" stop-color="#f51d18"/><stop offset="1" stop-color="#d20d10"/></linearGradient><path id="xp" d="M-18-84H18V-18H84V18H18V84H-18V18H-84V-18H-18Z" stroke-width="16" stroke-linejoin="round"/></defs>
+<g transform="translate(3 9) rotate(45)"><use href="#xp" fill="#8f070b" stroke="#8f070b"/></g><g transform="rotate(45)"><use href="#xp" fill="url(#xr)" stroke="url(#xr)"/><path d="M-19-83H18M-19-83V-19H-83V17" fill="none" stroke="#ff9d90" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/><path d="M19-17V-18H83V18H19V83H-17" fill="none" stroke="#a5070c" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/></g></svg>
+<div id="endOk">✓</div><h2 id="endH"></h2><p id="endP"></p><button id="endB"></button></div>
+
+<script>addEventListener('error',e=>adslopSays({adslop:'error',text:String(e.message||'load').slice(0,200)},'*'),true)</script>
+<script id="i18n">
+/* i18n. I18N holds every string this page shows, in 11 languages; tr('key',{n:3}) returns it in the visitor's language
+   and fills {n}. An element with data-tr="key" gets its text here. The code under I18N is the same in every site/*.html.
+   Language: ?lang= in the address, then the one chosen on the home page, then the device's languages, else English. Arabic (ar, arz) turns the page right-to-left.
+   A new string needs a line in all 11 languages. Call tr() from the drawing script, not from #logic (scripts/sim.js runs #logic alone). */
+const I18N={
+en:{title:"Save the King",win:"You saved the king!",lose:"FAIL",winP:"Level {n} cleared · {taps} matches",loseP:"Clear the pebbles before he reaches the spikes",start:"Tap to start",next:"Next level",retry:"Try again"},
+ko:{title:"임금님 구하기",win:"임금님을 구했어요!",lose:"실패",winP:"레벨 {n} 성공 · {taps}번 맞췄어요",loseP:"가시에 닿기 전에 자갈을 빼내세요",start:"탭해서 시작",next:"다음 판",retry:"다시 하기"},
+ja:{title:"王様を救え",win:"王様を救った！",lose:"失敗",winP:"レベル {n} クリア · {taps}回そろえた",loseP:"トゲに届く前に小石を取り除こう",start:"タップでスタート",next:"次へ",retry:"もう一度"},
+'zh-Hans':{title:"拯救国王",win:"国王得救了！",lose:"失败",winP:"第 {n} 关通过 · 消除 {taps} 次",loseP:"在碰到尖刺前把石子清掉",start:"点击开始",next:"下一关",retry:"再来一次"},
+'zh-Hant':{title:"拯救國王",win:"國王得救了！",lose:"失敗",winP:"第 {n} 關通過 · 消除 {taps} 次",loseP:"在碰到尖刺前把石子清掉",start:"點擊開始",next:"下一關",retry:"再來一次"},
+vi:{title:"Giải cứu nhà vua",win:"Bạn đã cứu nhà vua!",lose:"Thất bại",winP:"Qua màn {n} · {taps} lần ghép",loseP:"Hãy gỡ sỏi trước khi chạm vào gai",start:"Chạm để bắt đầu",next:"Màn tiếp",retry:"Chơi lại"},
+th:{title:"ช่วยพระราชา",win:"ช่วยพระราชาได้แล้ว!",lose:"ล้มเหลว",winP:"ผ่านด่าน {n} · จับคู่ {taps} ครั้ง",loseP:"เอาก้อนกรวดออกก่อนจะถึงหนาม",start:"แตะเพื่อเริ่ม",next:"ด่านต่อไป",retry:"เล่นอีกครั้ง"},
+id:{title:"Selamatkan Raja",win:"Raja selamat!",lose:"Gagal",winP:"Level {n} selesai · {taps} kali cocok",loseP:"Singkirkan kerikil sebelum menyentuh duri",start:"Ketuk untuk mulai",next:"Level berikutnya",retry:"Coba lagi"},
+tl:{title:"Iligtas ang Hari",win:"Nailigtas mo ang hari!",lose:"Bigo",winP:"Tapos ang level {n} · {taps} na tugma",loseP:"Alisin ang mga bato bago umabot sa mga tinik",start:"I-tap para magsimula",next:"Susunod na level",retry:"Subukan ulit"},
+ar:{title:"أنقذ الملك",win:"أنقذت الملك!",lose:"لم تنجح",winP:"اكتمل المستوى {n} · مرات التطابق: {taps}",loseP:"أزل الحصى قبل الوصول إلى الأشواك",start:"اضغط للبدء",next:"المستوى التالي",retry:"حاول مجددًا"},
+arz:{title:"أنقذ الملك",win:"أنقذت الملك!",lose:"خسرت",winP:"خلّصت المستوى {n} · مرات التطابق: {taps}",loseP:"شيل الزلط قبل ما يوصل للشوك",start:"دوس عشان تبدأ",next:"المستوى اللي بعده",retry:"جرّب تاني"}};Object.assign(I18N,{"es":{"title":"Salva al rey","win":"¡Salvaste al rey!","lose":"FALLASTE","winP":"Nivel {n} superado · {taps} combinaciones","loseP":"Quita las piedras antes de que llegue a los pinchos","start":"Toca para empezar","next":"Siguiente nivel","retry":"Otra vez"},"pt":{"title":"Salve o rei","win":"Você salvou o rei!","lose":"FALHOU","winP":"Nível {n} concluído · {taps} combinações","loseP":"Tire as pedrinhas antes que ele chegue aos espinhos","start":"Toque para começar","next":"Próxima fase","retry":"Tentar de novo"},"fr":{"title":"Sauve le roi","win":"Tu as sauvé le roi !","lose":"RATÉ","winP":"Niveau {n} réussi · {taps} combinaisons","loseP":"Enlève les cailloux avant qu’il n’atteigne les pics","start":"Touche pour commencer","next":"Niveau suivant","retry":"Réessayer"},"de":{"title":"Rette den König","win":"Du hast den König gerettet!","lose":"VERLOREN","winP":"Level {n} geschafft · {taps} Treffer","loseP":"Räum die Kiesel weg, bevor er die Stacheln erreicht","start":"Tippen zum Starten","next":"Nächstes Level","retry":"Nochmal"},"it":{"title":"Salva il re","win":"Hai salvato il re!","lose":"FALLITO","winP":"Livello {n} superato · {taps} combinazioni","loseP":"Togli i sassolini prima che arrivi alle punte","start":"Tocca per iniziare","next":"Livello successivo","retry":"Riprova"},"hi":{"title":"राजा को बचाओ","win":"तुमने राजा को बचा लिया!","lose":"असफल","winP":"लेवल {n} पूरा · {taps} मेल","loseP":"काँटों तक पहुँचने से पहले कंकड़ हटाओ","start":"शुरू करने के लिए टैप करो","next":"अगला लेवल","retry":"फिर कोशिश करो"}});
+const LANG=(()=>{const a=[];try{a.push(heaven.lang)}catch{}try{a.push(localStorage.getItem('adslop-lang'))}catch{}try{a.push(...(navigator.languages||[navigator.language]))}catch{}
+ for(const x of a){const l=String(x||'').toLowerCase(),b=l.split('-')[0],k=b==='zh'?(/hant|-tw|-hk|-mo/.test(l)?'zh-Hant':'zh-Hans'):b==='ar'&&l.endsWith('-eg')?'arz':({in:'id',fil:'tl'})[b]||b;if(Object.hasOwn(I18N,k))return k}return'en'})();
+const tr=(k,v={})=>(I18N[LANG][k]??I18N.en[k]??k).replace(/\{(\w+)\}/g,(_,n)=>v[n]??'');
+if(typeof document!=='undefined'){document.documentElement.lang=LANG;document.documentElement.dir=LANG.startsWith('ar')?'rtl':'ltr';if(I18N.en.title)document.title=tr('title');for(const e of document.querySelectorAll('[data-tr]'))e.textContent=tr(e.dataset.tr)}
+</script>
+<script id="logic">
+/* Game rules, no drawing. A serpent pushes a channel full of pebbles into the king's room.
+   Swap two neighbouring tiles to line up 3 or more of a kind; matched tiles break and leave holes. Tiles never fall.
+   Every pebble is its own stone. They roll into the holes and out of the bottom of the board.
+   The serpent's board always rests on the last stones: when they run out faster it comes down faster, so there is never an empty stretch in front of its head.
+   What it pushes in and the holes do not take shoves the king's plank toward the spikes. Let the stones out until the serpent tips over the edge beside him and falls past. */
+const W=650,H=813,CX=325.5,CY=409.4;        // the ad's frame, and the point the camera looks at
+const DEEP=.957;                            // the stones lie a little behind the front of the wall, so they are drawn this much smaller around that point
+const B={x:114.2,y:448.2,c:12,r:8,t:35.25},NT=B.c*B.r,MOUTH=3;
+const ROOM={l:246,r:481,t:267.2,b:432.4},RH=ROOM.b-ROOM.t,KW=46,TICK=1/60;
+const LEVELS=[{v:16.5,seed:11},{v:15.2,seed:23},{v:15,seed:9}];
+const deep=(x,y)=>[CX+(x-CX)*DEEP,CY+(y-CY)*DEEP],px=a=>a.map(p=>[p[0]/2.2154,p[1]/2.2154]);
+// the edge of the hollow, traced on the ad (its frame at 1440 pixels), once around: up the left side, down the right side, the king's room, back to the mouth
+const HOLE=px([[243,993],[243,620],[247,570],[253,530],[265,490],[285,455],[313,420],[350,387],[400,353],[450,329],[500,309],[550,293],[600,280],[650,268],[700,258],[750,250.5],[800,247],[843,245.5],[851,242],[853,236],[850,229],[842,226],[800,222],[750,217],[700,210.5],[650,201],[600,187],[550,168.5],[500,148],[450,124],[400,93],[350,49],[305,0],[281,-45],[270,-100],[267,-170],[267,-3100],
+ [507,-3100],[507,-290],[518,-222],[552,-160],[618,-112],[700,-78],[800,-47],[880,-24],[950,-3],[1000,17],[1050,45],[1100,82],[1140,126],[1165,172],[1176,220],[1177,260],[1171,302],[1155,344],[1125,381],[1090,405],[1050,421],[1000,437],[950,450],[900,463],[850,477],[800,490],[750,502],[700,513],[650,525],[600,536.5],[550,547],[519,553],[507,557],[503,562],[506,570],[519,582],[538,590],[560,592],[1170,592],[1170,958],[487,958],[487,993]]);
+// the line down the middle of the channel
+const PTS=px([[387,-3000],[387,-2990],[387,-2980],[387,-560],[387,-480],[387,-400],[390,-262],[408,-170],[455,-95],[530,-32],[640,24],[760,78],[860,112],[945,146],[1000,196],[1016,250],[985,308],[900,346],[800,374],[690,398],[590,426],[490,462],[415,508],[376,565],[366,640],[365,760],[365,993]]);
+const spline=(P,n)=>{const o=[];for(let i=0;i<P.length-1;i++){if(P[i+1][1]-P[i][1]>900){for(let k=0;k<n;k++)o.push([P[i][0],P[i][1]+(P[i+1][1]-P[i][1])*k/n]);continue}const p0=P[Math.max(0,i-1)],p1=P[i],p2=P[i+1],p3=P[Math.min(P.length-1,i+2)];
+  for(let k=0;k<n;k++){const t=k/n,t2=t*t,t3=t2*t,f=j=>.5*(2*p1[j]+(p2[j]-p0[j])*t+(2*p0[j]-5*p1[j]+4*p2[j]-p3[j])*t2+(3*p1[j]-p0[j]-3*p2[j]+p3[j])*t3);o.push([f(0),f(1)])}}o.push(P[P.length-1]);return o};
+/* where the board stands at every step down the channel: its middle, the way it moves, how far it reaches to each wall and how much room is left ahead of it */
+const STEP=4,WAY=(()=>{const D=HOLE.map(p=>deep(p[0],p[1])),C=spline(PTS,24).map(p=>deep(p[0],p[1])),even=[];let L=0,at=0;
+ for(let i=1;i<C.length;i++){const a=C[i-1],b=C[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]);while(at<=L+l){const k=(at-L)/l;even.push([a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]);at+=STEP}L+=l}
+ const n=even.length,W=even.map((p,i)=>{let tx=0,ty=0;for(let k=-7;k<=7;k++){const a=even[Math.max(0,Math.min(n-2,i+k))],b=even[Math.max(1,Math.min(n-1,i+k+1))],w=8-Math.abs(k);tx+=(b[0]-a[0])*w;ty+=(b[1]-a[1])*w}const l=Math.hypot(tx,ty);return{x:p[0],y:p[1],tx:tx/l,ty:ty/l,l:0,r:0,a:0}});
+ // from the middle to the nearest wall on each side
+ const ray=(x,y,dx,dy)=>{let best=1e9;for(let i=0;i<D.length;i++){const a=D[i],b=D[(i+1)%D.length],ex=b[0]-a[0],ey=b[1]-a[1],det=dx*ey-dy*ex;if(Math.abs(det)<1e-9)continue;const t=((a[0]-x)*ey-(a[1]-y)*ex)/det,u=((a[0]-x)*dy-(a[1]-y)*dx)/det;if(t>0&&t<best&&u>=0&&u<=1)best=t}
+  // at a bend the board turns around the tip of the wall between the two legs
+  for(const q of TIPS){const vx=q[0]-x,vy=q[1]-y,a=vx*dx+vy*dy;if(a>0&&a<best&&Math.abs(vx*dy-vy*dx)<34)best=a}return best},TIPS=px([[853,236],[503,562]]).map(p=>deep(p[0],p[1]));
+ const half=deep(487/2.2154,0)[0];for(const w of W){w.l=Math.min(110,ray(w.x,w.y,w.ty,-w.tx));w.r=Math.min(110,ray(w.x,w.y,-w.ty,w.tx));if(w.y>deep(0,560/2.2154)[1])w.l=Math.min(w.l,half-w.x)}
+ for(const s of['l','r']){let v=W.map((w,i)=>Math.max(w[s],W[Math.max(0,i-1)][s],W[Math.min(n-1,i+1)][s]));for(let k=0;k<2;k++)v=v.map((x,i)=>(v[Math.max(0,i-1)]+2*x+v[Math.min(n-1,i+1)])/4);W.forEach((w,i)=>w[s]=v[i])}
+ for(let i=n-2;i>=0;i--){const p=W[i],q=W[i+1],P=[[p.x+p.ty*p.l,p.y-p.tx*p.l],[p.x-p.ty*p.r,p.y+p.tx*p.r],[q.x-q.ty*q.r,q.y+q.tx*q.r],[q.x+q.ty*q.l,q.y-q.tx*q.l]];let a=0;for(let k=0;k<4;k++){const u=P[k],v=P[(k+1)%4];a+=u[0]*v[1]-v[0]*u[1]}p.a=q.a+Math.abs(a)/2}
+ return W})();
+const LEN=(WAY.length-1)*STEP;
+const way=(s,o={})=>{const q=Math.max(0,Math.min(WAY.length-1.001,s/STEP)),i=q|0,k=q-i,a=WAY[i],b=WAY[i+1];for(const n of['x','y','tx','ty','l','r','a'])o[n]=a[n]+(b[n]-a[n])*k;return o};
+const sAt=y=>{let i=WAY.findIndex(w=>w.y>=y);return i*STEP};
+const S0=sAt(deep(0,-150)[1]),SWIN=sAt(deep(0,560/2.2154)[1]);    // the head starts above the screen; past SWIN nothing holds it any more
+/* how deep inside the hollow a point is, on a grid; stones are kept their own radius away from the walls */
+const FX=36,FY=-300,FS=3,FW=180,FH=370,FIELD=(()=>{const D=HOLE.map(p=>deep(p[0],p[1]===HOLE[0][1]?p[1]+26:p[1])),F=new Float32Array(FW*FH),bl=deep(B.x,0)[0],br=deep(B.x+B.c*B.t,0)[0],bt=deep(0,B.y)[1];
+ for(let j=0;j<FH;j++)for(let i=0;i<FW;i++){const x=FX+i*FS,y=FY+j*FS;let d=1e9,inn=false;for(let k=0;k<D.length;k++){const a=D[k],b=D[(k+1)%D.length],ex=b[0]-a[0],ey=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*ex+(y-a[1])*ey)/(ex*ex+ey*ey))),dx=x-a[0]-ex*t,dy=y-a[1]-ey*t;d=Math.min(d,dx*dx+dy*dy);if((a[1]>y)!==(b[1]>y)&&x<ex*(y-a[1])/ey+a[0])inn=!inn}
+  F[j*FW+i]=Math.max(inn?Math.sqrt(d):-Math.sqrt(d),Math.min(x-bl,br-x,y-bt))}return F})();
+// which way the push goes there: along the channel, straight down over the board
+const PRESS=[.9,-.25],FLOW=(()=>{const o=new Float32Array(FW*FH*2);for(let j=0;j<FH;j++)for(let i=0;i<FW;i++){const x=FX+i*FS,y=FY+j*FS,q=j*FW+i;o[q*2+1]=1;if(FIELD[q]<-9)continue;let m=1e9,b=null;for(const w of WAY){const d=(w.x-x)**2+(w.y-y)**2;if(d<m){m=d;b=w}}o[q*2]=b.tx;o[q*2+1]=b.ty}
+ // beside the mouth it turns towards the king's board, so the stones lie against it right up to the ledge
+ const wx=deep(487/2.2154,0)[0],t=deep(0,ROOM.t)[1]-8,e=deep(0,B.y)[1];for(let j=0;j<FH;j++)for(let i=0;i<FW;i++){const x=FX+i*FS,y=FY+j*FS,k=Math.min(1,(x-wx+6)/14);if(k>0&&y>t&&y<e){const q=(j*FW+i)*2;o[q]=PRESS[0]*k;o[q+1]=1+(PRESS[1]-1)*k}}return o})();
+function rng(seed){return()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const tileAt=(x,y)=>{const c=Math.floor((x-B.x)/B.t),r=Math.floor((y-B.y)/B.t);return c>=0&&c<B.c&&r>=0&&r<B.r?r*B.c+c:-1};
+const near=(a,b)=>a>=0&&b>=0&&(Math.abs(a-b)===B.c||(Math.abs(a-b)===1&&(a/B.c|0)===(b/B.c|0)));
+
+/* the stones: round for the rules, whatever their picture. They push each other apart, slide along the walls and drop where nothing holds them */
+const LEDGE=deep(487/2.2154,0)[0]-3,PULL=430,DRAG=16,MAXN=2600,GRAIN=118,CELLS=15,TX=deep(B.x,0)[0],TY=deep(0,B.y)[1],TS=B.t*DEEP,TB=TY+B.r*TS;
+class Stones{
+ constructor(){this.n=0;for(const k of['x','y','ox','oy','r','vx','vy'])this[k]=new Float32Array(MAXN);this.id=new Uint16Array(MAXN);this.next=new Int16Array(MAXN);this.cell=new Int16Array(MAXN);this.hit=new Uint8Array(MAXN);this.head=new Int16Array(48*96);this.free=0;this.lost=0}
+ add(x,y,r){if(this.n>=MAXN)return;const i=this.n++;this.x[i]=this.ox[i]=x;this.y[i]=this.oy[i]=y;this.r[i]=r;this.vx[i]=this.vy[i]=0;this.hit[i]=1;this.id[i]=this.free++&65535}
+ drop(i){const j=--this.n;for(const k of['x','y','ox','oy','r','vx','vy','id','hit'])this[k][i]=this[k][j]}
+ // one step: b.s the serpent's board, b.wall the king's plank, b.tiles the ones still there
+ step(h,b,iter=5){const{x,y,ox,oy,r,vx,vy,next,head,cell,hit}=this,n=this.n,P=way(b.s,this.p||(this.p={})),wx=deep(b.wall,0)[0],rt=deep(0,ROOM.t)[1]-8,T=b.tiles,kd=Math.exp(-DRAG*h),kf=Math.exp(-.4*h),over=b.state==='win';   // once it is won nothing presses any more, and what still leans on the king's plank tumbles out
+  for(let i=0;i<n;i++){const packed=hit[i]>1&&y[i]<TB,k=packed?kd:kf;let gx=0,gy=packed?PULL:780;if(over&&x[i]>LEDGE&&y[i]>rt&&y[i]<TY)gx=-300;else if(y[i]<TY){const q=Math.max(0,Math.min(FH-1,(y[i]-FY)/FS|0))*FW+Math.max(0,Math.min(FW-1,(x[i]-FX)/FS|0)),g=packed?400:520;gx=FLOW[q*2]*g;gy=FLOW[q*2+1]*g+(packed?60:160)}
+   vx[i]=(vx[i]+gx*h)*k;vy[i]=(vy[i]+gy*h)*k;ox[i]=x[i];oy[i]=y[i];x[i]+=vx[i]*h;y[i]+=vy[i]*h;hit[i]=0}
+  head.fill(-1);for(let i=0;i<n;i++){const q=Math.max(0,Math.min(95,(y[i]+320)/CELLS|0))*48+Math.max(0,Math.min(47,(x[i]-30)/CELLS|0));next[i]=head[q];head[q]=i;cell[i]=q}
+  for(let m=0;m<iter;m++){const last=m===iter-1;
+   for(let i=0;i<n;i++){const q=cell[i],ri=r[i];
+    for(let w=0;w<5;w++){const e=w===0?q:w===1?q+1:q+46+w-1;if(e>=4608)continue;for(let j=w===0?next[i]:head[e];j>=0;j=next[j]){const dx=x[j]-x[i],dy=y[j]-y[i],R=ri+r[j],d2=dx*dx+dy*dy;if(d2>=R*R||d2<1e-6)continue;
+      const d=Math.sqrt(d2),c=(R-d)/d*.47;x[i]-=dx*c;y[i]-=dy*c;x[j]+=dx*c;y[j]+=dy*c;if(last){hit[i]++;hit[j]++}}}}
+   for(let i=0;i<n;i++){const ri=r[i];let X=x[i],Y=y[i];
+    if(Y<TB){// the walls
+     const u=(X-FX)/FS,v=(Y-FY)/FS,a=Math.max(0,Math.min(FW-2,u|0)),c=Math.max(0,Math.min(FH-2,v|0)),fu=Math.max(0,Math.min(1,u-a)),fv=Math.max(0,Math.min(1,v-c)),o=c*FW+a,f0=FIELD[o],f1=FIELD[o+1],f2=FIELD[o+FW],f3=FIELD[o+FW+1],f=(f0*(1-fu)+f1*fu)*(1-fv)+(f2*(1-fu)+f3*fu)*fv;
+     if(f<ri){let gx=(f1-f0)*(1-fv)+(f3-f2)*fv,gy=(f2-f0)*(1-fu)+(f3-f1)*fu;const l=Math.hypot(gx,gy)||1;X+=gx/l*(ri-f);Y+=gy/l*(ri-f);if(last)hit[i]++}
+     // the tiles around it
+     if(Y>TY-ri){const cx=Math.floor((X-TX)/TS),cy=Math.floor((Y-TY)/TS);for(let e=-1;e<2;e++)for(let g=-1;g<2;g++){const C=cx+g,R=cy+e;if(C<0||C>=B.c||R<0||R>=B.r||!T[R*B.c+C])continue;const l=TX+C*TS,t=TY+R*TS,qx=Math.max(l,Math.min(l+TS,X)),qy=Math.max(t,Math.min(t+TS,Y));const dx=X-qx,dy=Y-qy,d=Math.hypot(dx,dy);if(d>=ri)continue;if(last)hit[i]++;
+       if(d>1e-4){X+=dx/d*(ri-d);Y+=dy/d*(ri-d)}else{const a=X-l,b2=l+TS-X,c2=Y-t,m2=Math.min(a,b2,c2);if(m2===c2)Y=t-ri;else if(m2===a)X=l-ri;else X=l+TS+ri}}}
+     // the king's plank
+     if(X>wx-ri&&Y>rt&&Y<TY-4&&X<wx+60){X=wx-ri;if(last)hit[i]++}
+     // the serpent's board
+     const ax=X-P.x,ay=Y-P.y,al=ax*P.tx+ay*P.ty-5-ri,la=-ax*P.ty+ay*P.tx;if(al<0&&al>-24&&la>-P.l-9&&la<P.r+9){X-=P.tx*al;Y-=P.ty*al;if(last)hit[i]++}}
+    x[i]=X;y[i]=Y}}
+  const hi=1/h;let out=0;for(let i=n-1;i>=0;i--){vx[i]=(x[i]-ox[i])*hi;vy[i]=(y[i]-oy[i])*hi;const l=Math.hypot(vx[i],vy[i]);if(l>300&&y[i]<TB){vx[i]*=300/l;vy[i]*=300/l}if(oy[i]<TB&&y[i]>=TB)out++;
+   if(y[i]>1250)this.drop(i);else if(y[i]<TY-40){const ax=x[i]-P.x,ay=y[i]-P.y;const al=ax*P.tx+ay*P.ty,la=ay*P.tx-ax*P.ty;if(al<-14&&al>-130&&la>-P.l&&la<P.r){this.lost++;this.drop(i)}}}
+  return out}
+ // how far the last stones are ahead of the board, on average over its width: a few stragglers are pushed along and do not hold it up
+ tail(b){const P=way(b.s,this.p||(this.p={})),m=this.gap||(this.gap=new Float32Array(6)),w=P.l+P.r;m.fill(40);for(let i=0;i<this.n;i++){const ax=this.x[i]-P.x,ay=this.y[i]-P.y,la=(ay*P.tx-ax*P.ty+P.l)/w*6;if(la<0||la>=6)continue;const al=ax*P.tx+ay*P.ty-5-this.r[i];if(al>-20&&al<m[la|0])m[la|0]=al}
+  let t=0;for(const v of m)t+=Math.max(0,v);return t/6}}
+
+// every cell that sits in a straight line of 3 or more of the same tile
+function matches(T){const out=new Set();
+ for(let r=0;r<B.r;r++)for(let c=0;c<B.c;){const k=T[r*B.c+c];let e=c+1;while(e<B.c&&k&&T[r*B.c+e]===k)e++;if(k&&e-c>=3)for(let x=c;x<e;x++)out.add(r*B.c+x);c=e}
+ for(let c=0;c<B.c;c++)for(let r=0;r<B.r;){const k=T[r*B.c+c];let e=r+1;while(e<B.r&&k&&T[e*B.c+c]===k)e++;if(k&&e-r>=3)for(let y=r;y<e;y++)out.add(y*B.c+c);r=e}
+ return[...out]}
+// fewest tiles left between the pebble opening and the bottom row
+function routeCost(T){const N=NT,d=new Float64Array(N).fill(1e9),done=new Uint8Array(N);for(let c=0;c<MOUTH;c++)d[c]=T[c]?1:0;
+ for(;;){let u=-1;for(let i=0;i<N;i++)if(!done[i]&&(u<0||d[i]<d[u]))u=i;if(u<0)return 1e9;done[u]=1;if((u/B.c|0)===B.r-1)return d[u];
+  const c=u%B.c,r=u/B.c|0;for(const[n,ok]of[[u-1,c>0],[u+1,c<B.c-1],[u-B.c,r>0],[u+B.c,r<B.r-1]])if(ok&&!done[n]){const v=d[u]+(T[n]?1:0);if(v<d[n])d[n]=v}}}
+// the empty cells the stones can reach
+function reach(T){const seen=new Uint8Array(NT),q=[];for(let c=0;c<MOUTH;c++)if(!T[c]){seen[c]=1;q.push(c)}
+ for(let k=0;k<q.length;k++){const u=q[k],c=u%B.c,r=u/B.c|0;for(const[n,ok]of[[u-1,c>0],[u+1,c<B.c-1],[u-B.c,r>0],[u+B.c,r<B.r-1]])if(ok&&!seen[n]&&!T[n]){seen[n]=1;q.push(n)}}return q}
+
+class Board{
+ constructor(l=0){const L=LEVELS[Math.min(l,LEVELS.length-1)];this.l=l;this.speed=L.v;this.ev=[];this.state='play';this.t=0;this.acc=0;this.out=0;this.taps=0;
+  const R=rng(L.seed),T=this.tiles=new Uint8Array(NT);
+  // the ad's first move: swap the gem at the top left with the clover beside it
+  const fixed={0:2,1:2,2:1,3:2};
+  for(let i=0;i<T.length;i++){if(fixed[i]){T[i]=fixed[i];continue}
+   for(let n=0;n<20;n++){T[i]=1+Math.floor(R()*3);const c=i%B.c,r=i/B.c|0;if(!(c>=2&&T[i-1]===T[i]&&T[i-2]===T[i])&&!(r>=2&&T[i-B.c]===T[i]&&T[i-2*B.c]===T[i]))break}}
+  this.s=S0;this.wall=ROOM.l;this.push=0;this.endT=0;this.fall=0;
+  const S=this.stones=new Stones();for(const[x,y,r]of bed())S.add(x,y,r)}
+ // room for stones above the board: the channel ahead of the serpent and the king's room up to his plank
+ room(){return way(this.s,this.q||(this.q={})).a+Math.max(0,this.wall-487/2.2154)*DEEP*RH*DEEP}
+ // what a swap would clear, without doing it
+ test(a,b){const T=this.tiles;if(!near(a,b)||!T[a]||!T[b]||T[a]===T[b])return[];[T[a],T[b]]=[T[b],T[a]];const m=matches(T);[T[a],T[b]]=[T[b],T[a]];return m}
+ swap(a,b){if(this.state!=='play')return 0;const m=this.test(a,b);if(!m.length)return 0;const T=this.tiles;[T[a],T[b]]=[T[b],T[a]];
+  const types=m.map(i=>T[i]);for(const i of m)T[i]=0;this.taps++;this.ev.push({k:'pop',cells:m,types});return m.length}
+ // the swap that opens the cheapest way down (the hint and the test bot use it)
+ best(){let top=null,T=this.tiles;for(let a=0;a<T.length;a++)for(const b of[a+1,a+B.c]){if(!near(a,b))continue;const m=this.test(a,b);if(!m.length)continue;
+   [T[a],T[b]]=[T[b],T[a]];const keep=m.map(i=>T[i]);for(const i of m)T[i]=0;const cost=routeCost(T);m.forEach((i,k)=>T[i]=keep[k]);[T[a],T[b]]=[T[b],T[a]];
+   const sc=cost*10-m.length-m.reduce((s,i)=>s+(i/B.c|0),0)*.05;if(!top||sc<top.sc)top={a,b,sc}}
+  return top}
+ hasMove(){for(let a=0;a<this.tiles.length;a++)for(const b of[a+1,a+B.c])if(this.test(a,b).length)return true;return false}
+ // with no swap left that matches, mix up the tiles that are still there
+ shuffle(){const T=this.tiles,idx=[];for(let i=0;i<T.length;i++)if(T[i])idx.push(i);
+  for(let n=0;n<60;n++){const v=idx.map(i=>T[i]);for(let k=v.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[v[k],v[j]]=[v[j],v[k]]}idx.forEach((i,k)=>T[i]=v[k]);if(!matches(T).length&&this.hasMove())return true}return false}
+ tick(){const h=TICK,S=this.stones;this.t+=h;
+  if(this.state==='play'){let up=0;for(let i=0;i<S.n;i++)if(S.y[i]<TY)up++;
+   // the serpent keeps pushing, and it is at the last stones the moment they roll on
+   this.s+=this.speed*h+Math.max(0,Math.min((S.tail(this)-1.2)*.5,170*h));
+   const before=this.wall,over=up*GRAIN-this.room();
+   this.wall=Math.max(ROOM.l,this.wall+(over>0?Math.min(over/(RH*DEEP*DEEP)*.25,60*h):over<-1500?-3*h:0));this.push=(this.wall-before)/h;
+   if((this.chk=(this.chk||0)+h)>.6){this.chk=0;if(!this.hasMove()&&this.shuffle())this.ev.push({k:'shuffle'})}
+   if(this.wall+6+KW>=ROOM.r){this.state='lose';this.ev.push({k:'lose'})}
+   else if(this.s>=SWIN){this.state='win';this.fall=60;this.ev.push({k:'win'})}}
+  // past the last bend it falls with the stones, straight through what is left of the board
+  if(this.state==='win'){this.fall=Math.min(900,this.fall+900*h);this.s+=this.fall*h;const y=way(this.s,this.q||(this.q={})).y+Math.max(0,this.s-LEN);
+   for(let c=0;c<4;c++)for(let r=0;r<B.r;r++){const i=r*B.c+c;if(this.tiles[i]&&TY+r*TS<y+30){const k=this.tiles[i];this.tiles[i]=0;this.ev.push({k:'smash',cells:[i],types:[k]})}}}
+  for(let k=0;k<2;k++)this.out+=S.step(h/2,this)}
+ update(dt){if(this.state!=='play')this.endT+=dt;this.acc=Math.min(.1,this.acc+dt);while(this.acc>=TICK){this.acc-=TICK;this.tick()}}
+}
+/* the bed the game starts with: stones thrown into the channel and left to settle, the same ones every time */
+let BED=null;
+function bed(){if(BED)return BED;const R=rng(5),S=new Stones(),b={s:S0,wall:ROOM.l,tiles:new Uint8Array(NT).fill(1)},area=way(S0).a+(ROOM.l-487/2.2154)*DEEP*RH*DEEP,N=Math.round(area/GRAIN);
+ for(let n=0,g=0;n<N&&g<2e5;g++){const s=S0+(LEN-S0)*R(),p=way(s),l=-p.l+(p.l+p.r)*R(),x=p.x-p.ty*l,y=p.y+p.tx*l;S.add(x,y,4.7+R()*R()*3.3);n++}
+ for(let i=0;i<26&&S.n<N+20;i++)S.add(deep(225+R()*18,0)[0],deep(0,ROOM.t+R()*RH)[1],5.4);
+ for(let i=0;i<240;i++)S.step(i<120?1/240:1/120,b,6);
+ BED=[];for(let i=0;i<S.n;i++)BED.push([S.x[i],S.y[i],S.r[i]]);return BED}
+</script>
+<script>
+/* Drawing. Every picture was rendered beforehand (Blender scenes in tools/art/king) and packed by tools/art/king/pack.py into siteassets/king; here they are only put in place.
+   Units are those of the rules: the ad's frame is 650 wide, y goes down, everything is where the ad's camera sees it. */
+const $=id=>document.getElementById(id),cv=$('c'),ui=$('ui'),cx=ui.getContext('2d'),film=$('film');let DEMO=/^#demo/.test(location.hash);
+const R=Math.random,TAU=Math.PI*2,clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,sm=t=>{t=clamp(t,0,1);return t*t*(3-2*t)},ease=t=>1-(1-t)**3;
+const cellXY=i=>[B.x+(i%B.c+.5)*B.t,B.y+((i/B.c|0)+.5)*B.t],N=NT,hash=i=>{i=Math.imul(i^i>>>15,0x2c1b3c6d);i=Math.imul(i^i>>>12,0x297a2d39);return((i^i>>>15)>>>0)/4294967296};
+const ART=/*ART*/{"cut":{"wide":[-510.0,-165.0,1159.09,776.82],"tall":[-20.0,-340.0,667.27,1060.0]},"light":[-510,-340,1160,1060],"king":{"cheer0":[0.00146,0.00148,0.0625,0.10531,-52.0,-172.56,52.0,2.99],"cheer1":[0.06396,0.00148,0.125,0.10531,-52.0,-172.56,52.0,2.99],"cheer2":[0.12646,0.00148,0.1875,0.10531,-52.0,-172.56,52.0,2.99],"cheer3":[0.18896,0.00148,0.25,0.10531,-52.0,-172.56,52.0,2.99],"cheer4":[0.25146,0.00148,0.3125,0.10531,-52.0,-172.56,52.0,2.99],"cheer5":[0.31396,0.00148,0.375,0.10531,-52.0,-172.56,52.0,2.99],"cheer6":[0.37646,0.00148,0.4375,0.10531,-52.0,-172.56,52.0,2.99],"cheer7":[0.43896,0.00148,0.5,0.10531,-52.0,-172.56,52.0,2.99],"cheer8":[0.50146,0.00148,0.5625,0.10531,-52.0,-172.56,52.0,2.99],"cheer9":[0.56396,0.00148,0.625,0.10531,-52.0,-172.56,52.0,2.99],"cheer10":[0.62646,0.00148,0.6875,0.10531,-52.0,-172.56,52.0,2.99],"cheer11":[0.68896,0.00148,0.75,0.10531,-52.0,-172.56,52.0,2.99],"cheer12":[0.75146,0.00148,0.8125,0.10531,-52.0,-172.56,52.0,2.99],"cheer13":[0.81396,0.00148,0.875,0.10531,-52.0,-172.56,52.0,2.99],"cheer14":[0.87646,0.00148,0.9375,0.10531,-52.0,-172.56,52.0,2.99],"cheer15":[0.00146,0.10679,0.0625,0.21063,-52.0,-172.56,52.0,2.99],"cheer16":[0.06396,0.10679,0.125,0.21063,-52.0,-172.56,52.0,2.99],"cheer17":[0.12646,0.10679,0.1875,0.21063,-52.0,-172.56,52.0,2.99],"cheer18":[0.18896,0.10679,0.25,0.21063,-52.0,-172.56,52.0,2.99],"cheer19":[0.25146,0.10679,0.3125,0.21063,-52.0,-172.56,52.0,2.99],"cheer20":[0.31396,0.10679,0.375,0.21063,-52.0,-172.56,52.0,2.99],"cheer21":[0.37646,0.10679,0.4375,0.21063,-52.0,-172.56,52.0,2.99],"cheer22":[0.43896,0.10679,0.5,0.21063,-52.0,-172.56,52.0,2.99],"cheer23":[0.50146,0.10679,0.5625,0.21063,-52.0,-172.56,52.0,2.99],"turn0":[0.56396,0.10679,0.64941,0.19882,-22.0,-153.01,124.0,3.0],"turn1":[0.65088,0.10679,0.73633,0.19882,-22.0,-153.01,124.0,3.0],"turn2":[0.73779,0.10679,0.82324,0.19882,-22.0,-153.01,124.0,3.0],"turn3":[0.82471,0.10679,0.91016,0.19882,-22.0,-153.01,124.0,3.0],"turn4":[0.91162,0.10679,0.99707,0.19882,-22.0,-153.01,124.0,3.0],"turn5":[0.00146,0.21211,0.08691,0.30413,-22.0,-153.01,124.0,3.0],"turn6":[0.08838,0.21211,0.17383,0.30413,-22.0,-153.01,124.0,3.0],"turn7":[0.17529,0.21211,0.26074,0.30413,-22.0,-153.01,124.0,3.0],"turn8":[0.26221,0.21211,0.34766,0.30413,-22.0,-153.01,124.0,3.0],"turn9":[0.34912,0.21211,0.43457,0.30413,-22.0,-153.01,124.0,3.0],"turn10":[0.43604,0.21211,0.52148,0.30413,-22.0,-153.01,124.0,3.0],"turn11":[0.52295,0.21211,0.6084,0.30413,-22.0,-153.01,124.0,3.0],"turn12":[0.60986,0.21211,0.69531,0.30413,-22.0,-153.01,124.0,3.0],"turn13":[0.69678,0.21211,0.78223,0.30413,-22.0,-153.01,124.0,3.0],"back0":[0.78369,0.21211,0.83765,0.30192,-14.0,-148.95,78.0,3.0],"back1":[0.83911,0.21211,0.89307,0.30192,-14.0,-148.95,78.0,3.0],"back2":[0.89453,0.21211,0.94849,0.30192,-14.0,-148.95,78.0,3.0],"back3":[0.00146,0.30561,0.05542,0.39542,-14.0,-148.95,78.0,3.0],"back4":[0.05688,0.30561,0.11084,0.39542,-14.0,-148.95,78.0,3.0],"back5":[0.1123,0.30561,0.16626,0.39542,-14.0,-148.95,78.0,3.0],"back6":[0.16772,0.30561,0.22168,0.39542,-14.0,-148.95,78.0,3.0],"back7":[0.22314,0.30561,0.2771,0.39542,-14.0,-148.95,78.0,3.0],"back8":[0.27856,0.30561,0.33252,0.39542,-14.0,-148.95,78.0,3.0],"back9":[0.33398,0.30561,0.38794,0.39542,-14.0,-148.95,78.0,3.0],"back10":[0.3894,0.30561,0.44336,0.39542,-14.0,-148.95,78.0,3.0],"back11":[0.44482,0.30561,0.49878,0.39542,-14.0,-148.95,78.0,3.0],"back12":[0.50024,0.30561,0.5542,0.39542,-14.0,-148.95,78.0,3.0],"back13":[0.55566,0.30561,0.60962,0.39542,-14.0,-148.95,78.0,3.0],"back14":[0.61108,0.30561,0.66504,0.39542,-14.0,-148.95,78.0,3.0],"back15":[0.6665,0.30561,0.72046,0.39542,-14.0,-148.95,78.0,3.0],"back16":[0.72192,0.30561,0.77588,0.39542,-14.0,-148.95,78.0,3.0],"back17":[0.77734,0.30561,0.8313,0.39542,-14.0,-148.95,78.0,3.0],"back18":[0.83276,0.30561,0.88672,0.39542,-14.0,-148.95,78.0,3.0],"back19":[0.88818,0.30561,0.94214,0.39542,-14.0,-148.95,78.0,3.0],"back20":[0.9436,0.30561,0.99756,0.39542,-14.0,-148.95,78.0,3.0],"back21":[0.00146,0.3969,0.05542,0.48671,-14.0,-148.95,78.0,3.0],"back22":[0.05688,0.3969,0.11084,0.48671,-14.0,-148.95,78.0,3.0],"back23":[0.1123,0.3969,0.16626,0.48671,-14.0,-148.95,78.0,3.0],"push0":[0.16772,0.3969,0.25439,0.48204,-8.0,-141.24,140.0,3.01],"push1":[0.25586,0.3969,0.34253,0.48204,-8.0,-141.24,140.0,3.01],"push2":[0.34399,0.3969,0.43066,0.48204,-8.0,-141.24,140.0,3.01],"push3":[0.43213,0.3969,0.5188,0.48204,-8.0,-141.24,140.0,3.01],"push4":[0.52026,0.3969,0.60693,0.48204,-8.0,-141.24,140.0,3.01],"push5":[0.6084,0.3969,0.69507,0.48204,-8.0,-141.24,140.0,3.01],"push6":[0.69653,0.3969,0.7832,0.48204,-8.0,-141.24,140.0,3.01],"push7":[0.78467,0.3969,0.87134,0.48204,-8.0,-141.24,140.0,3.01],"push8":[0.8728,0.3969,0.95947,0.48204,-8.0,-141.24,140.0,3.01],"push9":[0.00146,0.48819,0.08813,0.57333,-8.0,-141.24,140.0,3.01],"push10":[0.0896,0.48819,0.17627,0.57333,-8.0,-141.24,140.0,3.01],"push11":[0.17773,0.48819,0.2644,0.57333,-8.0,-141.24,140.0,3.01],"push12":[0.26587,0.48819,0.35254,0.57333,-8.0,-141.24,140.0,3.01],"push13":[0.354,0.48819,0.44067,0.57333,-8.0,-141.24,140.0,3.01],"push14":[0.44214,0.48819,0.52881,0.57333,-8.0,-141.24,140.0,3.01],"push15":[0.53027,0.48819,0.61694,0.57333,-8.0,-141.24,140.0,3.01],"push16":[0.61841,0.48819,0.70508,0.57333,-8.0,-141.24,140.0,3.01],"push17":[0.70654,0.48819,0.79321,0.57333,-8.0,-141.24,140.0,3.01],"push18":[0.79468,0.48819,0.88135,0.57333,-8.0,-141.24,140.0,3.01],"push19":[0.88281,0.48819,0.96948,0.57333,-8.0,-141.24,140.0,3.01],"push20":[0.00146,0.5748,0.08813,0.65994,-8.0,-141.24,140.0,3.01],"push21":[0.0896,0.5748,0.17627,0.65994,-8.0,-141.24,140.0,3.01],"push22":[0.17773,0.5748,0.2644,0.65994,-8.0,-141.24,140.0,3.01],"push23":[0.26587,0.5748,0.35254,0.65994,-8.0,-141.24,140.0,3.01],"push24":[0.354,0.5748,0.44067,0.65994,-8.0,-141.24,140.0,3.01],"push25":[0.44214,0.5748,0.52881,0.65994,-8.0,-141.24,140.0,3.01],"push26":[0.53027,0.5748,0.61694,0.65994,-8.0,-141.24,140.0,3.01],"push27":[0.61841,0.5748,0.70508,0.65994,-8.0,-141.24,140.0,3.01],"push28":[0.70654,0.5748,0.79321,0.65994,-8.0,-141.24,140.0,3.01],"push29":[0.79468,0.5748,0.88135,0.65994,-8.0,-141.24,140.0,3.01],"push30":[0.88281,0.5748,0.96948,0.65994,-8.0,-141.24,140.0,3.01],"push31":[0.00146,0.66142,0.08813,0.74656,-8.0,-141.24,140.0,3.01],"strain0":[0.0896,0.66142,0.18335,0.74286,-8.0,-134.92,152.0,3.0],"strain1":[0.18481,0.66142,0.27856,0.74286,-8.0,-134.92,152.0,3.0],"strain2":[0.28003,0.66142,0.37378,0.74286,-8.0,-134.92,152.0,3.0],"strain3":[0.37524,0.66142,0.46899,0.74286,-8.0,-134.92,152.0,3.0],"strain4":[0.47046,0.66142,0.56421,0.74286,-8.0,-134.92,152.0,3.0],"strain5":[0.56567,0.66142,0.65942,0.74286,-8.0,-134.92,152.0,3.0],"strain6":[0.66089,0.66142,0.75464,0.74286,-8.0,-134.92,152.0,3.0],"strain7":[0.7561,0.66142,0.84985,0.74286,-8.0,-134.92,152.0,3.0],"strain8":[0.85132,0.66142,0.94507,0.74286,-8.0,-134.92,152.0,3.0],"strain9":[0.00146,0.74803,0.09521,0.82948,-8.0,-134.92,152.0,3.0],"strain10":[0.09668,0.74803,0.19043,0.82948,-8.0,-134.92,152.0,3.0],"strain11":[0.19189,0.74803,0.28564,0.82948,-8.0,-134.92,152.0,3.0],"strain12":[0.28711,0.74803,0.38086,0.82948,-8.0,-134.92,152.0,3.0],"strain13":[0.38232,0.74803,0.47607,0.82948,-8.0,-134.92,152.0,3.0],"strain14":[0.47754,0.74803,0.57129,0.82948,-8.0,-134.92,152.0,3.0],"strain15":[0.57275,0.74803,0.6665,0.82948,-8.0,-134.92,152.0,3.0],"strain16":[0.66797,0.74803,0.76172,0.82948,-8.0,-134.92,152.0,3.0],"strain17":[0.76318,0.74803,0.85693,0.82948,-8.0,-134.92,152.0,3.0],"strain18":[0.8584,0.74803,0.95215,0.82948,-8.0,-134.92,152.0,3.0],"strain19":[0.00146,0.83095,0.09521,0.9124,-8.0,-134.92,152.0,3.0],"strain20":[0.09668,0.83095,0.19043,0.9124,-8.0,-134.92,152.0,3.0],"strain21":[0.19189,0.83095,0.28564,0.9124,-8.0,-134.92,152.0,3.0],"strain22":[0.28711,0.83095,0.38086,0.9124,-8.0,-134.92,152.0,3.0],"strain23":[0.38232,0.83095,0.47607,0.9124,-8.0,-134.92,152.0,3.0],"strain24":[0.47754,0.83095,0.57129,0.9124,-8.0,-134.92,152.0,3.0],"strain25":[0.57275,0.83095,0.6665,0.9124,-8.0,-134.92,152.0,3.0],"strain26":[0.66797,0.83095,0.76172,0.9124,-8.0,-134.92,152.0,3.0],"strain27":[0.76318,0.83095,0.85693,0.9124,-8.0,-134.92,152.0,3.0],"strain28":[0.8584,0.83095,0.95215,0.9124,-8.0,-134.92,152.0,3.0],"strain29":[0.00146,0.91388,0.09521,0.99532,-8.0,-134.92,152.0,3.0],"strain30":[0.09668,0.91388,0.19043,0.99532,-8.0,-134.92,152.0,3.0],"strain31":[0.19189,0.91388,0.28564,0.99532,-8.0,-134.92,152.0,3.0]},"moves":{"push":32,"strain":32,"back":24,"cheer":24,"turn":14},"serpent":{"h14":[0.0026,0.00355,0.12044,0.20612,-67.08,-90.42,83.75,100.0],"h10":[0.12305,0.00355,0.24056,0.20523,-83.33,-89.58,67.08,100.0],"h15":[0.24316,0.00355,0.36035,0.20523,-65.83,-92.08,84.17,97.5],"h9":[0.36296,0.00355,0.47982,0.20434,-83.75,-91.25,65.83,97.5],"h13":[0.48242,0.00355,0.60221,0.20257,-71.25,-87.08,82.08,100.0],"h11":[0.60482,0.00355,0.72461,0.20168,-82.08,-86.25,71.25,100.0],"h16":[0.72721,0.00355,0.8444,0.2008,-66.67,-92.08,83.33,93.33],"h8":[0.84701,0.00355,0.96387,0.20035,-82.92,-91.67,66.67,93.33],"h12":[0.0026,0.20966,0.12402,0.40337,-77.5,-82.08,77.92,100.0],"h17":[0.12663,0.20966,0.24707,0.39982,-73.33,-90.83,80.83,87.92],"h7":[0.24967,0.20966,0.36979,0.39938,-80.42,-90.42,73.33,87.92],"h18":[0.3724,0.20966,0.49935,0.38918,-80.83,-87.92,81.67,80.83],"h6":[0.50195,0.20966,0.62923,0.38874,-82.08,-87.5,80.83,80.83],"h19":[0.63184,0.20966,0.76693,0.37722,-87.5,-83.33,85.42,74.17],"h5":[0.76953,0.20966,0.90495,0.37677,-85.83,-82.92,87.5,74.17],"h2":[0.0026,0.40691,0.14876,0.56693,-87.92,-77.08,99.17,73.33],"h22":[0.15137,0.40691,0.29688,0.56649,-99.17,-77.08,87.08,72.92],"h3":[0.29948,0.40691,0.44434,0.56605,-88.75,-77.92,96.67,71.67],"h21":[0.44694,0.40691,0.59147,0.56605,-96.67,-77.92,88.33,71.67],"h24":[0.59408,0.40691,0.73665,0.56605,-100.0,-70.83,82.5,78.75],"h0":[0.73926,0.40691,0.88118,0.56605,-81.67,-70.83,100.0,78.75],"h1":[0.0026,0.57048,0.14746,0.72872,-85.42,-74.58,100.0,74.17],"h23":[0.15007,0.57048,0.2946,0.72872,-100.0,-74.17,85.0,74.58],"h4":[0.2972,0.57048,0.43848,0.72828,-87.92,-77.92,92.92,70.42],"h20":[0.44108,0.57048,0.58203,0.72828,-92.92,-77.92,87.5,70.42],"b0":[0.58464,0.57048,0.67155,0.69814,-55.5,-59.87,55.5,59.87],"b1":[0.67415,0.57048,0.76107,0.69814,-55.5,-59.87,55.5,59.87],"b2":[0.76367,0.57048,0.85059,0.69814,-55.5,-59.87,55.5,59.87],"b3":[0.85319,0.57048,0.9401,0.69814,-55.5,-59.87,55.5,59.87],"b4":[0.0026,0.73227,0.08952,0.85993,-55.5,-59.87,55.5,59.87],"b5":[0.09212,0.73227,0.17904,0.85993,-55.5,-59.87,55.5,59.87],"b6":[0.18164,0.73227,0.26855,0.85993,-55.5,-59.87,55.5,59.87],"b7":[0.27116,0.73227,0.35807,0.85993,-55.5,-59.87,55.5,59.87],"b8":[0.36068,0.73227,0.44759,0.85993,-55.5,-59.87,55.5,59.87],"b9":[0.4502,0.73227,0.53711,0.85993,-55.5,-59.87,55.5,59.87],"b10":[0.53971,0.73227,0.62663,0.85993,-55.5,-59.87,55.5,59.87],"b11":[0.62923,0.73227,0.71615,0.85993,-55.5,-59.87,55.5,59.87],"b12":[0.71875,0.73227,0.80566,0.85993,-55.5,-59.87,55.5,59.87],"b13":[0.80827,0.73227,0.89518,0.85993,-55.5,-59.87,55.5,59.87],"b14":[0.89779,0.73227,0.9847,0.85993,-55.5,-59.87,55.5,59.87],"b15":[0.0026,0.86348,0.08952,0.99113,-55.5,-59.87,55.5,59.87],"b16":[0.09212,0.86348,0.17904,0.99113,-55.5,-59.87,55.5,59.87],"b17":[0.18164,0.86348,0.26855,0.99113,-55.5,-59.87,55.5,59.87],"b18":[0.27116,0.86348,0.35807,0.99113,-55.5,-59.87,55.5,59.87],"b19":[0.36068,0.86348,0.44759,0.99113,-55.5,-59.87,55.5,59.87],"b20":[0.4502,0.86348,0.53711,0.99113,-55.5,-59.87,55.5,59.87],"b21":[0.53971,0.86348,0.62663,0.99113,-55.5,-59.87,55.5,59.87],"b22":[0.62923,0.86348,0.71615,0.99113,-55.5,-59.87,55.5,59.87],"b23":[0.71875,0.86348,0.80566,0.99113,-55.5,-59.87,55.5,59.87]},"bits":{"t0":[0.00293,0.00368,0.4834,0.41605,-12.0,-12.0,435.27,293.91],"t1":[0.48633,0.00368,0.9668,0.41605,-12.0,-12.0,435.27,293.91],"t2":[0.00293,0.41973,0.4834,0.83211,-12.0,-12.0,435.27,293.91],"t3":[0.48633,0.41973,0.9668,0.83211,-12.0,-12.0,435.27,293.91],"puff0":[0.00293,0.83578,0.08105,0.93382,-1.0,-1.0,1.0,1.0],"puff1":[0.08398,0.83578,0.16211,0.93382,-1.0,-1.0,1.0,1.0],"puff2":[0.16504,0.83578,0.24316,0.93382,-1.0,-1.0,1.0,1.0],"puff3":[0.24609,0.83578,0.32422,0.93382,-1.0,-1.0,1.0,1.0],"p1":[0.32715,0.83578,0.3916,0.91667,-19.42,-19.42,19.42,19.42],"p2":[0.39453,0.83578,0.45898,0.91667,-19.42,-19.42,19.42,19.42],"p3":[0.46191,0.83578,0.52637,0.91667,-19.42,-19.42,19.42,19.42],"glow":[0.5293,0.83578,0.5918,0.91422,-1.0,-1.0,1.0,1.0],"wood":[0.00293,0.9375,0.4707,0.9951,0.0,0.0,399.17,39.17],"c22":[0.47363,0.9375,0.49658,0.97243,-0.69,-0.88,0.78,0.91],"c01":[0.49951,0.9375,0.52393,0.9712,-0.81,-0.94,0.75,0.78],"c30":[0.52686,0.9375,0.5498,0.9712,-0.75,-0.81,0.72,0.91],"c32":[0.55273,0.9375,0.57861,0.97059,-0.81,-0.81,0.84,0.88],"c21":[0.58154,0.9375,0.60156,0.96875,-0.62,-0.91,0.66,0.69],"c03":[0.60449,0.9375,0.62695,0.96752,-0.66,-0.75,0.78,0.78],"c12":[0.62988,0.9375,0.64941,0.96752,-0.53,-0.75,0.72,0.78],"c00":[0.65234,0.9375,0.67871,0.96691,-0.81,-0.84,0.88,0.66],"c10":[0.68164,0.9375,0.70654,0.96691,-0.84,-0.72,0.75,0.78],"c20":[0.70947,0.9375,0.7334,0.96691,-0.59,-0.69,0.94,0.81],"c23":[0.73633,0.9375,0.76172,0.9663,-0.88,-0.66,0.75,0.81],"c02":[0.76465,0.9375,0.79004,0.96507,-0.91,-0.78,0.72,0.62],"c13":[0.79297,0.9375,0.81787,0.96507,-0.78,-0.62,0.81,0.78],"c11":[0.8208,0.9375,0.84229,0.96507,-0.66,-0.72,0.72,0.69],"c33":[0.84521,0.9375,0.875,0.96201,-0.94,-0.56,0.97,0.69],"c31":[0.87793,0.9375,0.9043,0.9614,-0.84,-0.62,0.84,0.59],"dot":[0.90723,0.9375,0.91504,0.9473,-1.0,-1.0,1.0,1.0]},"v":"1223023503","film":{"len":9.4,"v":"1223023503","tall":[-20.27,-250.0,670.27,1029.3],"wide":[-510.0,-164.59,1160.0,780.35]}}/*END*/;
+
+/* the brush: textured quads, thousands at a time */
+const gl=cv.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'high-performance'});
+const prog=(()=>{const p=gl.createProgram(),sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,'#version 300 es\n'+s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));gl.attachShader(p,o)};
+ sh(gl.VERTEX_SHADER,`in vec2 p,t,b;in vec4 c,e;uniform vec4 v,m;out vec2 T,W,L;out vec4 C,E;void main(){gl_Position=vec4(p*v.xy+v.zw,0,1);T=t;W=b;C=c;E=e;L=(p-m.xy)*m.zw;}`);
+ sh(gl.FRAGMENT_SHADER,`precision mediump float;uniform sampler2D s,l;uniform float mode;in vec2 T,W,L;in vec4 C,E;out vec4 o;
+void main(){vec4 a=texture(s,T);if(E.x>0.)a=mix(a,texture(s,W),E.x);a.rgb=mix(a.rgb,vec3(a.a),E.y);a*=vec4(C.rgb,1.)*C.a;if(mode==1.)a.rgb=min(a.rgb*texture(l,L).rgb*1.34,a.aaa);else if(mode==2.)a*=texture(l,T).r;o=a;}`);
+ ['p','t','b','c','e'].forEach((n,i)=>gl.bindAttribLocation(p,i,n));gl.linkProgram(p);gl.useProgram(p);p.u={};for(const n of['v','m','mode','s','l'])p.u[n]=gl.getUniformLocation(p,n);gl.uniform1i(p.u.s,0);gl.uniform1i(p.u.l,1);return p})();
+const MAXQ=6000,F=new Float32Array(MAXQ*32),U=new Uint32Array(F.buffer);
+gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,F.byteLength,gl.DYNAMIC_DRAW);
+[[2,gl.FLOAT,0],[2,gl.FLOAT,8],[2,gl.FLOAT,16],[4,gl.UNSIGNED_BYTE,24],[4,gl.UNSIGNED_BYTE,28]].forEach(([n,t,o],i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,t,t!==gl.FLOAT,32,o)});
+{const I=new Uint16Array(MAXQ*6);for(let i=0;i<MAXQ;i++)I.set([0,1,2,0,2,3].map(k=>i*4+k),i*6);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,I,gl.STATIC_DRAW)}
+gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.clearColor(.1,.06,.03,1);
+let nq=0,curT=null,curM=0,curL=null;
+function flush(){if(!nq)return;gl.bufferSubData(gl.ARRAY_BUFFER,0,F,0,nq*32);gl.drawElements(gl.TRIANGLES,nq*6,gl.UNSIGNED_SHORT,0);nq=0}
+// t: the picture to draw from; m: 0 as it is, 1 under the castle's light, 2 cut by the mask l
+function use(t,m=0,l=null){if(t===curT&&m===curM&&l===curL)return;flush();curT=t;curM=m;curL=l;gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);if(l){gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,l)}gl.uniform1f(prog.u.mode,m)}
+const rgba=(r,g,b,a=1)=>(clamp(a,0,1)*255+.5|0)<<24|(clamp(b,0,1)*255+.5|0)<<16|(clamp(g,0,1)*255+.5|0)<<8|(clamp(r,0,1)*255+.5|0),WHITE=rgba(1,1,1);
+function vert(k,x,y,u,v,c,e=0,u2=0,v2=0){k=nq*32+k*8;F[k]=x;F[k+1]=y;F[k+2]=u;F[k+3]=v;F[k+4]=u2;F[k+5]=v2;U[k+6]=c;U[k+7]=e}
+const room4=()=>{if(nq>=MAXQ)flush()};
+// a sprite around (x, y): size, turn, colour, flash (0..1 towards white), stretch along x
+function spr(s,x,y,k=1,rot=0,c=WHITE,flash=0,sx=1){room4();const e=(clamp(flash,0,1)*255|0)<<8,x0=s[4]*k*sx,x1=s[6]*k*sx,y0=s[5]*k,y1=s[7]*k;
+ if(rot){const q=Math.cos(rot),w=Math.sin(rot);vert(0,x+x0*q-y0*w,y+x0*w+y0*q,s[0],s[1],c,e);vert(1,x+x1*q-y0*w,y+x1*w+y0*q,s[2],s[1],c,e);vert(2,x+x1*q-y1*w,y+x1*w+y1*q,s[2],s[3],c,e);vert(3,x+x0*q-y1*w,y+x0*w+y1*q,s[0],s[3],c,e)}
+ else{vert(0,x+x0,y+y0,s[0],s[1],c,e);vert(1,x+x1,y+y0,s[2],s[1],c,e);vert(2,x+x1,y+y1,s[2],s[3],c,e);vert(3,x+x0,y+y1,s[0],s[3],c,e)}nq++}
+// a piece of a sprite (fractions a..b, c..d of it) over any four corners: x0 y0 (its top left), then clockwise
+function four(s,a,b,p,q,P,c=WHITE,c2=c){room4();const u0=lerp(s[0],s[2],a),u1=lerp(s[0],s[2],b),v0=lerp(s[1],s[3],p),v1=lerp(s[1],s[3],q);vert(0,P[0],P[1],u0,v0,c);vert(1,P[2],P[3],u1,v0,c);vert(2,P[4],P[5],u1,v1,c2);vert(3,P[6],P[7],u0,v1,c2);nq++}
+
+/* pictures: large ones for big screens, small ones for phones */
+const BIG=Math.min(innerWidth/580,innerHeight/833)*Math.min(devicePixelRatio||1,2)>1.45,TEX={};let ready=false;
+const shape=()=>innerWidth/Math.min(innerWidth/580,innerHeight/833)<=664?'tall':'wide';
+function load(name,big=BIG){return TEX[name]||(TEX[name]=new Promise((ok,no)=>{const i=new Image();i.onerror=()=>no(Error(name+' did not load'));i.onload=()=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);curT=null;gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
+  const one=/^(front|light)/.test(name)?gl.RGB:gl.RGBA;gl.texImage2D(gl.TEXTURE_2D,0,one,one,gl.UNSIGNED_BYTE,i);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,/^castle/.test(name)?gl.LINEAR_MIPMAP_NEAREST:gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);TEX[name].t=t;ok(t)};
+  i.src=`assets/king/${name}${big||name==='light'?'':'_s'}.webp?v=${ART.v}`}))}
+const T=n=>TEX[n].t,need=()=>['castle_'+shape(),'front_'+shape(),'light','king','serpent','bits','pebbles'];
+Promise.all(need().map(n=>load(n))).then(()=>{ready=true});
+const BITS=ART.bits,KING=ART.king,SERP=ART.serpent;
+
+/* the castle. First all of it, then once more what stands in front */
+let cut='wide';
+function castle(front){const c=ART.cut[cut],w=c[2]-c[0],a=T('castle_'+cut);use(a,front?2:0,front?T('front_'+cut):null);const s=[0,0,1,1,c[0],c[1],c[2],c[3]];spr(s,0,0);
+ if(cut==='wide'){if(-ox/sc<c[0])four(s,1,0,0,1,[c[0]-w,c[1],c[0],c[1],c[0],c[3],c[0]-w,c[3]]);if((innerWidth-ox)/sc>c[2])four(s,1,0,0,1,[c[2],c[1],c[2]+w,c[1],c[2]+w,c[3],c[2],c[3]])}}
+
+/* the stones: every one of the rules is drawn, each with one of 64 pictures and its own shade */
+const ZF=1.022,zx=x=>CX+(x-CX)*ZF,zy=y=>CY+(y-CY)*ZF;   // the rules keep them on a plane a little inside the wall; the front ones of the load, which one sees, reach its edge
+const packed=new Float32Array(65536),peb=i=>[(i&7)/8,(i>>3)/8,((i&7)+1)/8,((i>>3)+1)/8,-1.5,-1.5,1.5,1.5],PEB=[...Array(64)].map((_,i)=>peb(i)),TONE=[...Array(256)].map((_,i)=>{const v=.93+hash(i+7)*.11;return v});
+/* the load is many stones deep: where the front ones roll away one sees the next ones, in the dark. These lie still, from the serpent's board to the king's */
+const DEEPER=(()=>{const o=[],lx=deep(487/2.2154,0)[0],rt=deep(0,ROOM.t)[1],d=8.8;let j=0;for(let y=FY+6;y<TY+4;y+=d*.86,j++)for(let x=FX+(j&1)*d/2;x<deep(ROOM.r,0)[0];x+=d){const n=o.length+j*7,X=x+(hash(n)-.5)*3.6,Y=y+(hash(n+9e3)-.5)*3.6,room=X>lx-2&&Y>rt-2;
+  if(room){if(Y<TY-3)o.push([X,Y,1e9,n&63,.22+hash(n+77)*.15]);continue}const u=Math.round((X-FX)/FS),v=Math.round((Y-FY)/FS);if(u<0||v<0||u>=FW||v>=FH||FIELD[v*FW+u]<2.5)continue;let m=1e9,s=0;for(let i=0;i<WAY.length;i++){const e=(WAY[i].x-X)**2+(WAY[i].y-Y)**2;if(e<m){m=e;s=i*STEP}}o.push([X,Y,s,n&63,.22+hash(n+77)*.15])}return o})();
+function stones(g,dt){const S=g.stones,n=S.n,{x,y,r,id,hit}=S;
+ use(T('bits'),0);const dot=BITS.dot,ink=rgba(.03,.025,.03);
+ if(g.state!=='win'){let p=null;for(let s=g.s;s<LEN;s+=8){way(s,O);const q=[zx(O.x+O.ty*(O.l-7)),zy(O.y-O.tx*(O.l-7)),zx(O.x-O.ty*(O.r-7)),zy(O.y+O.tx*(O.r-7))];if(p)four(dot,.4,.6,.4,.6,[p[0],p[1],q[0],q[1],q[2],q[3],p[2],p[3]],ink);p=q}
+  const a=zx(deep(480/2.2154,0)[0]),b=g.wall;if(p&&b>a)four(dot,.4,.6,.4,.6,[a,ROOM.t-6,b,ROOM.t-6,b,ROOM.b+3,a,ROOM.b+3],ink)}
+ for(let i=0;i<n;i++){const k=id[i];packed[k]+=((hit[i]>1&&y[i]<TB?1:0)-packed[k])*Math.min(1,dt*9);if(packed[k]>.05&&y[i]>TY-14)spr(BITS.glow,zx(x[i]),zy(y[i]),r[i]*1.6,0,rgba(.03,.025,.03,packed[k]))}
+ use(T('pebbles'),1,T('light'));const dim=g.state==='win'?1-g.endT/.3:1,wx=deep(g.wall,0)[0]-5;if(dim>0)for(const[a,b,s,p,v]of DEEPER)if(s===1e9?a<wx:s>g.s+10)spr(PEB[p],zx(a),zy(b),7.4,0,rgba(v,v*.98,v*.97,dim));
+ for(let i=0;i<n;i++){const k=id[i],v=TONE[k&255],loose=y[i]>TB||hit[i]<1,p=loose?(k+(y[i]/26|0)*11)&63:k&63;spr(PEB[p],zx(x[i]),zy(y[i]),r[i]*1.25,0,rgba(v,v*.99,v*.965))}}
+
+/* the serpent. Its body is a ribbon along a path, drawn with the picture of a straight piece that was lit from the side the piece faces there; its head is one of 25 pictures */
+const PIT=37,O={},A1={},A2={};
+// at(d): the place d units behind the head's root. s: size, tail: where it ends (tapered over the last stretch)
+function body(at,from,to,s,tail,c){const k=PIT*s,steps=10,n=Math.ceil((to-from)/k)*steps,Q=[];
+ for(let i=0;i<=n;i++){const d=from+i*k/steps;at(d,O);const w=60*s*sm(.62+.38*(d-from)/(55*s))*(tail?clamp((tail-d)/(150*s),0,1)**.7:1);Q.push({x:O.x,y:O.y,tx:O.tx,ty:O.ty,w,l:w,r:w,a:((Math.atan2(O.ty,O.tx)/TAU+1)%1)*24})}
+ // in a tight bend the inner side is squeezed, or the strips would fold over each other there
+ for(let i=0;i<=n;i++){let t=0,m=0;for(let j=-3;j<3;j++){const a=Q[clamp(i+j,0,n)],b=Q[clamp(i+j+1,0,n)];t+=a.tx*b.ty-a.ty*b.tx;m+=Math.hypot(b.x-a.x,b.y-a.y)}const e=t/(m||1),q=Q[i];if(Math.abs(e)>1e-4){const g=1.2/Math.abs(e);if(e>0)q.l=Math.min(q.l,g);else q.r=Math.min(q.r,g)}}
+ for(let i=n;i>0;i--){const p=Q[i],q=Q[i-1];if(p.w<=1&&q.w<=1)continue;// p is nearer the tail
+  const m=(p.a+(((q.a-p.a+36)%24)-12)/2+24)%24,i0=Math.floor(m)%24,a=SERP['b'+i0],b=SERP['b'+(i0+1)%24],fa=clamp(((p.a-i0+36)%24)-12,0,1),fb=clamp(((q.a-i0+36)%24)-12,0,1),j=(steps-1-(i-1)%steps),u=v=>(1+v/steps)/3;
+  const ua0=lerp(a[0],a[2],u(j)),ua1=lerp(a[0],a[2],u(j+1)),ub0=lerp(b[0],b[2],u(j)),ub1=lerp(b[0],b[2],u(j+1)),e0=fa*255|0,e1=fb*255|0;
+  // where it bends, a strip is cut lengthwise too, or the plates' edges would come out as a saw
+  const m4=Math.abs(p.tx*q.ty-p.ty*q.tx)>.004?8:2,off=(o,f)=>f<.5?o.l*(1-2*f):o.r*(1-2*f);
+  for(let z=0;z<m4;z++){const f0=z/m4,f1=(z+1)/m4,va0=lerp(a[1],a[3],f0),va1=lerp(a[1],a[3],f1),vb0=lerp(b[1],b[3],f0),vb1=lerp(b[1],b[3],f1),pw=off(p,f0),qw=off(q,f0),pw1=off(p,f1),qw1=off(q,f1);room4();
+   vert(0,p.x+p.ty*pw,p.y-p.tx*pw,ua0,va0,c,e0,ub0,vb0);vert(1,q.x+q.ty*qw,q.y-q.tx*qw,ua1,va0,c,e1,ub1,vb0);vert(2,q.x+q.ty*qw1,q.y-q.tx*qw1,ua1,va1,c,e1,ub1,vb1);vert(3,p.x+p.ty*pw1,p.y-p.tx*pw1,ua0,va1,c,e0,ub0,vb1);nq++}}}
+const SKIN=rgba(1,1,1),TAIL=3300,SHAFT=520;   // how long the serpent is, and how much of it lies between the shaft on the right and the channel, above the picture
+const NOSE=98,HS=.86;   // from the middle of the head's picture to its nose, and the head's size in the channel
+let arrive=0;   // 1..0 right after the opening: it comes down onto the load
+function serpent(g,t){const P=(s,o)=>{const u=Math.max(s,S0-28);way(u,o);o.y+=Math.max(0,s-LEN)-(u-s);o.x=zx(o.x);o.y=zy(o.y);o.l*=ZF;o.r*=ZF;return o},push=g.state==='play'?Math.sin(t*2.6)*1.1:0,tip=g.s-6+push+380*(1-(1-arrive)**2);
+ P(tip,A1);P(tip-74,A2);let dx=A1.x-A2.x,dy=A1.y-A2.y;const l=Math.hypot(dx,dy)||1;dx/=l;dy/=l;
+ use(T('serpent'),1,T('light'));
+ const root=tip-(NOSE+31)*HS;body((d,o)=>{P(root-d,o);const w=Math.sin(d*.021+t*1.5)*2.2*sm(d/90);o.x-=o.ty*w;o.y+=o.tx*w},-30,Math.min(2600,root+430),1.15,TAIL-100,SKIN);
+ const a=clamp(Math.atan2(dy,dx)*180/Math.PI,0,180)/7.5,i=Math.round(a),k=HS*(1+.012*Math.sin(t*2.6));
+ // its board, from wall to wall, right in front of the nose: first the side that shows behind the head, then the head, then the edge
+ P(g.s+tip-(g.s-6+push),O);const H=7.2,lx=O.ty,ly=-O.tx,q=(a,b)=>[O.x+lx*a+O.tx*b,O.y+ly*a+O.ty*b],l0=-O.r-1,l1=O.l+1,A=q(l0,-H),B2=q(l1,-H),C=q(l1,H),D=q(l0,H),back=p=>[CX+(p[0]-CX)*.885,CY+(p[1]-CY)*.885],dot=BITS.dot,W=BITS.wood,f=(l1-l0)/400,flat=(P4,c,c2)=>four(dot,.4,.6,.4,.6,P4,c,c2);
+ if((CX-O.x)*O.tx+(CY-O.y)*O.ty<0){use(T('bits'),0);flat([...B2,...A,...back(A),...back(B2)],rgba(.36,.265,.215),rgba(.12,.085,.07))}
+ use(T('serpent'),1,T('light'));spr(SERP['h'+clamp(i,0,24)],A1.x-dx*NOSE*k,A1.y-dy*NOSE*k,k,(a-i)*7.5*Math.PI/180,SKIN);
+ use(T('bits'),0);const e=.9,E0=q(l0-e,-H-e),E1=q(l1+e,-H-e),E2=q(l1+e,H+e),E3=q(l0-e,H+e),m=q(l0,-H*.35),m2=q(l1,-H*.35);flat([...E0,...E1,...E2,...E3],rgba(.13,.085,.06,.75));
+ flat([...A,...B2,...m2,...m],rgba(.47,.355,.29),rgba(.44,.33,.27));flat([...m,...m2,...C,...D],rgba(.41,.30,.245),rgba(.30,.215,.175))}
+// the rest of the same serpent: it still comes along the corridor and climbs the shaft on the right while its head is in the channel
+const CLIMB=(()=>{const p=[[2400,389],[1148,389],[900,389],[771,387],[717,374],[678,342],[660,299],[656,250],[656,100],[656,-420]].reverse(),q=[],o=[];for(let i=0;i<p.length-1;i++){const a=p[Math.max(0,i-1)],b=p[i],c=p[i+1],d=p[Math.min(p.length-1,i+2)];for(let k=0;k<40;k++){const t=k/40,f=j=>.5*(2*b[j]+(c[j]-a[j])*t+(2*a[j]-5*b[j]+4*c[j]-d[j])*t*t+(3*b[j]-a[j]-3*c[j]+d[j])*t*t*t);q.push([f(0),f(1)])}}
+ let l=0,n=0;for(let i=1;i<q.length;i++){const[x,y]=q[i-1],[u,v]=q[i],m=Math.hypot(u-x,v-y);while(n*4<=l+m){const k=(n*4-l)/m;o.push([x+(u-x)*k,y+(v-y)*k,(x-u)/m,(y-v)/m]);n++}l+=m}return o})();
+let climbed=0,rush=0;
+function climber(g,dt){rush*=Math.exp(-dt*3.2);climbed+=dt*(9+rush)+(g.s0===undefined?0:g.s0-g.s)*.9;g.s0=g.s;use(T('serpent'),1,T('light'));const k=PIT*1.1;
+ body((d,o)=>{const p=CLIMB[clamp(d/4|0,0,CLIMB.length-1)],w=Math.sin(d*.012+g.t*.7)*1.6;o.x=p[0]-p[3]*w;o.y=p[1]+p[2]*w;o.tx=p[2];o.ty=p[3]},-(climbed%k),cut==='wide'?1420:1000,1.1,Math.max(1,TAIL-SHAFT-g.s),rgba(.74,.72,.78))}
+
+/* the king's room */
+const KK=1128/(1128+72);let act='push',phase=0,turnT=1;
+function kingRoom(g,t,dt){const w=g.wall+8.5,W=BITS.wood,back=1128/(1128+D3),fx=CX+(w-CX)*back,yt=ROOM.t+1,yb=ROOM.b,ft=CY+(yt-CY)*back,fb=CY+(yb-CY)*back,rub=g.push>2?(R()-.5)*.8:0;
+ use(T('bits'),0);
+ // the board's face towards him, then the king, then its front edge
+ if(w<CX)four(W,.05,.46,0,1,[fx,ft,fx,fb,w,yb,w,yt],rgba(.36,.27,.20),rgba(.86,.62,.42));
+ king(g,t,dt,w);
+ use(T('bits'),0);four(W,.05,.46,.02,.5,[g.wall+8.5+rub,yt,g.wall+8.5+rub,yb,g.wall-6.5+rub,yb,g.wall-6.5+rub,yt],rgba(1,1,1),rgba(.80,.78,.78))}
+const D3=150;
+function king(g,t,dt,w){if(g.state==='lose'&&g.endT>.14)return;const free=481-w,x=CX+(w-CX)*KK,hard=clamp(g.push/9,0,1);use(T('king'),0);
+ if(g.state==='win'){phase=(phase+dt*1.15)%1;const n=ART.moves.cheer,h=Math.abs(Math.sin(phase*TAU))*13;spr(KING['cheer'+(phase*n|0)],Math.min(x+62,430),ROOM.b-h);return}
+ const want=free<132?'back':hard>.35||act==='strain'&&hard>.1?'strain':'push';if(want!==act){if((want==='back')!==(act==='back'))turnT=0;act=want}
+ phase=(phase+dt*(act==='back'?.8:.62+hard*.5))%1;const n=ART.moves[act],sq=act==='back'?clamp((free+3)/80,.72,1):1;
+ if(turnT<1&&ART.moves.turn){turnT=Math.min(1,turnT+dt/.42);const m=ART.moves.turn,k=act==='back'?turnT:1-turnT;spr(KING['turn'+clamp(k*m|0,0,m-1)],x,ROOM.b);return}
+ spr(KING[act+(phase*n|0)],x+(hard>.1?(R()-.5)*.9:0),ROOM.b,1,0,WHITE,0,sq)}
+
+/* the board: the sides of the blocks lie behind the stones, their faces in front. Only the pieces change places; the blocks stay */
+const BW=B.c*B.t+24,BH=B.r*B.t+24,SLIDE=.14,SHRINK=.12;
+function block(i,m){const cc=i%B.c,r=i/B.c|0,s=BITS['t'+((r%2)*2+cc%2)],x0=12+cc*B.t-m,y0=12+r*B.t-m,x1=x0+B.t+2*m,y1=y0+B.t+2*m,X=B.x-12,Y=B.y-12;four(s,x0/BW,x1/BW,y0/BH,y1/BH,[X+x0,Y+y0,X+x1,Y+y0,X+x1,Y+y1,X+x0,Y+y1])}
+function sides(g){use(T('bits'),0);for(let i=0;i<N;i++)if(g.tiles[i])block(i,11.5)}
+function faces(g){const G=g.tiles;use(T('bits'),0);const dot=BITS.dot,line=rgba(.10,.07,.06,.8);
+ for(let i=0;i<N;i++)if(G[i]){const c=i%B.c,r=i/B.c|0,x=B.x+c*B.t,y=B.y+r*B.t;if(c<B.c-1&&G[i+1])four(dot,.4,.6,.4,.6,[x+B.t-1,y,x+B.t+1,y,x+B.t+1,y+B.t,x+B.t-1,y+B.t],line);if(r<B.r-1&&G[i+B.c])four(dot,.4,.6,.4,.6,[x,y+B.t-1,x+B.t,y+B.t-1,x+B.t,y+B.t+1,x,y+B.t+1],line)}
+ for(let i=0;i<N;i++)if(G[i])block(i,0);
+ const put=(i,dx,dy,k)=>{const[x,y]=cellXY(i);if(k>.02)spr(BITS['p'+G[i]],x+dx,y+dy,k)};
+ let A=-1,Bb=-1,gone=1;if(anim){A=anim.a;Bb=anim.b;gone=1-sm((anim.t-SLIDE)/SHRINK)}
+ for(let i=0;i<N;i++)if(G[i]&&i!==A&&i!==Bb)put(i,0,0,anim&&anim.ok&&anim.cells.includes(i)?gone:1);
+ if(anim){const q=clamp(anim.t/(anim.ok?SLIDE:anim.d),0,1),k=anim.ok?sm(q):sm(1-Math.abs(1-2*q)),[ax,ay]=cellXY(A),[bx,by]=cellXY(Bb),dx=(bx-ax)*k,dy=(by-ay)*k,in_=i=>anim.ok&&anim.cells.includes(i)?gone:1;put(Bb,-dx,-dy,in_(A));put(A,dx,dy,in_(Bb)*(1+.06*Math.sin(q*Math.PI)))}}
+
+/* what a broken row leaves: small copies of its pieces that tumble down over the board, and puffs of dust */
+const chips=[],puffs=[];
+function chip(x,y,c,vx,vy,k){if(chips.length<520)chips.push({x,y,c,vx,vy,r:(R()-.5)*1.2,w:(R()-.5)*5,k})}
+function smoke(x,y,size,grow,life,op,tint=1,vx=(R()-.5)*24,vy=-14-R()*16){if(puffs.length<90)puffs.push({x,y,size,grow,life,op,tint,vx,vy,t:0,k:R()*4|0,r:R()*TAU,w:(R()-.5)*.8})}
+function particles(dt){use(T('bits'),0);
+ for(let i=chips.length-1;i>=0;i--){const p=chips[i];p.vy+=400*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.r+=p.w*dt;if(p.y>1250){chips.splice(i,1);continue}spr(BITS['p'+p.c],p.x,p.y,p.k,p.r)}
+ for(let i=puffs.length-1;i>=0;i--){const p=puffs[i];p.t+=dt;const q=p.t/p.life;if(q>=1){puffs.splice(i,1);continue}p.x+=p.vx*dt;p.y+=p.vy*dt;p.r+=p.w*dt;const v=p.tint;spr(BITS['puff'+p.k],p.x,p.y,p.size+p.grow*ease(q),p.r,rgba(v,v*.985,v*.95,p.op*Math.min(1,q*9)*(1-q)**1.3))}}
+const SPILL=[[-.30,-.26],[.28,-.18],[-.04,.02],[-.28,.27],[.30,.29]];
+function burst(i,k,v=1){const[x,y]=cellXY(i);for(const[a,b]of SPILL)chip(x+a*B.t,y+b*B.t,k,(a*150+(R()-.5)*50)*v,(b*70-20-R()*50)*v,.25+R()*.10);if(v>1)smoke(x,y,15,24,.42,.4)}
+
+let combo=0,drops=0,creakT=0,hissT=2,game=null,level=0,intro=0,shake=0,idle=0,lastPop=-9,endShown=false,readySent=false,firstHint=true,anim=null,hint=null,down=null,picked=-1,demoT=0;
+function start(l){level=l;game=new Board(l);packed.fill(1);idle=0;endShown=false;anim=null;hint=null;picked=-1;drops=0;act='push';turnT=1;chips.length=puffs.length=0;$('end').style.display='none';cv.classList.remove('dim');firstHint=l===0}
+start(0);
+
+
+/* sound */
+let ac=null,out=null;
+function sfx(f,d=.08,type='square',v=.05,slide=0,at=0){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(f*slide,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(out);o.start(t);o.stop(t+d+.02)}
+function noise(v=.12,d=.08,hp=800,lp=0,at=0){if(!ac)return;const b=ac.createBuffer(1,Math.max(1,ac.sampleRate*d|0),ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(1-i/a.length)**2;
+ const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();f.type='highpass';f.frequency.value=hp;g.gain.value=v;s.buffer=b;let n=s.connect(f);if(lp){const l=ac.createBiquadFilter();l.type='lowpass';l.frequency.value=lp;n=n.connect(l)}n.connect(g).connect(out);s.start(ac.currentTime+at)}
+// a long filtered noise whose pitch sweeps: slides, hisses, whooshes
+function sweep(v,d,f0,f1,q=1.5){if(!ac)return;const b=ac.createBuffer(1,ac.sampleRate*d|0,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;
+ const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),t=ac.currentTime;f.type='bandpass';f.Q.value=q;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+d);g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(v,t+d*.15);g.gain.exponentialRampToValueAtTime(.001,t+d);s.buffer=b;s.connect(f).connect(g).connect(out);s.start(t)}
+const SND={
+ pop(k,n,combo){const p=[0,700,520,600][k]*(1+Math.min(combo,6)*.07);noise(.24,.12,1400);sfx(p,.12,k===3?'square':'triangle',k===3?.05:.11,1.9);sfx(p*1.5,.09,'sine',.06,1.4,.04);if(k===1)sfx(p*2.4,.25,'sine',.04,1,.03);if(n>3)sfx(p*2,.16,'sine',.05,1.2,.08);sfx(120,.1,'sine',.13,.5)},
+ swap(){sweep(.09,.16,700,2200,1.3)},
+ bump(){sfx(170,.12,'triangle',.09,.7);noise(.06,.05,600,2000);sfx(140,.12,'triangle',.07,.7,.15)},
+ rattle(){noise(.05+Math.random()*.05,.025,2200+Math.random()*2500)},
+ creak(){sfx(70+Math.random()*30,.22,'sawtooth',.035,1.25);noise(.05,.12,300,900)},
+ hiss(){sweep(.12,.7,5000,3000,.8)},
+ slide(){sweep(.2,1.5,400,1500,1.2)},
+ clang(){for(const[f,v]of[[520,.09],[1310,.06],[2090,.04]])sfx(f,.7,'triangle',v,.98);noise(.18,.06,2500);sfx(90,.25,'sine',.15,.6)},
+ thud(){sfx(110,.35,'sine',.22,.4);noise(.2,.12,200,1500)},
+ hop(){sfx(300,.12,'triangle',.07,1.8)},
+ step(){noise(.08,.04,300,1400);sfx(90,.06,'sine',.06,.7)},
+ scrape(){sweep(.16,.9,2500,900,.9)},
+ pour(){sweep(.14,1.6,300,700,.8);this.hiss()},
+ lose(){noise(.35,.3,200,2000);sfx(260,.6,'sawtooth',.08,.3);for(let i=0;i<4;i++)sfx(900-i*120,.12,'square',.03,.7,.1+i*.09)},
+ win(){[523,659,784,1047].forEach((f,i)=>sfx(f,i<3?.16:.45,'triangle',.1,1,i*.12));sweep(.08,.9,1500,4000,.6)}};
+let tag=null,playing=false;const SILENT='data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
+function unlock(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+ if(!ac)try{ac=new(window.AudioContext||window.webkitAudioContext)();const c=ac.createDynamicsCompressor();out=ac.createGain();out.gain.value=.9;out.connect(c).connect(ac.destination);
+  }catch(e){}
+ if(ac&&ac.state!=='running')ac.resume().catch(()=>{});
+ // iPhones keep Web Audio muted by the silent switch unless a looping <audio> keeps the page playing as media
+ try{if(!tag){tag=new Audio(SILENT);tag.loop=true;tag.volume=0;tag.setAttribute('playsinline','')}tag.paused&&tag.play().catch(()=>{})}catch(e){}}
+for(const n of['touchstart','pointerdown','touchend','click','pointerup','keydown'])addEventListener(n,unlock,{passive:true});
+$('start').addEventListener('click',()=>{unlock();$('start').style.display='none';playing=true});
+addEventListener('visibilitychange',()=>{if(!document.hidden&&ac)ac.resume().catch(()=>{})});
+
+/* input: drag a piece onto its neighbour, or tap two neighbours */
+function trySwap(a,b){if(anim||game.state!=='play'||!near(a,b)||!game.tiles[a]||!game.tiles[b])return;picked=-1;idle=0;firstHint=false;hint=null;
+ const cells=game.test(a,b),ok=cells.length>0;anim={a,b,t:0,ok,cells,d:ok?SLIDE+SHRINK:.32};SND.swap();if(!ok)setTimeout(()=>SND.bump(),130)}
+addEventListener('pointerdown',e=>{if(!playing||e.target.closest('#end'))return;const fresh=!ac;unlock();
+ if(intro>=0){if(film.currentTime>.6&&!fresh)endFilm();return}
+ const x=(e.clientX-ox)/sc,y=(e.clientY-oy)/sc,i=tileAt(x,y);if(i<0||!game.tiles[i]){picked=-1;return}
+ if(picked>=0&&picked!==i&&near(picked,i)){trySwap(picked,i);return}
+ down={i,x,y};picked=i});
+addEventListener('pointermove',e=>{if(!down)return;const x=(e.clientX-ox)/sc,y=(e.clientY-oy)/sc,dx=x-down.x,dy=y-down.y;
+ if(Math.hypot(dx,dy)<B.t*.35)return;const i=down.i,c=i%B.c,r=i/B.c|0;down=null;
+ const j=Math.abs(dx)>Math.abs(dy)?(dx>0?(c<B.c-1?i+1:-1):(c>0?i-1:-1)):(dy>0?(r<B.r-1?i+B.c:-1):(r>0?i-B.c:-1));if(j>=0)trySwap(i,j)});
+addEventListener('pointerup',()=>{down=null});addEventListener('pointercancel',()=>{down=null});
+$('endB').onclick=()=>{unlock();start(game.state==='win'?level+1:level)};
+
+
+function onEvents(){for(const e of game.ev){
+ if(e.k==='pop'){e.cells.forEach((i,n)=>burst(i,e.types[n]));combo=T0-lastPop<1.2?combo+1:0;lastPop=T0;SND.pop(e.types[0],e.cells.length,combo);navigator.vibrate?.(e.cells.length>3?22:12);shake=Math.min(.3,.06+e.cells.length*.02)}
+ if(e.k==='smash'){burst(e.cells[0],e.types[0],3);SND.pop(e.types[0],3,0);shake=.4}
+ // the trap closes: a white cloud swallows him
+ if(e.k==='lose'){shake=.5;SND.lose();for(let i=0;i<22;i++)smoke(game.wall+16+R()*40,ROOM.b-8-R()*140,34+R()*26,42,1.2+R()*.5,1)}
+ if(e.k==='shuffle'){hint=null;SND.swap();setTimeout(()=>SND.swap(),120);for(let i=0;i<N;i+=5)if(game.tiles[i]){const[x,y]=cellXY(i);smoke(x,y,16,40,.35,.6)}}
+ if(e.k==='win')SND.win()}
+ game.ev.length=0}
+
+/* the camera. A view is a middle point and the size that must fit; tall phones see more above and below.
+   One unit is sc pixels, so a tap turns into a cell with plain arithmetic */
+let sc=1,ox=0,oy=0,dpr=1;
+// a lying screen moves up a little and shows more, so that the serpent's head on top of the stones is in the picture from the start
+const PUZZLE=()=>{if(shape()==='tall')return[CX,CY,580,833];const h=clamp(1670*innerHeight/innerWidth,833,915);return[CX,765-h/2,580,h]};
+function resize(){dpr=Math.min(devicePixelRatio||1,2);cv.width=ui.width=Math.round(innerWidth*dpr);cv.height=ui.height=Math.round(innerHeight*dpr);
+ // turning the phone may call for the other cut of the castle
+ const s=shape();Promise.all([load('castle_'+s),load('front_'+s)]).then(()=>{cut=s},()=>{});fitFilm()}
+function look(x,y,w,h,kx=0,ky=0){sc=Math.min(innerWidth/w,innerHeight/h);ox=innerWidth/2-(x+kx)*sc;oy=Math.max(0,innerHeight-h*sc)*.55-(y-h/2+ky)*sc}
+
+/* the opening is a film: the scenes of tools/art/king/intro.py. Its last picture is the first one of the puzzle */
+const FILM=ART.film,CUES=[[.05,'slide'],[.7,'thud'],[1.15,'clang'],[1.55,'pour'],[2.0,'hiss'],[3.16,'clang'],[3.36,'step'],[3.6,'hop'],[3.95,'slide'],[5.4,'scrape'],[6.3,'hiss'],[7.2,'scrape'],[7.95,'clang'],[8.22,'thud']];let icue=0;
+function fitFilm(){if(!FILM||intro<0)return;const f=FILM[filmKind];if(!f)return;look(...PUZZLE());film.style.left=ox+f[0]*sc+'px';film.style.top=oy+f[1]*sc+'px';film.style.width=(f[2]-f[0])*sc+'px';film.style.height=(f[3]-f[1])*sc+'px'}
+// the picture under the start button is the film's first one; the film itself loads while the button waits
+let filmKind='tall';
+function setFilm(){if(!FILM){intro=-1;return}filmKind=shape();const u=`assets/king/open_${filmKind}`;film.poster=`${u}.webp?v=${FILM.v}`;film.src=`${u}.mp4?v=${FILM.v}`;film.style.display='block';fitFilm()}
+function playFilm(){if(intro<0)return;const p=film.play();if(p)p.catch(e=>{if(e.name!=='AbortError')endFilm(0)})}   // AbortError: it was only held while it loaded (frame.js)
+// for the home page's feed (frame.js): start over, played by itself, film and all, or by the player. A film that is running goes on when the player takes over
+function feed(self){DEMO=self;demoT=1.2;playing=true;if(!self)unlock();if(self||intro<0){start(0);arrive=rush=0}if(self){icue=0;intro=0;film.style.opacity=1;setFilm();playFilm()}}
+// start this round over, without the opening (again.js)
+function replay(){endFilm(0);start(level)}
+function endFilm(seen=1){if(intro<0)return;intro=-1;arrive=1;rush=seen?360:0;film.style.opacity=0;setTimeout(()=>{film.pause();film.removeAttribute('src');film.style.display='none'},280)}
+
+/* the hand that shows a move: a white glove with a thick black edge, as in the ad. It is drawn once and then only moved */
+const HAND=(()=>{const c=document.createElement('canvas'),k=3;c.width=100*k;c.height=112*k;const g=c.getContext('2d');g.scale(k,k);g.translate(30,14);g.rotate(-.27);g.lineJoin=g.lineCap='round';
+ const glove=()=>{g.beginPath();g.moveTo(-6.2,3);g.bezierCurveTo(-6.6,-7.5,6.6,-7.5,6.2,3);g.lineTo(6.6,27);g.bezierCurveTo(7,21.5,17,21.5,17.3,28.5);g.bezierCurveTo(18,23.8,27.4,24.4,27.6,31);g.bezierCurveTo(28.6,27,37,28,37.2,35);g.lineTo(37.4,52);g.bezierCurveTo(37.4,60,33,63,32,72);g.lineTo(4.5,72);g.bezierCurveTo(3.4,63,-3,58,-9,48);g.lineTo(-19,34);g.bezierCurveTo(-23.5,27.6,-15,23.4,-11,28);g.lineTo(-5.4,35);g.closePath()};
+ g.save();g.shadowColor='rgba(0,0,0,.55)';g.shadowBlur=7*k;g.shadowOffsetX=5*k;g.shadowOffsetY=6*k;glove();g.fillStyle='#000';g.fill();g.restore();glove();g.strokeStyle='#050505';g.lineWidth=6.4;g.stroke();const w=g.createLinearGradient(0,0,20,74);w.addColorStop(0,'#fff');w.addColorStop(.7,'#fdfdfd');w.addColorStop(1,'#e9e9ec');g.fillStyle=w;g.fill();
+ g.lineWidth=2.6;g.beginPath();for(const[u,v]of[[6.7,27],[17.4,29],[27.7,31.5]]){g.moveTo(u,v);g.lineTo(u+.3,v+13)}g.stroke();return c})();
+function swipeHint(a,b,t){const[ax,ay]=cellXY(a),[bx,by]=cellXY(b),k=(t%1.5)/1.5,m=sm((k-.3)/.32),x=lerp(ax,bx,m),y=lerp(ay,by,m),al=clamp(Math.min(k*6,(1-k)*6),0,1),press=1-.06*sm((k-.16)/.1)*(1-sm((k-.7)/.1));
+ cx.globalAlpha=al;cx.strokeStyle='rgba(255,255,255,.95)';cx.lineWidth=3;rrp(cx,ax-B.t/2+1.5,ay-B.t/2+1.5,B.t-3,B.t-3,5);cx.stroke();cx.save();cx.translate(x+2,y+5);cx.scale(press,press);cx.drawImage(HAND,-30,-14,100,112);cx.restore();cx.globalAlpha=1}
+function rrp(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+
+/* main loop */
+let last=0,T0=0;
+/* The rules run in steps of the same length, so the game is just as hard on a screen that draws 30 or 120 pictures a second as on one that draws 60.
+   left = the time that is still to be played, at most half a step either way; it is let go of little by little, so an uneven screen does not make the steps stumble. */
+const advance=(()=>{const S=1/60;let left=0;return(g,dt)=>{left=left*.98+dt;const n=Math.round(left/S);left-=n*S;for(let i=0;i<n;i++)g.update(S)}})();
+function frame(ms){requestAnimationFrame(frame);const dt=Math.min(.05,(ms-last)/1000||0);last=ms;if(!ready)return;T0+=dt;
+ if(intro>=0&&playing){if(!FILM)intro=-1;else{const t=film.currentTime;intro=Math.max(intro,.001);while(icue<CUES.length&&CUES[icue][0]<=t){const[ct,k]=CUES[icue++];if(t-ct<.35)SND[k]()}if(film.ended||t>FILM.len-.05)endFilm()}}
+ if(arrive>0&&intro<0){arrive=Math.max(0,arrive-dt/.62);if(!arrive&&oy>140*sc){SND.thud();shake=.12}}
+ if(intro<0){
+  if(DEMO&&game.state==='play'&&(demoT-=dt)<=0){demoT=.9;const m=game.best();if(m)trySwap(m.a,m.b)}
+  advance(game,dt);idle+=dt;if(anim){anim.t+=dt;if(anim.t>=anim.d){if(anim.ok)game.swap(anim.a,anim.b);anim=null}}
+  onEvents();
+  if(game.state==='play'){if(game.out>drops&&R()<.55)SND.rattle();drops=game.out;
+   if(game.push>2&&(creakT-=dt)<=0){creakT=.28;SND.creak()}if((hissT-=dt)<=0){hissT=4+R()*3;SND.hiss()}}}
+ const kx=shake>0?(R()-.5)*shake*22:0,ky=shake>0?(R()-.5)*shake*22:0;shake=Math.max(0,shake-dt);look(...PUZZLE(),kx,ky);
+ paint(game,T0,dt);
+ cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,ui.width,ui.height);
+ if(intro<0){cx.setTransform(dpr*sc,0,0,dpr*sc,dpr*ox,dpr*oy);cx.globalAlpha=1;
+  if(picked>=0&&game.state==='play'&&game.tiles[picked]&&!anim){const[x,y]=cellXY(picked);cx.strokeStyle='#fff';cx.lineWidth=3;rrp(cx,x-B.t/2+1.5,y-B.t/2+1.5,B.t-3,B.t-3,5);cx.stroke()}
+  if(game.state==='play'&&!anim&&!DEMO&&(firstHint||idle>3.5)){if(firstHint)hint={a:2,b:3};else if(!hint)hint=game.best();if(hint)swipeHint(hint.a,hint.b,T0)}
+  if(game.state!=='play'&&!endShown&&game.endT>(game.state==='lose'?.45:1.1))showEnd()}
+ if(!readySent){readySent=true;adslopSays({adslop:'ready'},'*')}}
+function paint(g,t,dt){gl.viewport(0,0,cv.width,cv.height);gl.clear(gl.COLOR_BUFFER_BIT);const l=ART.light,w=innerWidth,h=innerHeight;gl.uniform4f(prog.u.v,2*sc/w,-2*sc/h,2*ox/w-1,1-2*oy/h);gl.uniform4f(prog.u.m,l[0],l[1],1/(l[2]-l[0]),1/(l[3]-l[1]));
+ castle(false);climber(g,dt);kingRoom(g,t,dt);sides(g);stones(g,dt);serpent(g,t);castle(true);faces(g);particles(dt);flush()}
+function showEnd(){endShown=true;const win=game.state==='win';adslopSays({adslop:win?'win':'lose',l:level},'*');$('endX').style.display=win?'none':'';$('endOk').style.display=win?'':'none';$('endH').textContent=tr(win?'win':'lose');
+ $('endP').textContent=win?tr('winP',{n:level+1,taps:game.taps}):tr('loseP');$('endB').textContent=tr(win?'next':'retry');
+ if(!win){cv.classList.add('dim');SND.thud();navigator.vibrate?.(60)}$('end').className=win?'won':'lost';$('end').style.display='flex'}
+addEventListener('resize',resize);resize();
+if(DEMO){$('start').style.display='none';playing=true;intro=-1}else setFilm();
+$('start').addEventListener('click',playFilm);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

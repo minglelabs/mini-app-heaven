@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="../../sdk/heaven.js" data-touch="x"></script>
+<script src="bridge.js"></script>
+<script src="frame.js"></script>
+<meta charset="utf-8">
+<title>Cup Battery</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#432a1d;font:700 15px/1.3 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+canvas{display:block}
+#lv{position:fixed;top:10px;right:12px;padding:6px 12px;border-radius:8px;background:rgba(20,13,16,.62);font-size:14px;pointer-events:none}
+#start{position:fixed;inset:0;display:flex;align-items:flex-end;justify-content:center;padding-bottom:13vh;cursor:pointer}
+#start span,#end button{background:#d2952f;color:#fff;border:3px solid #140d10;box-shadow:inset 0 3px 0 #f0c05a,inset 0 -5px 0 #94601a,0 4px 0 #140d10;border-radius:8px;text-shadow:0 2px 0 #140d10}
+/* the two games of this kind: pour from a cup, or shoot a cannon */
+#start span{padding:15px 30px;font-size:24px;font-weight:800;animation:pop 1s infinite}
+@keyframes pop{50%{transform:scale(1.07)}}
+#end{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:24px;background:rgba(20,13,16,.62)}
+/* the ad's defeat: a soft red band opens across the middle, the game stays in sight above and below */
+#end.lose{background:none}
+#end.lose::before{content:"";position:absolute;z-index:-1;inset:16% 0;background:linear-gradient(rgba(120,0,6,0),rgba(134,4,10,.9) 26%,rgba(134,4,10,.9) 74%,rgba(120,0,6,0));animation:band .35s ease-out}
+@keyframes band{from{transform:scaleY(.08)}}
+#end h2{margin:0;font-size:52px;line-height:1.1;font-weight:800;color:#ffd23d;-webkit-text-stroke:2px #140d10;text-shadow:0 5px 0 #140d10}
+#end.lose h2{color:#ff2a24;font-style:italic;-webkit-text-stroke:0;text-shadow:0 2px 0 #3a0004}
+#end p{margin:0;font-size:16px;max-width:310px}
+#end button{min-height:58px;min-width:220px;padding:0 22px;font:inherit;font-weight:800;font-size:21px;cursor:pointer}
+html:lang(th),html:lang(th) body{line-height:1.45}
+@media (prefers-reduced-motion:reduce){#start span,#end.lose::before{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas><div id="lv"></div>
+<div id="start"><span data-tr="start"></span></div>
+<div id="end"><h2 id="endH"></h2><p id="endP"></p><button id="endB"></button></div>
+
+<script>addEventListener('error',e=>adslopSays({adslop:'error',text:String(e.message||'load').slice(0,200)},'*'),true)</script>
+<script id="i18n">
+/* i18n. I18N holds every string this page shows, in 11 languages; the code under it is the same in every site/*.html (see wool.html). Call tr() from the drawing script, not from #logic. */
+const I18N={
+en:{title:"Cup Battery",start:"Tap to start",level:"Level {n}",tip:"Drag to move the cup",tear:"RIIIP!",boss:"The chief is here!",king:"KING CHIEF!",win:"CLEAR!",lose:"FAILED",winP:"Level {n} cleared. The road is safe again.",loseP:"Fill the paper strip while the road is clear, and time your drops onto the sliding gate when they get close.",next:"Next level",again:"Play again",retry:"Try again"},
+ko:{title:"종이컵 포대",start:"탭해서 시작",level:"레벨 {n}",tip:"끌어서 컵을 움직여요",tear:"찌이익!",boss:"대장이 나타났다!",king:"왕대장 돌진!",win:"성공!",lose:"실패",winP:"레벨 {n} 성공. 길을 지켜냈어요.",loseP:"길이 비었을 때 종이띠를 채우고, 적이 가까우면 움직이는 문에 타이밍을 맞춰 떨어뜨려 보세요.",next:"다음 판",again:"한 번 더",retry:"다시 하기"},
+ja:{title:"紙コップ砲台",start:"タップでスタート",level:"レベル {n}",tip:"ドラッグでカップを動かそう",tear:"ビリビリッ！",boss:"ボスが来た！",king:"大ボス襲来！",win:"クリア！",lose:"失敗",winP:"レベル {n} クリア。道を守りきった。",loseP:"道が空いているうちに紙の帯をいっぱいにして、敵が近づいたら動くゲートにタイミングよく落とそう。",next:"次へ",again:"もう一回",retry:"もう一度"},
+'zh-Hans':{title:"纸杯炮台",start:"点击开始",level:"第 {n} 关",tip:"拖动来移动纸杯",tear:"撕啦！",boss:"首领来了！",king:"首领之王！",win:"过关！",lose:"失败",winP:"第 {n} 关通过。道路守住了。",loseP:"路上没敌人时装满纸带，敌人靠近时看准时机投进移动的门。",next:"下一关",again:"再玩一次",retry:"再来一次"},
+'zh-Hant':{title:"紙杯砲台",start:"點擊開始",level:"第 {n} 關",tip:"拖動來移動紙杯",tear:"撕啦！",boss:"首領來了！",king:"首領之王！",win:"過關！",lose:"失敗",winP:"第 {n} 關通過。道路守住了。",loseP:"路上沒敵人時裝滿紙帶，敵人靠近時看準時機投進移動的門。",next:"下一關",again:"再玩一次",retry:"再來一次"},
+vi:{title:"Pháo đài cốc giấy",start:"Chạm để bắt đầu",level:"Màn {n}",tip:"Kéo để di chuyển cốc",tear:"RÁCH RỒI!",boss:"Thủ lĩnh tới rồi!",king:"VUA THỦ LĨNH!",win:"QUA MÀN!",lose:"THẤT BẠI",winP:"Qua màn {n}. Con đường đã an toàn.",loseP:"Đổ đầy dải giấy khi đường còn trống, và canh thả đúng cổng di động khi địch đến gần.",next:"Màn tiếp",again:"Chơi lần nữa",retry:"Chơi lại"},
+th:{title:"ป้อมแก้วกระดาษ",start:"แตะเพื่อเริ่ม",level:"ด่าน {n}",tip:"ลากเพื่อเลื่อนแก้ว",tear:"ขาดแล้ว!",boss:"หัวหน้ามาแล้ว!",king:"ราชาหัวหน้า!",win:"ผ่าน!",lose:"ล้มเหลว",winP:"ผ่านด่าน {n} ปกป้องถนนไว้ได้",loseP:"เติมแถบกระดาษให้เต็มตอนทางยังว่าง และกะจังหวะหย่อนลงประตูที่เลื่อนเมื่อศัตรูเข้าใกล้",next:"ด่านต่อไป",again:"เล่นอีกครั้ง",retry:"ลองใหม่"},
+id:{title:"Meriam Gelas Kertas",start:"Ketuk untuk mulai",level:"Level {n}",tip:"Geser untuk menggerakkan gelas",tear:"SOBEK!",boss:"Bosnya datang!",king:"RAJA BOS!",win:"BERHASIL!",lose:"GAGAL",winP:"Level {n} selesai. Jalan aman lagi.",loseP:"Isi pita kertas saat jalan masih kosong, dan jatuhkan tepat ke gerbang yang bergerak saat musuh mendekat.",next:"Level berikutnya",again:"Main lagi",retry:"Coba lagi"},
+tl:{title:"Kanyon at Baso",start:"I-tap para magsimula",level:"Level {n}",tip:"I-drag para igalaw ang baso",tear:"PUNIT!",boss:"Nandito na ang pinuno!",king:"HARI NG PINUNO!",win:"PANALO!",lose:"BIGO",winP:"Tapos ang level {n}. Ligtas na ulit ang daan.",loseP:"Punuin ang papel na harang habang walang kalaban, at i-timing ang hulog sa gumagalaw na gate kapag malapit na sila.",next:"Susunod na level",again:"Maglaro ulit",retry:"Subukan ulit"},
+ar:{title:"مدفعية الكوب",start:"اضغط للبدء",level:"المستوى {n}",tip:"اسحب لتحريك الكوب",tear:"تمزّقت!",boss:"وصل الزعيم!",king:"ملك الزعماء!",win:"نجحت!",lose:"فشلت",winP:"اكتمل المستوى {n}. أصبح الطريق آمنًا.",loseP:"املأ الشريط الورقي عندما يكون الطريق خاليًا، وأسقط الرصاص على البوابة المتحركة في الوقت المناسب عندما يقترب الأعداء.",next:"المستوى التالي",again:"العب مجددًا",retry:"حاول مجددًا"},
+arz:{title:"مدفعية الكوباية",start:"دوس عشان تبدأ",level:"المستوى {n}",tip:"اسحب عشان تحرك الكوباية",tear:"اتقطعت!",boss:"الزعيم وصل!",king:"ملك الزعما!",win:"كسبت!",lose:"خسرت",winP:"خلصت المستوى {n}. الطريق بقى أمان.",loseP:"املا شريط الورق والطريق فاضي، ولما الأعداء يقربوا ظبط توقيتك على البوابة اللي بتتحرك.",next:"المستوى اللي بعده",again:"العب تاني",retry:"جرب تاني"}};Object.assign(I18N,{"es":{"title":"Batería de vasos","start":"Toca para empezar","level":"Nivel {n}","tip":"Arrastra para mover el vaso","tear":"¡RAAAS!","boss":"¡Llega el jefe!","king":"¡EL GRAN JEFE!","win":"¡SUPERADO!","lose":"FALLASTE","winP":"Nivel {n} superado. El camino vuelve a ser seguro.","loseP":"Llena la tira de papel con el camino libre y, cuando se acerquen, suelta justo sobre la puerta que se mueve.","next":"Siguiente nivel","again":"Jugar otra vez","retry":"Otra vez"},"pt":{"title":"Bateria de copos","start":"Toque para começar","level":"Nível {n}","tip":"Arraste para mover o copo","tear":"RAAASG!","boss":"O chefe chegou!","king":"O GRANDE CHEFE!","win":"CONSEGUIU!","lose":"FALHOU","winP":"Nível {n} concluído. A estrada está segura de novo.","loseP":"Encha a tira de papel com a estrada livre e, quando chegarem perto, solte na hora certa no portão que desliza.","next":"Próxima fase","again":"Jogar de novo","retry":"Tentar de novo"},"fr":{"title":"La batterie de gobelets","start":"Touche pour commencer","level":"Niveau {n}","tip":"Glisse pour déplacer le gobelet","tear":"CRAAAC !","boss":"Le chef est là !","king":"LE GRAND CHEF !","win":"RÉUSSI !","lose":"RATÉ","winP":"Niveau {n} réussi. La route est de nouveau sûre.","loseP":"Remplis la bande de papier quand la route est libre et, quand ils approchent, vise la porte qui glisse au bon moment.","next":"Niveau suivant","again":"Rejouer","retry":"Réessayer"},"de":{"title":"Becherbatterie","start":"Tippen zum Starten","level":"Level {n}","tip":"Zieh, um den Becher zu bewegen","tear":"RATSCH!","boss":"Der Häuptling ist da!","king":"OBERHÄUPTLING!","win":"GESCHAFFT!","lose":"VERLOREN","winP":"Level {n} geschafft. Der Weg ist wieder sicher.","loseP":"Füll den Papierstreifen, solange der Weg frei ist, und triff das gleitende Tor im richtigen Moment, wenn sie nahe sind.","next":"Nächstes Level","again":"Nochmal spielen","retry":"Nochmal"},"it":{"title":"Batteria di bicchieri","start":"Tocca per iniziare","level":"Livello {n}","tip":"Trascina per muovere il bicchiere","tear":"STRAAAP!","boss":"È arrivato il capo!","king":"IL GRAN CAPO!","win":"FATTO!","lose":"FALLITO","winP":"Livello {n} superato. La strada è di nuovo sicura.","loseP":"Riempi la striscia di carta a strada libera e, quando si avvicinano, centra la porta che scorre al momento giusto.","next":"Livello successivo","again":"Gioca ancora","retry":"Riprova"},"hi":{"title":"कागज़ी कप की तोप","start":"शुरू करने के लिए टैप करो","level":"लेवल {n}","tip":"कप हिलाने के लिए खींचो","tear":"चर्रर्र!","boss":"सरदार आ गया!","king":"महासरदार!","win":"पूरा!","lose":"असफल","winP":"लेवल {n} पूरा। रास्ता फिर सुरक्षित है।","loseP":"रास्ता खाली हो तो कागज़ की पट्टी भरो, और वे पास आएँ तो खिसकते गेट पर सही समय पर गिराओ।","next":"अगला लेवल","again":"फिर खेलो","retry":"फिर कोशिश करो"}});
+const LANG=(()=>{const a=[];try{a.push(heaven.lang)}catch{}try{a.push(localStorage.getItem('adslop-lang'))}catch{}try{a.push(...(navigator.languages||[navigator.language]))}catch{}
+ for(const x of a){const l=String(x||'').toLowerCase(),b=l.split('-')[0],k=b==='zh'?(/hant|-tw|-hk|-mo/.test(l)?'zh-Hant':'zh-Hans'):b==='ar'&&l.endsWith('-eg')?'arz':({in:'id',fil:'tl'})[b]||b;if(Object.hasOwn(I18N,k))return k}return'en'})();
+const tr=(k,v={})=>(I18N[LANG][k]??I18N.en[k]??k).replace(/\{(\w+)\}/g,(_,n)=>v[n]??'');
+if(typeof document!=='undefined'){document.documentElement.lang=LANG;document.documentElement.dir=LANG.startsWith('ar')?'rtl':'ltr';if(I18N.en.title)document.title=tr('title');for(const e of document.querySelectorAll('[data-tr]'))e.textContent=tr(e.dataset.tr)}
+</script>
+<script id="logic">
+/* Game rules, no drawing. The screen is 360 wide and 720 tall. Above ground (y<GY) a gunner holds a road against a crowd of zombies that walks in from the right, with chiefs (knights) in it all the time and a few kings; the level is won when the last chief falls.
+   Below is a cave: the player slides a cup that drops one round after another. Rounds ("balls": they collide as circles) that cross a gate multiply, then everything rolls into the
+   pipe's mouth, rides the pipe up and becomes the gunner's ammo. Three ways to pour:
+   - the paper strip on the left ("net") holds everything back until NEED balls lie on it; then it tears and the lot falls through a stack of gates at once
+   - the two small gates on the right always work, for a little
+   - the big gate near the floor is worth the most but slides from side to side, so a drop has to be timed
+   - from the second level on a narrower, faster x1111 slides above it on the right half; a ball that hits both is worth 616 thousand
+   The numbers are the ad's: a cup of 100, five x35 under a strip that holds 10, x2 and x3 on the right, a sliding x555.
+   Every ball is a real one: x35 makes 35 and x555 makes 555, they push each other apart, pile up on the floor and pour into the pipe. All five x35 make
+   525 million, so past CAPB in the cave a ball stands for several (its count n). The fuller the cave, the smaller the balls, so that they fit. */
+const GY=212,X0=53,X1=307,XMIN=X0+64,BY=268,NX=[X0,141],NY=352,MOUTH=[161,201],MY=628,G=760,CAPB=2400,R=5.5,RMIN=2.5,TRIP=.9,CREW=74,DROP=.7,FAR=1500,EDGE=372,FEVER=1500,HIT=60;
+const NETG=[386,407,428,449,470],SIDE=[[386,2],[449,3]],SX=249,BIGY=540,BIGW=25,HUGEY=504,HUGEW=22;
+// what the gunner fires depends on how much is loaded: [more than, damage of one shot]. Red beans hit for a thousand, black beans for a million
+const RED=1e5,BLACK=1e8,DRAIN=.16,KV=33;
+// a drop every DROP seconds empties the cup after 70 seconds. The last chief of any level has fallen or reached the gunner by then, so 100 is always enough
+const LV=[
+ // boss: [second it walks into the picture, hit points, king?]. A king is twice as fast and far tougher. gap: seconds between zombies
+ {need:10,net:35,big:555,sp:60,hp:18,grow:.8,gap:.16,v:21,balls:100,boss:[[4.5,1300],[8,4.5e3],[11,2e4],[13.5,3e6],[16.5,9e6],[20,2.2e7,1],[24,1.6e7],[27,2e7],[30,2.4e7],[34,5.4e7,1]]},
+ {need:10,net:35,big:555,sp:80,huge:1111,sp2:105,hp:20,grow:.7,gap:.16,v:21,balls:100,boss:[[4,1300],[7.5,5e3],[10.5,2e4],[13,2e6],[16,6e6],[19,1.5e7,1],[23,1.1e7],[26,1.4e7],[29,1.6e7],[33,3.6e7,1],[38,1.5e7],[41,1.8e7],[46,4.8e7,1]]},
+ {need:10,net:35,big:555,sp:100,huge:1111,sp2:130,hp:24,grow:.8,gap:.14,v:22,balls:100,boss:[[3.5,1430],[7,5.6e3],[10,2.7e4],[12.5,3.4e6],[15,6.8e6],[18,1.47e7,1],[22,1.15e7],[25,1.31e7],[28,1.57e7],[32,3.15e7,1],[37,1.57e7],[40,1.77e7],[43,1.77e7],[47,3.55e7,1],[51.5,4.2e7,1]]}];
+const floorY=x=>x<MOUTH[0]?MY-(MOUTH[0]-x)*.36:x>MOUTH[1]?MY-(x-MOUTH[1])*.36:1e9;
+class Pour{
+ constructor(l=0,rnd=Math.random){this.L=LV[Math.min(l,LV.length-1)];this.r=rnd;this.t=0;this.state='play';this.endT=0;this.ev=[];
+  this.x=181;this.tx=181;this.cool=.6;this.left=this.L.balls;this.balls=[];this.net=0;this.need=this.L.need;this.torn=0;this.pipe=[];this.rad=R;this.ammo=60;this.fire=0;this.burn=0;
+  this.foes=[];this.spawn=0;this.sent=0;this.down=0;this.id=0;this.kills=0;this.bigX=175;this.shake=0;
+  // the crowd is already on its way: it reaches from the edge of the screen far off to the right
+  for(let x=300;x<FAR;x+=this.L.v*this.L.gap)this.zombie(x);this.chiefs()}
+ bigAt(t){const a=X0+BIGW+22,b=X1-BIGW-14,w=(b-a)*2,p=((t*this.L.sp+90)%w+w)%w;return a+(p<b-a?p:w-p)}
+ hugeAt(t){const a=NX[1]+HUGEW+14,b=X1-HUGEW-10,w=(b-a)*2,p=((t*this.L.sp2+40)%w+w)%w;return a+(p<b-a?p:w-p)}
+ zombie(x){const hp=Math.round(this.L.hp+this.L.grow*(this.t+Math.max(0,x-EDGE)/this.L.v));this.foes.push({id:this.id++,kind:'zombie',x:x+this.r()*14,y:GY-46+this.r()*40,hp,max:hp,v:this.L.v*(.94+this.r()*.12),hit:0})}
+ // every chief is put on the path so far out that it walks into the picture at its second
+ chiefs(){const L=this.L;while(this.sent<L.boss.length){const[at,hp,king]=L.boss[this.sent],v=king?KV:15,x=EDGE+20+v*(at-this.t);if(x>FAR+(king?300:0))return;this.sent++;this.foes.push({id:this.id++,kind:'boss',king:!!king,x,y:GY-22,hp,max:hp,v,hit:0,seen:false})}}
+ mult(b,m){const tot=b.n*m,k=Math.max(1,Math.min(tot,m,CAPB-this.balls.length+1)),chute=b.x<NX[1],s=k>60?1:.45;let left=tot;
+  // a small gate drops its balls in a clump, the big one throws them out like a fountain
+  for(let i=0;i<k;i++){const n=Math.floor(left/(k-i));left-=n;if(!i){b.n=n;continue}
+   const x=chute?X0+R+this.r()*(NX[1]-X0-4-R*2):b.x+(this.r()-.5)*(k>60?50:22);
+   this.balls.push({x,y:b.y+this.r()*(k>60?34:12),vx:(this.r()-.5)*380*s,vy:k>60&&!chute?-190+this.r()*420:b.vy*(.4+this.r()*.6),n,g:b.g,net:false})}}
+ // push overlapping balls apart, with a grid so that thousands stay cheap
+ apart(B){const n=B.length,r=this.rad,d=r*2,w=Math.ceil((X1-X0)/d)+3,h=Math.ceil((MY+20-GY)/d)+3,head=new Int32Array(w*h),next=new Int32Array(n),at=new Int32Array(n),dd=d*d,cap=r*.6;
+  for(let it=0;it<2;it++){head.fill(-1);
+   for(let i=0;i<n;i++){const b=B[i],q=Math.max(0,Math.min(w-1,1+((b.x-X0)/d|0)))+w*Math.max(0,Math.min(h-1,1+((b.y-GY)/d|0)));at[i]=q;next[i]=head[q];head[q]=i}
+   for(let i=0;i<n;i++){const b=B[i];for(let k=0;k<5;k++){const q=at[i]+(k===0?0:k===1?1:w+k-3);if(q>=w*h)continue;
+    for(let j=k?head[q]:next[i];j>=0;j=next[j]){const e=B[j],dx=e.x-b.x,dy=e.y-b.y,l=dx*dx+dy*dy;if(l>=dd)continue;
+     const m=Math.sqrt(l)||.01,o=Math.min(cap,(d-m)*.5),ux=l?dx/m:(i&1?1:-1),uy=l?dy/m:0;b.x-=ux*o;b.y-=uy*o;e.x+=ux*o;e.y+=uy*o}}}}}
+ roll(dt){const B=[];for(const b of this.balls)if(!b.net)B.push(b);
+  const want=Math.max(RMIN,Math.min(R,R*Math.pow(200/Math.max(1,B.length),.35)));this.rad+=(want-this.rad)*Math.min(1,dt*(want<this.rad?14:2.5));const r=this.rad;
+  for(const b of B){b.px=b.x;b.py=b.y;b.vy=Math.min(620,b.vy+G*dt);if(b.x>MOUTH[0]&&b.x<MOUTH[1]&&b.y>MY-16)b.vy=Math.max(b.vy,330);b.x+=b.vx*dt;b.y+=b.vy*dt;b.sx=b.x;b.sy=b.y}
+  if(B.length>1)this.apart(B);
+  for(const b of B){
+   // what the pushing moved becomes speed, a part of it, so that a pile flows but never explodes
+   b.vx=Math.max(-300,Math.min(300,b.vx*.995+(b.x-b.sx)/dt*.3));b.vy=Math.max(-260,Math.min(620,b.vy+(b.y-b.sy)/dt*.45));
+   if(b.x<X0+r){b.x=X0+r;b.vx=Math.abs(b.vx)*.4}if(b.x>X1-r){b.x=X1-r;b.vx=-Math.abs(b.vx)*.4}
+   // the post right of the strip
+   if(b.y>NY-14&&b.y<492){if(b.px>=NX[1]){if(b.x<NX[1]+4+r){b.x=NX[1]+4+r;b.vx=Math.abs(b.vx)*.4+14}}else if(b.x>NX[1]-4-r){b.x=NX[1]-4-r;b.vx=-Math.abs(b.vx)*.4}}
+   const f=floorY(b.x);if(b.y>f-r){b.y=f-r;b.vy=Math.min(0,b.vy);const d=b.x<MOUTH[0]?1:-1;b.vx+=(d*190-b.vx)*Math.min(1,dt*7)}}
+  for(const b of B){const y0=b.py,past=(Y,bit)=>{if(b.y<=Y||b.g>>bit&1)return false;b.g|=1<<bit;return y0<=Y};   // a gate counts once, on the way down
+   if(!this.torn&&b.x<NX[1]&&y0<=NY&&b.y>NY){b.net=true;b.x=X0+10+(this.net*29+this.r()*9)%(NX[1]-X0-24);b.y=NY-R-Math.floor(this.net/6)*7-this.r()*3;b.vx=b.vy=0;this.net+=b.n;this.ev.push({k:'net',left:this.need-this.net});
+    if(this.net>=this.need){this.torn=2.2;this.net=0;for(const q of this.balls)if(q.net){q.net=false;q.vy=20;q.vx=(this.r()-.5)*40}this.ev.push({k:'tear'})}continue}
+   if(b.x<NX[1])for(let j=0;j<5;j++){if(past(NETG[j],j)){this.mult(b,this.L.net);this.ev.push({k:'gate',j,x:b.x,y:b.y})}}
+   if(b.x>SX)for(let j=0;j<2;j++){if(past(SIDE[j][0],5+j)){this.mult(b,SIDE[j][1]);this.ev.push({k:'gate',j:5+j,x:b.x,y:b.y})}}
+   if(b.y>500)b.g|=127;   // a full cave can push balls back up into the gates from below: that never counts
+   if(this.L.huge&&past(HUGEY,8)&&Math.abs(b.x-this.hugeX)<HUGEW){this.mult(b,this.L.huge);this.ev.push({k:'big',x:b.x,y:b.y,huge:true})}
+   if(past(BIGY,7)&&Math.abs(b.x-this.bigX)<BIGW){this.mult(b,this.L.big);this.ev.push({k:'big',x:b.x,y:b.y})}}
+  let out=false;for(const b of B)if(b.y>MY+4&&b.x>MOUTH[0]-2&&b.x<MOUTH[1]+2){b.out=out=true;this.pipe.push({t:0,n:b.n,o:this.r(),r})}
+  if(out)this.balls=this.balls.filter(b=>!b.out)}
+ update(dt){this.t+=dt;
+  if(this.state!=='play'){this.endT+=dt;if(this.state==='win')for(const f of this.foes)f.x+=70*dt;return}
+  this.bigX=this.bigAt(this.t);if(this.L.huge)this.hugeX=this.hugeAt(this.t);
+  this.x+=Math.max(-520*dt,Math.min(520*dt,Math.max(XMIN,Math.min(X1-14,this.tx))-this.x));
+  if((this.cool-=dt)<=0&&this.left>0){this.cool+=DROP;this.left--;this.balls.push({x:this.x,y:BY+16,vx:0,vy:30,n:1,g:0,net:false});this.ev.push({k:'drop'})}
+  // balls
+  this.torn=Math.max(0,this.torn-dt);
+  for(let k=Math.max(1,Math.ceil(dt/.018)),i=0;i<k;i++)this.roll(dt/k);
+  for(let i=this.pipe.length-1;i>=0;i--){const p=this.pipe[i];if((p.t+=dt/TRIP)>=1){this.pipe.splice(i,1);this.ammo+=p.n;if(this.ammo>FEVER)this.burn=Math.max(this.burn,.12,Math.log(this.ammo/FEVER)/28);this.ev.push({k:'load',n:p.n})}}
+  // foes
+  const L=this.L;
+  for(this.spawn-=dt;this.spawn<=0;this.spawn+=L.gap)this.zombie(FAR);this.chiefs();
+  for(const f of this.foes){f.x-=f.v*(f.kind==='boss'&&!f.king&&f.x<290?.6:1)*dt;if(f.kind==='boss'&&!f.seen&&f.x<EDGE){f.seen=true;this.ev.push({k:'boss',king:f.king})}f.hit=Math.max(0,f.hit-dt*6)}
+  // the gunner: the more ammo waits, the heavier each shot. Past FEVER the heap burns down quickly; past RED and BLACK every shot is a bean
+  if((this.fire-=dt)<=0&&this.ammo>0&&this.foes.length){const A=this.ammo,bean=A>BLACK?2:A>RED?1:0,hot=A>FEVER,a=bean?Math.max(bean===2?1e6:1e3,Math.ceil(A*DRAIN)):Math.max(1,Math.ceil(A*(hot?this.burn:.045)));if(!hot)this.burn=0;this.fire=A>60?.075:.16;
+   const q=this.foes.filter(f=>f.x<(f.kind==='boss'?340:EDGE)).sort((p,s)=>p.x-s.x);if(q.length){this.ammo=Math.max(0,this.ammo-a);let d=bean===2?1e6:bean?1e3:Math.min(HIT,a);this.ev.push({k:'shot',a,bean,x:q[0].x,y:q[0].y,big:q[0].kind==='boss'});
+    for(const f of q){const h=Math.min(d,f.hp);f.hp-=h;f.hit=1;d-=h;if(f.kind!=='boss')f.x+=Math.min(3,h*.12);if(d<=0)break}}else this.fire=.05}
+  for(let i=this.foes.length-1;i>=0;i--){const f=this.foes[i];if(f.hp>0)continue;this.foes.splice(i,1);this.kills++;this.ev.push({k:'kill',x:f.x,y:f.y,boss:f.kind==='boss',king:f.king});if(f.kind==='boss'&&++this.down===L.boss.length){this.state='win';this.ev.push({k:'win'});return}}
+  if(this.foes.some(f=>f.x<CREW+(f.kind==='boss'?26:14))){this.state='lose';this.ev.push({k:'lose'})}}}
+/* Plays by itself. It pours into the net when there is time to fill it before anything gets close; otherwise it times its drops onto the big sliding gate. */
+const BOT=g=>{const near=Math.min(999,...g.foes.map(f=>f.x-(f.kind==='boss'?20:0)));if(g.need-g.net<=(near-105)/17)return XMIN+2;
+ const x=g.bigAt(g.t+.72+Math.max(0,g.cool));return x<151?181:x};
+</script>
+<script>
+/* Drawing, in the ad's look: a daytime autumn road above, brown rock below, small figures in pixel art and everything in the cave with a dark outline. The scenery and the pipe
+   never change, so they are painted once into a picture. The figures are built from little rectangles in sprite(), which also puts the outline round them. */
+const $=id=>document.getElementById(id),cv=$('c'),c=cv.getContext('2d'),TAU=Math.PI*2,rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>v<a?a:v>b?b:v,mix=(a,b,k)=>a+(b-a)*k;
+let DEMO=location.hash==='#demo';
+let S=1,OX=0,OY=0,DPR=1,bg=null,T=0,FD=0,game,level=0,playing=DEMO,endShown=false,ready=false,parts=[],nums=[],recoil=0,side=0,shake=0,sag=0,flash=[],bigF=0,hugeF=0,toast=null,drag=null,cupA=0,kick=0;const keys=new Set();
+// the ad opens on a close-up of the x555 gate and pulls back to the whole field. t<0: waiting for the tap
+let intro=DEMO?null:{t:-1,hit:false,pic:null};const HITAT=.6,PULL=.75,INTRO=2.1,ZOOM=3;
+const INK='#140d10',WOOD='#c17f4c',FONT='"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif',NF='"Arial Rounded MT Bold","Arial Black",'+FONT;
+const GX=55,FEET=172,MUZ=[84,157],PIPEX=26,RISE=181,YB=690;   // gunner, muzzle, the pipe's two uprights and its bottom
+let sd=7;const sr=(a=0,b=1)=>{sd=sd*16807%2147483647;return a+sd/2147483647*(b-a)};
+const rr=(g,x,y,w,h,r)=>{g.beginPath();g.roundRect(x,y,w,h,r)};
+const poly=(g,p)=>{g.beginPath();for(let i=0;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.closePath()};
+// numbers get the ad's fat rounded figures, words the page's typeface
+const txt=(g,s,x,y,size,fill='#fff',line=INK)=>{g.font=`800 ${size}px ${/^[\dX.KMBTQ\/! ]+$/.test(s)?NF:FONT}`;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=size*.26;g.strokeStyle=line;g.strokeText(s,x,y);g.fillStyle=fill;g.fillText(s,x,y)};
+const sheet=(w,h)=>{const m=document.createElement('canvas');m.width=Math.max(1,Math.ceil(w));m.height=Math.max(1,Math.ceil(h));return m};
+function resize(){DPR=Math.min(devicePixelRatio||1,2);const w=innerWidth,h=innerHeight;cv.width=w*DPR;cv.height=h*DPR;cv.style.width=w+'px';cv.style.height=h+'px';S=Math.min(w/360,h/720);OX=(w-360*S)/2;OY=(h-720*S)*.4;paint();rounds();if(intro)intro.pic=closeUp()}
+addEventListener('resize',resize);
+
+/* ---- pixel figures ---- */
+const sprite=(w,h,f)=>{const m=sheet(w,h),g=m.getContext('2d');f((x,y,a,b,col)=>{g.fillStyle=col;g.fillRect(x,y,a,b)});
+ const d=g.getImageData(0,0,w,h),a=d.data,on=new Uint8Array(w*h);for(let i=0;i<w*h;i++)on[i]=a[i*4+3]?1:0;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(!on[i]&&((x>0&&on[i-1])||(x<w-1&&on[i+1])||(y>0&&on[i-w])||(y<h-1&&on[i+w]))){a[i*4]=20;a[i*4+1]=13;a[i*4+2]=16;a[i*4+3]=255}}
+ g.putImageData(d,0,0);return m};
+const whiten=o=>{const m=sheet(o.width,o.height),g=m.getContext('2d');g.drawImage(o,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#fff';g.fillRect(0,0,m.width,m.height);return m};
+// the size of one art pixel, rounded to whole screen pixels so that they all come out equal
+const pix=u=>Math.max(1,Math.round(u*S*DPR))/(S*DPR);
+const spr=(m,x,y,u,flip)=>{const w=m.width*u,h=m.height*u;if(flip){c.save();c.translate(x,0);c.scale(-1,1);c.drawImage(m,-w/2,y-h,w,h);c.restore()}else c.drawImage(m,x-w/2,y-h,w,h)};
+// the gunner: a big battered hat, white moustache, red scarf, brown waistcoat
+const GUNNER=sprite(34,34,p=>{p(12,28,4,4,'#4a3a44');p(18,28,4,4,'#3b2d37');p(11,31,5,2,'#6b3f26');p(18,31,5,2,'#6b3f26');
+ p(10,21,13,7,'#7d5033');p(10,21,3,7,'#94623e');p(15,21,5,7,'#c79a74');p(10,27,13,1,'#3a2420');p(15,27,3,1,'#f0c544');
+ p(11,13,12,7,'#f4d2b0');p(21,14,2,5,'#dfb08c');p(9,13,2,6,'#3a2226');p(15,14,3,1,'#3a2226');p(20,14,3,1,'#3a2226');p(16,15,1,2,'#140d10');p(21,15,1,2,'#140d10');p(14,18,9,2,'#f3efe8');p(13,19,2,1,'#f3efe8');
+ p(11,20,12,2,'#c4432f');p(10,21,3,2,'#9b2f24');
+ p(10,3,13,8,'#6f3936');p(11,2,4,1,'#6f3936');p(18,2,4,1,'#6f3936');p(11,3,3,6,'#8d504a');p(20,4,3,6,'#582b2c');p(10,9,13,2,'#33191d');
+ p(5,11,24,2,'#7a413c');p(7,13,20,1,'#46232a');p(3,9,3,3,'#7a413c');p(28,9,3,3,'#643230')});
+const GUN=sprite(20,10,p=>{p(1,4,6,3,'#94623e');p(6,4,3,3,'#f4d2b0');p(7,6,2,3,'#5a3522');p(8,3,5,3,'#8088a0');p(9,4,2,1,'#4c5266');p(12,3,7,2,'#d3d9e6');p(12,5,5,1,'#8088a0');p(17,2,1,1,'#d3d9e6')});
+const AMMO=sprite(30,20,p=>{p(11,1,8,1,'#5c7a50');p(11,2,1,3,'#5c7a50');p(18,2,1,3,'#5c7a50');p(1,5,28,3,'#54774c');p(1,5,28,1,'#6f9562');p(2,8,26,10,'#3c5a38');p(2,16,26,2,'#2c4429');p(13,6,4,3,'#a9ad68');p(4,10,22,7,'#1c2a1a');
+ ['.##.#..##..#.##.','#..#####.####..#','#############..#','#..##..##..##..#','#..##..##..#.##.'].forEach((r,y)=>[...r].forEach((q,x)=>{if(q==='#')p(5+x+(x>>2),11+y,1,1,'#ece34c')}))});
+// a zombie: head like a green box, yellow eyes, rags. Six steps of the walk, and all of them again in white for a hit
+const ZOM=[0,1,1,0,-1,-1].map((s,i)=>sprite(20,24,p=>{const b=i%3===1?1:0;
+ p(6+s,18,3,s>0?3:4,'#3d7f6b');p(11-s,18,3,s<0?3:4,'#316857');
+ p(6,13+b,9,5,'#8f2733');p(6,16+b,9,2,'#641a26');p(8,18,2,1,'#8f2733');p(13,18,1,1,'#641a26');
+ p(4,2+b,12,11,'#4c9a80');p(5,1+b,9,1,'#5fb294');p(4,2+b,10,2,'#5fb294');p(4,11+b,12,2,'#3a7c67');p(13,3+b,3,8,'#6f3a30');p(14,5+b,2,4,'#8d4c3c');p(16,6+b,2,3,'#4c9a80');
+ p(5,6+b,2,3,'#f2ea55');p(10,6+b,2,3,'#f2ea55');p(5,7+b,1,1,'#140d10');p(10,7+b,1,1,'#140d10');p(7,8+b,2,2,'#3a7c67');p(5,11+b,6,1,'#1c332c');p(6,11+b,1,1,'#e8e2c8');p(9,11+b,1,1,'#e8e2c8');p(7,3+b,1,1,'#2f6655');p(11,4+b,1,1,'#2f6655');
+ p(2,14+s,4,3,'#5fb294');p(15,14-s,3,3,'#3d7f6b')})),ZOMW=ZOM.map(whiten);
+// the chief: a blue-faced knight in a steel hood with bone horns. The king wears purple, gold and a crown
+const knight=(K,s)=>sprite(52,52,p=>{const[A,B,D,F,G,H]=K?['#8c5ad6','#b98cf2','#57309c','#d13f8e','#8f2362','#f3c13a']:['#5d617b','#8b90ae','#40435a','#2a70c4','#1a4c92','#9a604b'],W='#f6f1e6',w='#c9c2b6',l=s?2:0;
+ p(18+l,42,6,6-(s?2:0),F);p(28-l,42,6,s?6:4,G);p(17+l,s?44:46,7,3,D);p(28-l,s?46:44,7,3,D);
+ p(18,27,16,12,A);p(19,27,9,10,K?'#ffe08a':'#b4b9d0');p(26,28,2,9,K?'#d9a52c':'#8b90ae');p(17,37,18,2,'#6d4032');p(24,37,3,2,'#f0c544');p(17,39,18,4,D);p(20,39,2,4,A);p(28,39,2,4,A);
+ p(33,26,6,5,H);p(34,31,5,7,F);p(35,36,5,4,G);
+ p(11,8,4,3,H);p(8,5,5,4,W);p(7,4,3,3,W);p(8,8,3,1,w);p(37,8,4,2,H);p(40,5,3,4,H);p(42,2,6,5,W);p(44,6,4,1,w);p(38,14,4,3,H);p(41,14,6,4,W);p(43,17,4,1,w);p(37,21,4,2,H);p(40,22,5,4,W);
+ p(15,7,22,19,A);p(18,4,16,3,A);p(21,3,10,1,A);p(18,5,8,12,B);p(20,4,4,2,B);p(32,7,5,19,D);p(14,15,3,12,B);p(35,15,3,12,D);p(16,14,18,1,D);
+ p(18,15,15,11,F);p(18,23,15,3,G);p(20,17,4,4,'#ffee6b');p(27,17,4,4,'#ffee6b');p(21,18,2,3,'#140d10');p(28,18,2,3,'#140d10');p(19,16,5,1,G);p(27,16,5,1,G);p(24,20,3,3,G);p(21,24,9,1,'#0d2348');p(22,23,1,1,W);p(28,23,1,1,W);
+ if(K){p(17,2,18,3,'#ffd23d');for(const x of[17,22,27,32])p(x,0,3,2,'#ffd23d');p(22,3,2,1,'#e8262a');p(29,3,2,1,'#e8262a')}});
+const KNIGHT=[false,true].map(K=>[0,1].map(s=>knight(K,s)));
+// his axe points left; it turns round the fist at (31,12)
+const AXE=[false,true].map(K=>sprite(42,24,p=>{const e=K?'#fff0b0':'#eef2fa',m=K?'#e0a92e':'#8b90ae',d=K?'#7a4a12':'#40435a';p(9,11,28,2,'#5a3c38');p(9,11,28,1,'#7d5850');p(35,10,3,4,m);p(9,7,6,10,d);p(7,4,10,4,m);p(7,16,10,4,m);p(5,1,14,3,e);p(6,4,3,2,e);p(16,4,2,2,e);p(5,20,14,3,e);p(6,18,3,2,e);p(16,18,2,2,e);p(4,11,3,2,e);p(28,9,6,6,K?'#d13f8e':'#2a70c4');p(28,13,6,2,K?'#8f2362':'#1a4c92')}));
+const SKULL=sprite(13,13,p=>{p(2,1,9,7,'#fff0a0');p(3,8,7,3,'#fff0a0');p(3,4,3,3,'#6b5a1c');p(7,4,3,3,'#6b5a1c');p(6,7,1,1,'#6b5a1c');p(5,9,1,2,'#6b5a1c');p(7,9,1,2,'#6b5a1c')});
+
+/* ---- a round: brass case, orange tip. Tip down at angle 0; 32 turned copies are kept ready, because thousands are drawn every frame ---- */
+function roundShape(g){const body=()=>{g.beginPath();g.moveTo(-5,-7);g.lineTo(5,-7);g.lineTo(5,2);g.quadraticCurveTo(5,6.6,0,8.6);g.quadraticCurveTo(-5,6.6,-5,2);g.closePath()};
+ body();g.fillStyle='#f6b22e';g.fill();g.save();g.clip();g.fillStyle='#ffd768';g.fillRect(-3.6,-8,2.6,18);g.fillStyle='#d98a17';g.fillRect(2.6,-8,3,18);g.fillStyle='#f0701c';g.fillRect(-6,2,12,8);g.fillStyle='#ff9a45';g.fillRect(-3.4,2,2.6,6);g.fillStyle='#8f4d10';g.fillRect(-6,1.4,12,1);g.restore();
+ g.strokeStyle=INK;g.lineWidth=1.3;g.lineJoin='round';body();g.stroke();rr(g,-5.8,-8.6,11.6,3.2,1);g.fillStyle='#ffc742';g.fill();g.stroke()}
+const NR=32,CELL=22;let roundPic=null,cell=1;
+function rounds(){cell=Math.min(96,Math.ceil(CELL*S*DPR));roundPic=sheet(cell*NR,cell);const g=roundPic.getContext('2d'),k=cell/CELL;for(let i=0;i<NR;i++){g.setTransform(k,0,0,k,(i+.5)*cell,cell/2);g.rotate(i/NR*TAU);roundShape(g)}}
+const roundAt=(x,y,a,s=1)=>{const i=((Math.round(a/TAU*NR)%NR)+NR)%NR,w=CELL*s;c.drawImage(roundPic,i*cell,0,cell,cell,x-w/2,y-w/2,w,w)};
+// red beans (over 100K loaded, a thousand a hit) and black beans (over 100M, a million a hit)
+const beanPic=[['#ffb0a0','#e0202c','#7c0716'],['#a9a4c4','#2b2636','#08060d']].map(([hi,mid,lo])=>{const m=sheet(72,72),g=m.getContext('2d');g.scale(4.5,4.5);g.translate(8,8);g.rotate(-.35);const shape=()=>{g.beginPath();g.moveTo(-6.4,-.6);g.bezierCurveTo(-6.4,-6,6.4,-6,6.4,-.6);g.bezierCurveTo(6.4,4.6,2.6,5,1.4,2.9);g.quadraticCurveTo(0,1.4,-1.4,2.9);g.bezierCurveTo(-2.6,5,-6.4,4.6,-6.4,-.6);g.closePath()};
+ const q=g.createRadialGradient(-2.4,-2.6,.4,0,-.6,7);q.addColorStop(0,hi);q.addColorStop(.4,mid);q.addColorStop(1,lo);shape();g.fillStyle=q;g.fill();g.strokeStyle=INK;g.lineWidth=1.3;g.stroke();g.fillStyle='rgba(255,255,255,.75)';g.beginPath();g.ellipse(-2.6,-2.6,1.7,.8,-.4,0,TAU);g.fill();return m});
+const TRAIL=['','rgba(255,50,50,.9)','rgba(150,80,255,.95)'];
+const beanOf=a=>a>BLACK?2:a>RED?1:0;
+const bean=(k,x,y,s=1)=>k?c.drawImage(beanPic[k-1],x-10*s,y-10*s,20*s,20*s):roundAt(x,y,-Math.PI/2,s*.8);
+// 1234 -> 1.2K, 52521875 -> 53M
+const big=n=>{n=Math.floor(n);let u=0;while(n>=1000&&u<5){n/=1000;u++}return(u&&n<9.95?n.toFixed(1):String(Math.round(n)))+['','K','M','B','T','Q'][u]};
+
+/* ---- the still picture ---- */
+const PUFF=[[-.62,.1,.36],[-.3,-.2,.42],[.08,-.32,.44],[.42,-.16,.42],[.68,.12,.33],[-.05,.12,.5],[-.4,.26,.33],[.36,.26,.35]];
+function puff(g,x,y,w){const pass=(dx,dy,k,add,col)=>{g.fillStyle=col;for(const[a,b,r]of PUFF){g.beginPath();g.ellipse(x+a*w+dx*w,y+b*w+dy*w,r*w*k+add,r*w*k*.82+add,0,0,TAU);g.fill()}};
+ pass(0,0,1,1.5,INK);pass(0,0,1,0,'#c65f10');pass(-.03,-.06,.88,0,'#e27a1b');pass(-.07,-.14,.6,0,'#f2952f');
+ g.lineWidth=1;g.lineCap='round';for(let i=0;i<w*.7;i++){const a=sr(0,TAU),r=sr(0,.7)*w,px=x+Math.cos(a)*r,py=y+Math.sin(a)*r*.5;g.strokeStyle=i%3?'#a84c0a':'#ffb255';g.beginPath();g.moveTo(px-2,py);g.quadraticCurveTo(px,py-2.2,px+2,py);g.stroke()}}
+function tree(g,x,y,w){const B=138;g.strokeStyle=INK;g.lineJoin='round';g.lineWidth=2;
+ for(const[a,b]of[[-.8,1.25],[.86,.95]]){g.strokeStyle=INK;g.lineWidth=4;g.beginPath();g.moveTo(x,y+b*w+12);g.lineTo(x+a*w*.8,y+b*w);g.stroke();g.strokeStyle='#6b5142';g.lineWidth=2;g.stroke()}
+ g.strokeStyle=INK;g.lineWidth=2;g.fillStyle='#6b5142';poly(g,[x-3.6,y,x+3.6,y,x+4.6,B-10,x+7.5,B,x-7.5,B,x-4.6,B-10]);g.fill();g.stroke();g.fillStyle='#4e392f';poly(g,[x+.8,y,x+3,y,x+4,B-9,x+6,B-1,x+1,B-1]);g.fill();g.fillStyle='#86695a';g.fillRect(x-3,y+w*.4,1.4,B-y-w*.4-12);
+ puff(g,x-.86*w,y+1.25*w,w*.36);puff(g,x+.9*w,y+.92*w,w*.4);puff(g,x,y,w)}
+function paint(){bg=sheet(cv.width,cv.height);const g=bg.getContext('2d'),k=S*DPR;g.setTransform(k,0,0,k,OX*DPR,OY*DPR);sd=7;
+ const L=-OX/S,Rt=360+OX/S,Tp=-OY/S,B=720+(innerHeight-OY-720*S)/S+2,RT=136;
+ // sky, clouds, hills
+ let q=g.createLinearGradient(0,Tp,0,RT);q.addColorStop(0,'#4fa6de');q.addColorStop(.55,'#86cbec');q.addColorStop(1,'#d6f0f4');g.fillStyle=q;g.fillRect(L,Tp,Rt-L,RT-Tp);
+ for(let o=Math.floor(L/360)*360;o<Rt;o+=360){for(const[x,y,s,col]of[[70,30,1.3,'rgba(255,255,255,.22)'],[290,22,1.5,'rgba(255,255,255,.22)'],[190,88,1.6,'rgba(235,249,253,.8)'],[20,96,1.2,'rgba(235,249,253,.8)'],[345,94,1.3,'rgba(235,249,253,.8)']]){g.fillStyle=col;g.beginPath();for(const[a,b,r]of[[-26,4,14],[-8,-5,18],[14,-1,16],[32,6,11]]){g.moveTo(o+x+a*s+r*s,y+b*s);g.arc(o+x+a*s,y+b*s,r*s,0,TAU)}g.fill()}}
+ for(const[y,a,f,ph,col,lit]of[[112,9,.021,1.1,'#aaa02a','#bdb236'],[122,7,.03,3.4,'#968a20','#a69a2a']]){const at=x=>y-a*Math.sin(x*f+ph)-a*.4*Math.sin(x*f*2.3);g.fillStyle=col;g.beginPath();g.moveTo(L,RT+4);for(let x=L;x<Rt+6;x+=6)g.lineTo(x,at(x));g.lineTo(Rt+6,RT+4);g.fill();g.strokeStyle='#5d5514';g.lineWidth=1;g.beginPath();for(let x=L;x<Rt+6;x+=6)g.lineTo(x,at(x));g.stroke();g.strokeStyle=lit;g.lineWidth=2.5;g.beginPath();for(let x=L;x<Rt+6;x+=6)g.lineTo(x,at(x)+2.4);g.stroke()}
+ // the autumn trees stand along the far edge of the road
+ for(let o=Math.floor(L/376)*376;o<Rt+40;o+=376)for(const[x,y,w]of[[4,68,25],[160,80,27],[233,80,27],[117,64,25],[352,62,25],[41,50,30],[80,47,31],[275,49,31],[315,48,30]])tree(g,o+x,y,w);
+ // the road: bright grass edge, two tones, a broken line
+ q=g.createLinearGradient(0,RT,0,GY);q.addColorStop(0,'#a68f22');q.addColorStop(.45,'#988120');q.addColorStop(1,'#836b20');g.fillStyle=q;g.fillRect(L,RT,Rt-L,GY+4-RT);
+ g.fillStyle='#c3ab25';g.fillRect(L,RT,Rt-L,5);g.fillStyle='#8a761b';g.fillRect(L,RT+5,Rt-L,1);
+ for(let x=L;x<Rt;x+=sr(4,13)){g.fillStyle=sr()>.5?'#c3ab25':'#d8c03c';poly(g,[x-2,RT+1,x-2.6,RT-sr(2,4),x,RT-1,x+1.6,RT-sr(2,5),x+3,RT+1]);g.fill()}
+ g.fillStyle='#b19a27';g.fillRect(L,167,Rt-L,4);g.fillStyle='#b8a130';for(let x=Math.floor(L/36)*36+8;x<Rt;x+=36)g.fillRect(x,174,26,4);
+ // the cave: dark brown rock in big soft shapes, a crack and two leaves
+ q=g.createLinearGradient(0,GY,0,B);q.addColorStop(0,'#2f1d15');q.addColorStop(.35,'#432a1d');q.addColorStop(1,'#4d3223');g.fillStyle=q;g.fillRect(L,GY,Rt-L,B-GY);
+ g.fillStyle='#38231a';g.beginPath();g.moveTo(L,GY);g.lineTo(L,330);for(const[x,y,cx,cy]of[[118,276,60,330],[196,352,150,214],[262,404,220,404],[Rt,360,320,404]])g.quadraticCurveTo(cx,cy,x,y);g.lineTo(Rt,GY);g.fill();
+ g.fillStyle='#543726';g.beginPath();g.moveTo(X0,470);g.quadraticCurveTo(110,360,170,420);g.quadraticCurveTo(210,470,X1,452);g.lineTo(X1,560);g.lineTo(X0,560);g.fill();
+ q=g.createLinearGradient(0,440,0,570);q.addColorStop(0,'rgba(74,47,33,0)');q.addColorStop(1,'#4a2f21');g.fillStyle=q;g.fillRect(X0,430,X1-X0,140);
+ const slab=(p,a,b)=>{g.fillStyle=a;poly(g,p);g.fill();g.strokeStyle='rgba(28,15,10,.5)';g.lineWidth=1.2;g.stroke();g.fillStyle=b;poly(g,[p[0],p[1],p[2],p[3],(p[2]+p[4])/2,(p[3]+p[5])/2,(p[0]+p[4])/2,(p[1]+p[5])/2]);g.fill()};
+ slab([252,478,276,466,308,480,296,532,262,540,244,520],'#5f4230','#6b4b37');slab([56,500,92,488,128,520,110,560,56,556],'#5a3c2a','#654531');slab([214,664,262,648,300,690,286,740,226,728],'#5e412f','#694936');slab([70,640,104,630,132,650,120,664,76,662],'#5a3d2b','#664733');slab([222,560,250,552,262,586,230,596],'#573a29','#614330');
+ g.fillStyle='#1d110c';poly(g,[191,276,187,360,176,440,160,500,176,560,184,612,172,560,155,501,171,438,183,356]);g.fill();
+ for(const[x,y,a,s]of[[151,520,.55,1.15],[139,521,-.3,.85]]){g.save();g.translate(x,y);g.rotate(a);g.scale(s,s);g.fillStyle='#a69c26';g.strokeStyle=INK;g.lineWidth=1;g.beginPath();g.moveTo(0,10);g.quadraticCurveTo(-9,-2,0,-11);g.quadraticCurveTo(9,-2,0,10);g.fill();g.stroke();g.fillStyle='#c9bd3a';g.beginPath();g.moveTo(0,8);g.quadraticCurveTo(-7,-2,0,-9);g.fill();g.restore()}
+ for(const[a,b]of[[X0,X0+34],[X1,X1-26]]){q=g.createLinearGradient(a,0,b,0);q.addColorStop(0,'rgba(20,10,8,.55)');q.addColorStop(1,'rgba(20,10,8,0)');g.fillStyle=q;g.fillRect(Math.min(a,b),GY,Math.abs(b-a),B-GY)}
+ q=g.createLinearGradient(0,GY,0,GY+60);q.addColorStop(0,'rgba(14,8,6,.75)');q.addColorStop(1,'rgba(14,8,6,0)');g.fillStyle=q;g.fillRect(L,GY,Rt-L,60);
+ // plain brown walls, and the two thick boards everything rolls down
+ g.fillStyle=WOOD;g.strokeStyle=INK;g.lineWidth=2;g.fillRect(L,GY+14,X0-L,B-GY);g.fillRect(X1,GY+14,Rt-X1,B-GY);g.beginPath();g.moveTo(X0,GY+14);g.lineTo(X0,B);g.moveTo(X1,B);g.lineTo(X1,GY+14);g.lineTo(Rt,GY+14);g.stroke();g.fillStyle='#a96b3d';g.fillRect(X0-6,GY+15,5,B);g.fillStyle='#d3935f';g.fillRect(X1+1,GY+15,3,B);
+ const board=(x0,x1)=>{const y0=floorY(x0),y1=floorY(x1),d=x1>x0?1:-1,nx=-.34*d*32,ny=.94*32;g.fillStyle='#b87745';poly(g,[x0,y0,x1,y1,x1+nx,y1+ny,x0,y0+34]);g.fill();g.fillStyle='#cf8f5b';poly(g,[x0,y0,x1,y1,x1+nx*.14,y1+4,x0,y0+4.6]);g.fill();g.strokeStyle=INK;g.lineWidth=1.8;poly(g,[x0,y0,x1,y1,x1+nx,y1+ny,x0,y0+34]);g.stroke()};
+ board(X0,MOUTH[0]-6);board(X1,MOUTH[1]+6);
+ post(g,NX[1]-4,NY-14,8,492-NY+14);
+ // the grass lip hangs over the edge of the cave
+ g.fillStyle='#a08d1f';g.strokeStyle=INK;g.lineWidth=2;g.beginPath();g.moveTo(L-4,GY-7);sd=99;for(let x=L-4;x<Rt+8;x+=sr(4,9))g.lineTo(x,GY+3+sr(0,6));g.lineTo(Rt+8,GY-7);g.fill();g.beginPath();sd=99;for(let x=L-4;x<Rt+8;x+=sr(4,9))g.lineTo(x,GY+3+sr(0,6));g.stroke();
+ g.fillStyle='#b9a42a';g.fillRect(L,GY-8,Rt-L,3);for(let x=L;x<Rt;x+=sr(18,40)){g.fillStyle='#c9b43a';g.fillRect(x,GY-3,sr(8,20),1.6)}
+ g.imageSmoothingEnabled=false;g.drawImage(PIPE,0,180,PIPE.width*2,PIPE.height*2)}
+function post(g,x,y,w,h){g.fillStyle=WOOD;g.fillRect(x,y,w,h);g.fillStyle='#d99a66';g.fillRect(x,y,2,h);g.strokeStyle=INK;g.lineWidth=1.8;g.strokeRect(x,y,w,h)}
+// the pipe is drawn in pixels two units wide: every pixel's distance from the middle of the bent tube picks its green
+const PIPE=(()=>{const m=sheet(108,268),g=m.getContext('2d'),r=26,cy=YB-r;
+ for(let j=0;j<268;j++)for(let i=0;i<108;i++){const x=i*2+1,y=181+j*2;let d=99;
+  if(y<=cy){if(y>190&&Math.abs(x-PIPEX)<21)d=x-PIPEX;else if(y>MY+10&&Math.abs(x-RISE)<21)d=RISE-x}
+  else if(x<PIPEX+r)d=r-Math.hypot(x-PIPEX-r,y-cy);else if(x>RISE-r)d=r-Math.hypot(x-RISE+r,y-cy);else d=YB-y;
+  if(Math.abs(d)>20.5)continue;
+  g.fillStyle=Math.abs(d)>18?INK:d<-13?'#3f7f0d':d<-5?'#5da314':d<2?'#74bf1b':d<11?'#c4ee48':d<15?'#8fd026':'#4c900f';g.fillRect(i,j,1,1)}
+ // joints at the two bends
+ g.fillStyle='#3f7f0d';for(let i=0;i<8;i++){g.fillRect(15+i,cy/2-90+9-i,1,1);g.fillRect(88-i,cy/2-90+9-i,1,1)}
+ const rim=(x,y,w)=>{g.fillStyle=INK;g.fillRect(x,y,w,7);g.fillStyle='#74bf1b';g.fillRect(x+1,y+1,w-2,5);g.fillStyle='#4c900f';g.fillRect(x+1,y+1,5,5);g.fillStyle='#c4ee48';g.fillRect(x+w-14,y+1,9,5);g.fillStyle='#e4ff8a';g.fillRect(x+w-13,y+1,7,1);g.fillStyle='#2c5a0a';g.fillRect(x+3,y+7,w-6,1)};
+ rim(0,1,27);rim(76,(MY+2-180)/2,29);return m})();
+const PATH=[[RISE,MY+6],[RISE,676],[171,690],[40,690],[PIPEX,676],[PIPEX,186]];
+const LENS=PATH.slice(1).map((p,i)=>Math.hypot(p[0]-PATH[i][0],p[1]-PATH[i][1])),WHOLE=LENS.reduce((a,b)=>a+b,0);
+// a point of the pipe and the way a round points there
+const along=t=>{let d=t*WHOLE,i=0;while(i<LENS.length-1&&d>LENS[i])d-=LENS[i++];const k=d/LENS[i],a=PATH[i],b=PATH[i+1],dx=b[0]-a[0],dy=b[1]-a[1];return[a[0]+dx*k,a[1]+dy*k,Math.atan2(-dx,dy)]};
+
+/* ---- moving things ---- */
+const star=(x,y,r,a,n,col)=>{c.fillStyle=col;c.beginPath();for(let i=0;i<n*2;i++){const q=a+i*Math.PI/n,d=i%2?r*.28:r*(.65+.35*Math.abs(Math.sin(i*2.7)));c.lineTo(x+Math.cos(q)*d,y+Math.sin(q)*d)}c.fill()};
+function gate(x,y,w,h,s,col,hue,f){if(hue!==null){const o=c.createRadialGradient(x,y,4,x,y,52);o.addColorStop(0,`hsla(${hue},95%,62%,.6)`);o.addColorStop(1,`hsla(${hue},95%,62%,0)`);c.fillStyle=o;c.fillRect(x-52,y-52,104,104)}
+ c.fillStyle=col;c.fillRect(x-w/2,y-h/2,w,h);c.fillStyle='rgba(255,255,255,.2)';c.fillRect(x-w/2,y-h/2,w,2.5);c.fillStyle='rgba(0,0,0,.22)';c.fillRect(x-w/2,y+h/2-2.5,w,2.5);if(f>0){c.globalAlpha=Math.min(1,f);c.fillStyle='#fff';c.fillRect(x-w/2,y-h/2,w,h);c.globalAlpha=1}
+ c.strokeStyle=INK;c.lineWidth=1.4;c.strokeRect(x-w/2,y-h/2,w,h);txt(c,s,x,y+.5,h*.8*(1+f*.25))}
+// a hand holds the paper cup on its side; every round that leaves makes it nod. x is where the round falls. Empty or beaten, the cup is set upright again
+function cup(x,n){const cx=x-36,cy=BY-8,up=cupA<.5,SK='#f4b094',SH='#8a4a38';c.lineJoin='round';c.lineCap='round';
+ if(!up){c.fillStyle='#e59c80';c.strokeStyle=SH;c.lineWidth=1.2;for(let i=0;i<3;i++){c.beginPath();c.ellipse(cx-10+i*8,cy+18+i*.6,5,5.5,0,0,TAU);c.fill();c.stroke()}}
+ c.save();c.translate(cx,cy);c.rotate(cupA*1.5+kick*.12);const q=c.createLinearGradient(-20,0,21,0);q.addColorStop(0,'#ffffff');q.addColorStop(.6,'#f1f1f3');q.addColorStop(1,'#cfcfd6');
+ poly(c,[-21,-29,21,-29,16.5,29,-16.5,29]);c.fillStyle=q;c.fill();c.strokeStyle=INK;c.lineWidth=1.8;c.stroke();c.strokeStyle='rgba(120,120,135,.45)';c.lineWidth=1.2;c.beginPath();c.moveTo(-17,24);c.lineTo(17,24);c.stroke();
+ c.fillStyle='#fff';c.strokeStyle=INK;c.lineWidth=1.8;c.beginPath();c.ellipse(0,-29,22.5,6.4,0,0,TAU);c.fill();c.stroke();c.fillStyle='#74747c';c.beginPath();c.ellipse(0,-29,18.8,4.4,0,0,TAU);c.fill();c.fillStyle='#55555d';c.beginPath();c.ellipse(0,-28,15,2.6,0,0,TAU);c.fill();c.restore();
+ c.fillStyle=SK;c.strokeStyle=SH;c.lineWidth=1.4;
+ if(up){c.fillStyle='#f07a22';c.strokeStyle=INK;rr(c,cx-66,cy-5,34,21,4);c.fill();c.stroke();c.fillStyle=SK;c.strokeStyle=SH;rr(c,cx-36,cy-4,22,19,8);c.fill();c.stroke();for(let i=0;i<3;i++){rr(c,cx-22,cy-5+i*7,19,6.6,3.3);c.fill();c.stroke()}}
+ else{const y=GY+7;c.beginPath();c.moveTo(cx-13,y);c.lineTo(cx+10,y);c.bezierCurveTo(cx+12,cy-28,cx+23,cy-18,cx+24,cy-3);c.bezierCurveTo(cx+24,cy+5,cx+15,cy+5,cx+13,cy-3);c.bezierCurveTo(cx+9,cy-12,cx-3,cy-9,cx-10,cy-17);c.bezierCurveTo(cx-15,cy-25,cx-13,cy-33,cx-13,y);c.fill();c.stroke();
+  c.strokeStyle='#d98f73';c.lineWidth=1.5;c.beginPath();c.moveTo(cx+4,cy-24);c.quadraticCurveTo(cx+13,cy-18,cx+15,cy-9);c.stroke();c.fillStyle='#ffd3c0';c.beginPath();c.ellipse(cx+18.6,cy-1.4,2.8,3.6,-.1,0,TAU);c.fill()}
+ txt(c,String(n),up?cx+6:cx-5,cy+8,17)}
+function gunner(r,a){const u=pix(1.22),bob=Math.sin(T*5)>.3?u:0,y=FEET;c.fillStyle='rgba(40,28,10,.45)';c.beginPath();c.ellipse(GX,y-1,19,4.5,0,0,TAU);c.fill();spr(AMMO,20,y+1,pix(1.12));
+ // two revolvers in turn: the one that fires points down the road, the other is held up. They grow when a lot of ammo waits
+ const f=u*(1+Math.min(.5,Math.log10(1+a)*.05)),arm=(sx,sy,ang)=>{c.save();c.translate(sx,sy);c.rotate(ang);c.drawImage(GUN,-2*f,-5*f,GUN.width*f,GUN.height*f);c.restore()},fires=side%2,X=GX-r*2,Y=y+u-10*u+bob;
+ arm(X+3*u,Y,fires?-1.15:-.04-r*.4);spr(GUNNER,X,y+u,u);arm(X-4*u,Y+u,fires?-.04-r*.4:-1.35);
+ if(r>.3){star(MUZ[0]+8,MUZ[1],10+r*8,T*30,7,'#ffd23d');star(MUZ[0]+8,MUZ[1],5+r*5,T*30,7,'#fff')}}
+const FY=-14;   // where a foe's feet are drawn, seen from its place in the rules
+function zombie(f,run){const i=Math.floor(T*10+f.id*2)%6;spr((f.hit>.5?ZOMW:ZOM)[i],f.x,f.y+FY+2,pix(1.2),run)}
+// thin red bars over all the heads, like the ad: one stroke for all frames, one for all the fills
+function bars(zs){c.fillStyle='#2a0d10';c.beginPath();for(const f of zs)c.rect(f.x-15,f.y+FY-31,30,4);c.fill();c.fillStyle='#e02a30';c.beginPath();for(const f of zs)c.rect(f.x-14,f.y+FY-30,28*f.hp/f.max,2);c.fill()}
+function chief(f,run){const K=f.king?1:0,u=pix(K?2.65:1.9),w=T*(K?11:5.5)+f.id,s=Math.sin(w)>0?1:0,y=f.y+FY,x=f.x+(f.hit>.6?rnd(-1,1):0),bob=s*u*.6;
+ if(K)for(let i=0;i<5;i++){const q=(T*1.6+i*.2)%1;c.fillStyle=`rgba(235,215,150,${.55*(1-q)})`;const z=8+q*16;c.fillRect(f.x+44+q*60,y-6-q*18-i%2*8-z/2,z,z)}
+ c.fillStyle='rgba(40,28,10,.5)';c.beginPath();c.ellipse(f.x,y-1,20*u,3.4*u,0,0,TAU);c.fill();
+ c.save();if(run){c.translate(x,0);c.scale(-1,1);c.translate(-x,0)}spr(KNIGHT[K][s],x,y+3*u-bob,u);
+ c.translate(x-8*u,y-18*u-bob);c.rotate(.42+.42*Math.sin(w*.5));c.drawImage(AXE[K],-31*u,-12*u,42*u,24*u);c.restore()}
+function chiefBar(f){const K=f.king,u=K?2.65:1.9,W=K?112:82,H=K?14:11,x=f.x-W/2,y=f.y+FY-50*u-H-3;f.lag=Math.max(f.hp,(f.lag??f.hp)-f.max*FD*.5);const w=W-5,h=H-5;
+ c.fillStyle='#2b2224';rr(c,x,y,W,H,3);c.fill();c.fillStyle='#46545f';c.fillRect(x+2.5,y+2.5,w,h);c.fillStyle='#f2a01e';c.fillRect(x+2.5,y+2.5,w*f.lag/f.max,h);c.fillStyle='#e3242a';c.fillRect(x+2.5,y+2.5,Math.max(1.5,w*f.hp/f.max),h);c.fillStyle='rgba(255,170,150,.55)';c.fillRect(x+2.5,y+2.5,Math.max(1.5,w*f.hp/f.max),h*.35);
+ if(K)txt(c,big(Math.max(1,f.hp)),f.x,y+H/2+.5,12)}
+function strip(){const g=game,k=g.net/g.need,on=g.torn<=0,a=NX[0],b=NX[1]-4,m=(a+b)/2;sag+=(k*9-sag)*.2;c.lineJoin='round';
+ if(on){c.fillStyle=`rgb(${255-22*k|0},${255-190*k|0},${255-180*k|0})`;c.strokeStyle=INK;c.lineWidth=1.8;c.beginPath();c.moveTo(a,NY);c.quadraticCurveTo(m,NY+sag*2,b,NY);c.lineTo(b,NY+16);c.quadraticCurveTo(m,NY+17+sag*2,a,NY+16);c.closePath();c.fill();c.stroke();
+  const y=NY+8.5+sag,z=12.5+(k>.8?Math.sin(T*18)*1.5:0);c.strokeStyle=INK;c.lineWidth=1.8;c.beginPath();c.arc(m-11,y-2.4,2.6,Math.PI,0);c.stroke();c.fillStyle=INK;rr(c,m-15,y-2,8,6.4,1.5);c.fill();c.fillStyle='#fff';c.fillRect(m-11.7,y,1.4,2.6);c.fillStyle=INK;c.font=`800 ${z}px ${NF}`;c.textAlign='center';c.textBaseline='middle';c.fillText(String(g.need-g.net),m+5,y+.6)}
+ else{const q=Math.min(1,(2.2-g.torn)*5);c.fillStyle='#e8545e';c.strokeStyle=INK;c.lineWidth=1.8;for(const s of[0,1]){const x=s?b:a,d=s?-1:1;poly(c,[x,NY,x+d*18,NY+4+q*9,x+d*9,NY+15+q*18,x+d*3,NY+20+q*8,x,NY+15]);c.fill();c.stroke()}}}
+
+/* ---- the opening close-up ---- */
+const CU=[188,418];   // the gate's middle in the 360 x 640 close-up
+const cuScale=()=>Math.max(innerWidth/360,innerHeight/640),cuAt=()=>{const s=cuScale();return[(innerWidth/2+(CU[0]-180)*s)*DPR,(innerHeight/2+(CU[1]-320)*s)*DPR]};
+// rocks with thick outlines, painted a good deal past the screen's edge because the picture shrinks as the camera pulls back
+function closeUp(){const m=sheet(cv.width*1.5,cv.height*1.5),g=m.getContext('2d'),s=cuScale()*DPR;g.setTransform(s,0,0,s,m.width/2-180*s,m.height/2-320*s);sd=31;g.fillStyle='#3a2114';g.fillRect(-900,-900,2400,2600);g.lineJoin='round';
+ for(const[p,col]of[[[60,-200,190,-200,185,60,120,70,70,20],'#472a19'],[[190,-200,330,-200,320,-10,270,90,200,60],'#331c11'],[[120,70,185,60,250,150,262,240,200,300,120,200],'#50301d'],[[200,300,262,240,300,330,280,420,180,420],'#462918'],[[70,440,230,440,236,560,180,700,90,640],'#4a2d1c']]){g.fillStyle=col;poly(g,p);g.fill()}
+ const rock=(p,col,lit,n)=>{g.fillStyle=col;poly(g,p);g.fill();g.fillStyle=lit;poly(g,n);g.fill();g.strokeStyle=INK;g.lineWidth=4;poly(g,p);g.stroke()};
+ rock([-300,138,80,149,92,190,102,260,70,300,-300,300],'#7a4524','#a8642f',[-300,140,78,151,56,196,40,186,-300,190]);
+ rock([-300,180,0,190,20,230,32,300,-300,320],'#96562a','#b8703a',[-300,184,-2,194,10,226,-300,230]);
+ rock([-300,296,40,302,62,320,70,420,24,470,22,560,-300,560],'#a8602c','#c47a3e',[-300,300,38,306,30,336,-300,332]);
+ rock([700,10,360,16,330,50,282,170,290,190,360,196,700,200],'#5e3620','#7d4a2a',[700,14,358,20,332,56,320,110,700,110]);
+ rock([700,300,360,310,330,360,318,430,322,560,280,700,700,900],'#7a4626','#93562f',[700,304,360,314,340,350,360,420,700,430]);
+ rock([-300,560,20,570,100,612,170,660,160,1300,-300,1300],'#b06a35','#c98146',[-300,564,18,574,96,614,-300,640]);
+ const q=g.createRadialGradient(CU[0],CU[1],40,CU[0],CU[1],250);q.addColorStop(0,'rgba(255,70,190,.62)');q.addColorStop(.5,'rgba(240,50,170,.28)');q.addColorStop(1,'rgba(240,50,170,0)');g.fillStyle=q;g.fillRect(-900,-900,2400,2600);return m}
+const bolt=(x0,y0,x1,y1)=>{c.beginPath();c.moveTo(x0,y0);for(let i=1;i<6;i++)c.lineTo(mix(x0,x1,i/6)+rnd(-9,9),mix(y0,y1,i/6)+rnd(-9,9));c.lineTo(x1,y1);c.stroke()};
+function drawClose(p){const s=cuScale()*DPR,[gx,gy]=cuAt(),q=1-.4*p,t=intro.t,lit=intro.hit?1:Math.max(0,Math.sin(T*2.2))**3;c.globalAlpha=clamp(1-p*2.4,0,1);c.setTransform(q,0,0,q,gx-gx*q,gy-gy*q);c.imageSmoothingEnabled=true;c.drawImage(intro.pic,(cv.width-intro.pic.width)/2,(cv.height-intro.pic.height)/2);
+ c.setTransform(s*q,0,0,s*q,gx,gy);   // from here on the gate's middle is 0,0
+ c.imageSmoothingEnabled=false;const u=2.5;c.save();c.translate(36-CU[0],148-CU[1]);const h=GUNNER.height*u;c.drawImage(GUN,2*u,-15*u,GUN.width*u,GUN.height*u);c.drawImage(GUNNER,-17*u,-h+u,GUNNER.width*u,h);c.restore();c.imageSmoothingEnabled=true;
+ c.save();c.rotate(.045);c.fillStyle='#ff52c4';c.fillRect(-126,-38,252,76);c.fillStyle='#ff8ada';c.fillRect(-126,-38,252,9);c.fillStyle='#d92f9f';c.fillRect(-126,28,252,10);if(lit>0){c.globalAlpha*=.55*lit;c.fillStyle='#fff';c.fillRect(-126,-38,252,76);c.globalAlpha=clamp(1-p*2.4,0,1)}c.strokeStyle=INK;c.lineWidth=4;c.strokeRect(-126,-38,252,76);
+ for(const d of[-1,1]){const x=d*146;poly(c,[x-22,-62,x-14,-72,x+14,-72,x+22,-62,x+22,62,x+14,72,x-14,72,x-22,62]);c.fillStyle='#8e8c94';c.fill();c.fillStyle='#bdbbc2';c.fillRect(x-18,-60,20,118);c.fillStyle='#d6d4da';c.fillRect(x-14,-68,28,8);c.stroke()}
+ txt(c,'X'+game.L.big,0,2,56);c.strokeStyle='#ffd6f4';c.lineWidth=2.4;if(lit>.35)for(let i=0;i<3;i++){bolt(-124,rnd(-34,34),rnd(-70,-30),rnd(-60,60));bolt(124,rnd(-34,34),rnd(30,70),rnd(-60,60))}c.restore();
+ // the round hangs over the gate until the tap, then drops into it
+ const fall=t<0?0:clamp(t/HITAT,0,1),y=mix(-112+Math.sin(T*2)*4,-34,fall*fall);c.save();c.translate(6,y);c.rotate(mix(-.3+Math.sin(T*1.6)*.06,0,fall));c.scale(5.4,5.4);c.strokeStyle='rgba(255,220,190,.45)';c.lineWidth=.5;for(const x of[-6,-1,5]){c.beginPath();c.moveTo(x,-11);c.lineTo(x*.9,-20-Math.abs(x));c.stroke()}roundShape(c);c.restore();
+ for(let i=0;i<18;i++){const w=(T*.35+i*.137)%1,a=i*2.4,d=60+i*7+w*46;star(Math.cos(a)*d,Math.sin(a)*d*.8,6*Math.sin(w*Math.PI)*(i%3?.6:1.1),0,4,i%2?'#ffc4ee':'#ff7ad6')}
+ if(intro.hit&&t<HITAT+.35){const z=(t-HITAT)/.35;c.globalAlpha*=1-z;star(6,0,70+z*150,.3,10,'#ff9ae4');star(6,0,40+z*90,.1,8,'#fff')}c.globalAlpha=1}
+
+/* ---- one frame ---- */
+function draw(){const g=game,k=S*DPR,p=intro?clamp((intro.t-PULL)/(INTRO-PULL),0,1):1,e=1-p*p*(3-2*p),z=1+(ZOOM-1)*e;
+ // the camera starts close to the big gate, which stays at the place the close-up shows it, and backs away to the whole field
+ let tx=0,ty=0;if(intro){const fx=(OX+g.bigX*S)*DPR,fy=(OY+BIGY*S)*DPR,[ax,ay]=cuAt();tx=mix(fx,ax,e)-fx*z;ty=mix(fy,ay,e)-fy*z}
+ c.globalAlpha=1;c.setTransform(1,0,0,1,0,0);c.fillStyle='#432a1d';c.fillRect(0,0,cv.width,cv.height);
+ if(intro&&intro.t<PULL){drawClose(0);return}
+ c.imageSmoothingEnabled=true;c.setTransform(z,0,0,z,tx,ty);c.drawImage(bg,0,0);const sx=shake*rnd(-4,4),sy=shake*rnd(-4,4);c.setTransform(k*z,0,0,k*z,tx+z*(OX+sx*S)*DPR,ty+z*(OY+sy*S)*DPR);
+ // the load shows through the pipe, an orange streak behind it
+ if(g.pipe.length){c.globalAlpha=.55;c.strokeStyle='#f07a1c';c.lineWidth=4;c.lineCap='round';c.beginPath();const st=Math.max(1,Math.ceil(g.pipe.length/60));for(let i=0;i<g.pipe.length;i+=st){const q=g.pipe[i],[x,y]=along(q.t),[x2,y2]=along(Math.max(0,q.t-.035));c.moveTo(x2,y2);c.lineTo(x,y)}c.stroke();c.globalAlpha=.72;for(const q of g.pipe){const[x,y,a]=along(q.t);roundAt(x+(q.o-.5)*12,y+(q.o-.5)*8,a,.85*Math.max(.5,q.r/R))}c.globalAlpha=1}
+ // above ground
+ c.imageSmoothingEnabled=false;const Rt=(innerWidth-OX)/S+60,run=g.state==='win',fs=g.foes.filter(f=>f.x<Rt),bs=fs.filter(f=>f.kind==='boss').sort((a,b)=>(a.king?1:0)-(b.king?1:0)||b.x-a.x),zs=fs.filter(f=>f.kind!=='boss').sort((a,b)=>a.y-b.y);
+ for(const f of bs)chief(f,run);for(const f of zs)zombie(f,run);bars(zs);gunner(recoil,g.ammo);for(const f of bs)chiefBar(f);
+ for(const q of parts){const a=q.t/q.life;if(q.k==='ghost'){c.globalAlpha=.8*(1-a);const u=pix(q.s);c.drawImage(SKULL,q.x-6.5*u,q.y-6.5*u,13*u,13*u);c.globalAlpha=1}
+  else if(q.k==='star'){star(q.x,q.y,q.s*(.6+a*.6),q.a,9,q.c);star(q.x,q.y,q.s*.62*(1-a*.5),q.a+.3,8,'#fff')}}
+ c.imageSmoothingEnabled=true;
+ for(const q of parts)if(q.k==='shot'){if(q.b){c.strokeStyle=TRAIL[q.b];c.lineWidth=4*q.s;c.lineCap='round';c.beginPath();c.moveTo(Math.max(MUZ[0],q.x-q.vx*.055),q.y);c.lineTo(q.x,q.y);c.stroke();bean(q.b,q.x,q.y,1.25+q.b*.2)}else roundAt(q.x,q.y,Math.atan2(-q.vx,q.vy),.42+q.s*.12)}
+  // out of the pipe and over into the ammo box
+  else if(q.k==='hop'){const a=q.t/q.life,x=mix(PIPEX+4,20,a),y=mix(184,150,a)-Math.sin(a*Math.PI)*20;c.strokeStyle='#f07a1c';c.lineWidth=5;c.lineCap='round';c.beginPath();c.moveTo(PIPEX+4,184);c.quadraticCurveTo(PIPEX+6,y+14,x,y);c.stroke();roundAt(x,y,Math.PI+a*1.2,.95)}
+ // how much is loaded, over the gunner. The ad has only the box; the number shows when the beans begin
+ {const a=g.ammo,s=big(a),low=a<6,hot=a>FEVER,b=beanOf(a);c.fillStyle=INK;rr(c,8,104,68,20,5);c.fill();c.fillStyle=low?(T%.4<.2?'#e02a30':'#6b1c22'):b===2?'#4a1f8c':b?'#a3121f':'#3c5a38';rr(c,10,106,64,16,3.5);c.fill();bean(b,22,114,.85);txt(c,s,49,114.5,hot?14+Math.sin(T*22):12.5,hot?'#ffee6b':'#fff')}
+ // a chief's head and how many of this level are still to fall
+ {const x=(innerWidth-OX-152)/S,y=(26-OY)/S;c.imageSmoothingEnabled=false;c.drawImage(KNIGHT[0][0],6,1,44,26,x-16,y-10,33,19.5);c.imageSmoothingEnabled=true;txt(c,'X'+(g.L.boss.length-g.down),x+34,y,16)}
+ // the cave
+ NETG.forEach((y,j)=>gate((NX[0]+NX[1]-4)/2,y,NX[1]-4-NX[0],17,'X'+g.L.net,'#2fae45',null,flash[j]||0));
+ SIDE.forEach(([y,m],j)=>{gate((SX+X1)/2,y,X1-SX,17,'X'+m,'#2fae45',null,flash[5+j]||0);post(c,SX-9,y-16,9,32)});
+ // the sliding gates run through all the colours, like the ad's
+ const slide=(x,y,w,m,ph,f)=>{const hue=(ph+T*55)%360;gate(x,y,w*2,17,'X'+m,`hsl(${hue} 78% 52%)`,hue,f);for(const s of[-1,1]){const q=x+s*(w+4);c.fillStyle='#8e8c94';c.strokeStyle=INK;c.lineWidth=1.8;rr(c,q-4.5,y-16,9,32,1.5);c.fill();c.fillStyle='#bdbbc2';c.fillRect(q-3,y-14.5,3,29);c.stroke()}};
+ slide(g.bigX,BIGY,BIGW,g.L.big,318,bigF);if(g.L.huge)slide(g.hugeX,HUGEY,HUGEW,g.L.huge,40,hugeF);
+ // a yellow spike behind everything that falls fast, all in one go, then every round
+ if(g.balls.length<900){const w=g.rad*.42;c.fillStyle='#ffd23d';c.strokeStyle=INK;c.lineWidth=.8;c.lineJoin='round';c.beginPath();for(const b of g.balls)if(!b.net&&b.vy>210){const y=b.y-g.rad*1.4;c.moveTo(b.x-w,y);c.lineTo(b.x,y-Math.min(20,b.vy*.042));c.lineTo(b.x+w,y);c.closePath()}c.fill();c.stroke()}
+ // rounds collide as circles; only the picture has a direction. Falling they point down, on a heap each one lies its own way, a few stand on their base
+ {const s=g.rad/R,q=Math.min(1,FD*9);for(const b of g.balls){if(b.rot===undefined){b.rot=rnd(-.3,.3);b.lay=(Math.random()<.5?-1:1)*(Math.random()<.18?rnd(2.7,3.1):rnd(1.1,2.1))}b.rot+=((!b.net&&b.vy>150?0:b.lay)-b.rot)*q;
+   b.net?roundAt(b.x,b.y+sag*1.6*(1-((b.x-NX[0]-42)/52)**2),b.rot):roundAt(b.x,b.y,b.rot,s)}}
+ strip();cup(g.x,g.left);
+ for(const q of parts)if(q.k==='dot'){const a=q.t/q.life,w=q.s*(1.7-a);c.globalAlpha=1-a*a;c.fillStyle=q.c;c.fillRect(q.x-w/2,q.y-w/2,w,w)}c.globalAlpha=1;
+ for(const n of nums){c.globalAlpha=Math.min(1,(1-n.t/n.life)*2);txt(c,n.s,n.x,n.y-n.t*42,n.z*(1+Math.max(0,.14-n.t)*3),n.c);c.globalAlpha=1}
+ if(playing&&g.t<4.2&&!DEMO){const a=Math.min(1,(4.2-g.t)*2),x=g.x-36,y=BY-8;c.globalAlpha=a;c.fillStyle='#ffee6b';c.strokeStyle=INK;c.lineWidth=2;for(const s of[-1,1]){poly(c,[x+s*42,y-9,x+s*(57+Math.sin(T*8)*3),y,x+s*42,y+9]);c.fill();c.stroke()}let q=16;c.font=`800 ${q}px ${FONT}`;const w=c.measureText(tr('tip')).width;if(w>230)q*=230/w;txt(c,tr('tip'),180,BY+50,q);c.globalAlpha=1}
+ if(toast){const q=toast.t,w=toast.z*(q<.15?q/.15:1);c.globalAlpha=Math.min(1,(1.5-q)*3);txt(c,toast.s,180,toast.y,w,toast.c);c.globalAlpha=1}
+ if(intro){drawClose(p);return}
+ // red edges when something is about to reach the gunner
+ const near=Math.min(400,...g.foes.map(f=>f.x));if(near<165&&g.state==='play'){c.setTransform(1,0,0,1,0,0);const q=c.createRadialGradient(cv.width/2,cv.height/2,cv.height*.28,cv.width/2,cv.height/2,cv.height*.62);q.addColorStop(0,'rgba(255,20,20,0)');q.addColorStop(1,`rgba(255,20,20,${.35+.2*Math.sin(T*10)})`);c.fillStyle=q;c.fillRect(0,0,cv.width,cv.height)}}
+const dots=(x,y,col,n,sp=90)=>{for(let i=0;i<n&&parts.length<420;i++)parts.push({k:'dot',x,y,vx:rnd(-sp,sp),vy:rnd(-sp*1.2,sp*.2),t:0,life:rnd(.25,.6),c:col,s:rnd(1.2,3)})};
+// red pixels fly on in the direction of the shot
+const blood=(x,y,n)=>{for(let i=0;i<n&&parts.length<420;i++)parts.push({k:'dot',x,y,vx:rnd(20,190),vy:rnd(-60,50),t:0,life:rnd(.25,.55),c:i%3?'#e3141c':'#8f0a12',s:rnd(1,2.6)})};
+const ghost=(x,y,s)=>{if(parts.length<420)parts.push({k:'ghost',x,y,vx:0,vy:-24,t:0,life:.8,s})};
+let beanN=0,dmgT=0,bigT=-9,gateT=0,loadT=0,shotT=0;
+function events(){for(const e of game.ev){
+  if(e.k==='drop'){kick=1;sfx(520,.05,'triangle',.05,.7)}
+  else if(e.k==='net'){sfx(260+(1-e.left/game.need)*420,.09,'sine',.09,1.2);noise(.025,.05,1200)}
+  else if(e.k==='tear'){shake=.8;noise(.3,.35,500);sfx(180,.4,'sawtooth',.08,2.6);dots(NX[0]+40,NY+10,'#e8545e',22,150);toast={s:tr('tear'),t:0,y:318,z:30,c:'#ffee6b'}}
+  else if(e.k==='gate'||e.k==='big'){if(e.k==='big'){const y=e.huge?HUGEY:BIGY;if(e.huge)hugeF=1;else bigF=1;if(T-bigT<.4)continue;bigT=T;shake=Math.max(shake,.45);dots(e.x,y,e.huge?'#ffb04a':'#ff7ad6',14,150);nums.push({s:'X'+(e.huge?game.L.huge:game.L.big),x:e.x,y:y-24,t:0,life:.8,z:e.huge?30:26,c:e.huge?'#ffc27a':'#ff9ae4'});[784,1175,1568].forEach((f,i)=>sfx(f,.12,'triangle',.08,1,i*.05))}else flash[e.j]=1;
+   if(e.k==='gate'&&T-gateT>.035){gateT=T;sfx([523,622,740,880,1046,587,784][e.j]*rnd(.98,1.02),.07,'triangle',.05,1.3)}}
+  else if(e.k==='load'){if(T-loadT>.07){loadT=T;sfx(rnd(300,360),.05,'square',.02,1.5);parts.push({k:'hop',x:0,y:0,vx:0,vy:0,t:0,life:.24})}}
+  else if(e.k==='shot'){recoil=1;side++;const s=Math.min(2.6,.7+e.a*.04),b=e.bean,ty=e.big?e.y-56:e.y-28,life=Math.max(.03,(e.x-MUZ[0])/900);if(b>beanN){beanN=b;toast={s:b>1?'1M!':'1000!',t:0,y:104,z:44,c:b>1?'#c9a2ff':'#ff5a4a'};shake=1;sfx(b>1?70:140,.5,'sawtooth',.1,2.4)}if(b&&T-dmgT>.13){dmgT=T;nums.push({s:b>1?'1M':'1000',x:e.x+rnd(-14,14),y:(e.big?e.y-88:e.y-48)+rnd(-8,8),t:0,life:.55,z:b>1?22:18,c:b>1?'#d9bfff':'#ff7a66'})}if(b)shake=Math.max(shake,b*.16);
+   parts.push({k:'shot',b,x:MUZ[0],y:MUZ[1],vx:900,vy:(ty-MUZ[1])/life,t:0,life,s});if(T-shotT>.055){shotT=T;b?(sfx((b>1?62:105)+rnd(-6,6),.13,'sawtooth',.07,.35),sfx(b>1?900:640,.05,'square',.02,.3)):sfx(150+rnd(-10,10),.09,'square',.045,.45);noise(Math.min(.12,.04+e.a*.0015),.06,700)}
+   if(parts.length<420)parts.push({k:'star',x:e.x-3+rnd(-3,3),y:ty+rnd(-5,5),vx:0,vy:0,t:0,life:.11,a:rnd(0,TAU),s:(e.big?17:10)+b*7,c:b>1?'#a970ff':b?'#ff5a4a':'#ffe36b'});blood(e.x,ty,e.big?5:3)}
+  else if(e.k==='kill'){if(e.king)dots(e.x,e.y-70,'#ffd23d',110,320);blood(e.x,e.y-26,e.boss?60:6);ghost(e.x,e.y-34,e.boss?(e.king?4:3):1.1);if(e.boss){dots(e.x,e.y-60,'#c9cede',40,240);parts.push({k:'star',x:e.x,y:e.y-60,vx:0,vy:0,t:0,life:.3,a:0,s:e.king?110:75,c:'#ffe36b'})}sfx(e.boss?90:rnd(380,460),e.boss?.9:.1,e.boss?'sawtooth':'triangle',.07,.4);if(e.boss){toast={s:game.down+' / '+game.L.boss.length,t:0,y:150,z:34,c:'#ffee6b'};shake=1.4;noise(.4,.7,150)}}
+  else if(e.k==='boss'){shake=.8;toast={s:tr(e.king?'king':'boss'),t:0,y:150,z:e.king?38:30,c:e.king?'#ffd23d':'#ff6a5a'};if(e.king){shake=1.6;sfx(55,1.1,'square',.1,.6)}[110,104,98].forEach((f,i)=>sfx(f,.35,'sawtooth',.09,.8,i*.28));noise(.2,.5,120)}
+  else if(e.k==='win'){[523,659,784,1047,1319].forEach((f,i)=>sfx(f,.24,'triangle',.09,1,i*.1));for(let i=0;i<80;i++)parts.push({k:'dot',x:rnd(30,330),y:rnd(60,300),vx:rnd(-80,80),vy:rnd(-180,-30),t:0,life:rnd(.8,1.7),c:['#ffd23d','#f07a1c','#74bf1b','#fff'][i&3],s:rnd(2,5)})}
+  else if(e.k==='lose'){shake=1.2;noise(.3,.5,200);sfx(330,.6,'sawtooth',.07,.3);sfx(110,.7,'square',.06,.5,.3)}}
+ game.ev.length=0}
+function showEnd(win){endShown=true;const e=$('end');e.className=win?'win':'lose';$('endH').textContent=tr(win?'win':'lose');$('endP').textContent=tr(win?'winP':'loseP',{n:level+1});$('endB').textContent=tr(win?(level<LV.length-1?'next':'again'):'retry');e.style.display='flex';adslopSays({adslop:win?'win':'lose',l:level},'*')}
+let last=0;
+/* The rules run in steps of the same length, so the game is just as hard on a screen that draws 30 or 120 pictures a second as on one that draws 60.
+   left = the time that is still to be played, at most half a step either way; it is let go of little by little, so an uneven screen does not make the steps stumble. */
+const advance=(()=>{const S=1/60;let left=0;return(g,dt)=>{left=left*.98+dt;const n=Math.round(left/S);left-=n*S;for(let i=0;i<n;i++)g.update(S)}})();
+function tick(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;T+=dt;FD=dt;
+ if(intro&&intro.t>=0){intro.t+=dt;if(!intro.hit&&intro.t>HITAT){intro.hit=true;bigF=1;noise(.2,.4,300);[784,1175,1568].forEach((f,i)=>sfx(f,.18,'triangle',.09,1,i*.05))}if(intro.t>=INTRO){intro=null;playing=true}}
+ if(playing){if(DEMO)game.tx=BOT(game);else{const d=(keys.has('ArrowRight')||keys.has('d')?1:0)-(keys.has('ArrowLeft')||keys.has('a')?1:0);if(d)game.tx=clamp(game.x+d*60,XMIN,X1-14)}advance(game,dt)}
+ cupA+=((game.left>0&&game.state!=='lose'&&(playing||(intro&&intro.t>PULL))?1:0)-cupA)*Math.min(1,dt*9);kick=Math.max(0,kick-dt*5);
+ events();for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.t+=dt;if(p.t>=p.life){parts.splice(i,1);continue}p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.k==='dot')p.vy+=300*dt}
+ for(let i=nums.length-1;i>=0;i--)if((nums[i].t+=dt)>nums[i].life)nums.splice(i,1);
+ if(toast&&(toast.t+=dt)>1.5)toast=null;recoil=Math.max(0,recoil-dt*9);shake=Math.max(0,shake-dt*2.4);bigF=Math.max(0,bigF-dt*3);hugeF=Math.max(0,hugeF-dt*3);for(let i=0;i<7;i++)flash[i]=Math.max(0,(flash[i]||0)-dt*6);draw();
+ if(!endShown&&game.state!=='play'&&game.endT>1.3)showEnd(game.state==='win');
+ if(!ready){ready=true;adslopSays({adslop:'ready'},'*')}requestAnimationFrame(tick)}
+function start(l){level=l;bigT=-9;game=new Pour(l);game.bigX=game.bigAt(0);if(game.L.huge)game.hugeX=game.hugeAt(0);beanN=0;parts=[];nums=[];toast=null;endShown=false;drag=null;sag=0;cupA=0;kick=0;$('end').style.display='none';$('lv').textContent=tr('level',{n:l+1})}
+
+/* sound */
+let ac=null,out=null;function sfx(f,d=.08,type='square',v=.05,slide=0,at=0){if(!ac)return;const o=ac.createOscillator(),gn=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(f*slide,t+d);gn.gain.setValueAtTime(v,t);gn.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(gn).connect(out);o.start(t);o.stop(t+d)}
+function noise(v=.12,d=.08,hp=800){if(!ac)return;const b=ac.createBuffer(1,ac.sampleRate*d,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(1-i/a.length)**2;
+ const s=ac.createBufferSource(),f=ac.createBiquadFilter(),gn=ac.createGain();f.type='highpass';f.frequency.value=hp;gn.gain.value=v;s.buffer=b;s.connect(f).connect(gn).connect(out);s.start()}
+// sound has to be unlocked inside a real tap (touchend or click count on iPhones), so the game waits behind
+// "tap to start" and every touch tries again, same as the castle game.
+// A silent looping <audio> switches iOS to playback, so the silent switch doesn't mute the game.
+const SILENT='data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
+let tag=null;
+function unlock(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
+ try{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();out=ac.createGain();out.gain.value=2.6;out.connect(ac.createDynamicsCompressor()).connect(ac.destination)}
+  if(ac.state!=='running'){ac.resume().catch(()=>{});const b=ac.createBufferSource();b.buffer=ac.createBuffer(1,1,22050);b.connect(ac.destination);b.start(0)}}catch{}
+ try{if(!tag){tag=new Audio(SILENT);tag.loop=true;tag.volume=0;tag.setAttribute('playsinline','')}tag.paused&&tag.play().catch(()=>{})}catch{}}
+for(const n of['touchstart','pointerdown','touchend','click','pointerup','keydown'])addEventListener(n,unlock,{passive:true});
+addEventListener('visibilitychange',()=>{if(!document.hidden&&ac)ac.resume().catch(()=>{})});
+$('start').addEventListener('click',()=>{unlock();$('start').style.display='none';if(intro)intro.t=0;else playing=true;sfx(660,.08,'triangle',.06,1.5)});
+$('endB').addEventListener('click',()=>{unlock();start(game.state==='win'?(level+1)%LV.length:level)});
+// for the home page's feed (frame.js): start over, played by itself with the close-up first, or by the player. A close-up that is running goes on
+function feed(self){DEMO=self;if(!self)unlock();if(self||!intro){start(0);playing=!self}if(self){intro={t:0,hit:false,pic:null};intro.pic=closeUp()}}
+// start this round over, without the opening (again.js)
+function replay(){if(intro){intro=null;playing=true}start(level)}
+// drag anywhere: the cup follows the finger's movement, a little faster than the finger. Arrow keys or A/D on a computer.
+addEventListener('pointerdown',e=>{if(!(playing||(intro&&intro.t>=0))||game.state!=='play'||e.target.closest('button'))return;drag={id:e.pointerId,x:e.clientX,tx:game.x,k:e.pointerType==='mouse'?.55:.85}});
+addEventListener('pointermove',e=>{if(drag&&e.pointerId===drag.id)game.tx=clamp(drag.tx+(e.clientX-drag.x)/S*drag.k,XMIN,X1-14)});
+for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{if(drag&&e.pointerId===drag.id)drag=null});
+addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;if(['ArrowLeft','ArrowRight','a','d'].includes(k)){keys.add(k);e.preventDefault()}});
+addEventListener('keyup',e=>keys.delete(e.key.length===1?e.key.toLowerCase():e.key));
+
+if(DEMO)$('start').style.display='none';start(0);resize();requestAnimationFrame(tick);
+</script>
+</body>
+</html>
