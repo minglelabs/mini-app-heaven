@@ -64,7 +64,7 @@ export class Feed {
     if (app.link) {
       cta.hidden = false
       cta.querySelector('span').textContent = local(app.link.label)
-      cta.onclick = () => this.openLink(i)
+      cta.onclick = () => this.openLink(this.current)
     }
     const like = el.querySelector('.like')
     like.classList.toggle('on', isLiked(app.id))
@@ -291,7 +291,16 @@ export class Feed {
     await removeMyApp(app.id)
     this.apps.splice(this.apps.indexOf(app), 1)
     const at = this.current
-    for (const i of [...this.floors.keys()]) this.unmount(i)
+    // 다음 층은 이미 준비돼 있다. 버리지 않고 한 칸씩 당겨 와서 바로 논다
+    const old = [...this.floors]
+    this.unmount(at)
+    this.floors.clear()
+    for (const [i, f] of old) {
+      if (i === at) continue
+      const k = i > at ? i - 1 : i
+      if (this.appAt(k) === f.app) this.floors.set(k, f)
+      else f.el.remove()
+    }
     this.current = -1
     this.settle(at)
     this.place()

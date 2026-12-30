@@ -18,11 +18,13 @@ const [builtin, mine] = await Promise.all([
 const apps = [builtin[0], ...mine.reverse(), ...builtin.slice(1)]
 
 let shown = -1
+let shownApp
 const level = () => ($('#level span').textContent = t('floor', { n: shown + 1 }))
 const feed = new Feed($('#feed'), apps, {
   onFloor(i, app) {
-    if (i === shown) return
+    if (i === shown && app === shownApp) return // 지우고 나면 같은 층에 다른 앱이 온다
     shown = i
+    shownApp = app
     level()
     bar(app.color, app.ink ?? '#1b1713')
     document.body.style.setProperty('--c', app.color)
