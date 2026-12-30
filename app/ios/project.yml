@@ -4,16 +4,17 @@ settings:
   base:
     PRODUCT_BUNDLE_IDENTIFIER: com.minglelabs.miniappheaven
     MARKETING_VERSION: "1.0"
-    CURRENT_PROJECT_VERSION: "3"
+    CURRENT_PROJECT_VERSION: "4"
     DEVELOPMENT_TEAM: 3RFBMN8TKZ
     CODE_SIGN_STYLE: Automatic
-    TARGETED_DEVICE_FAMILY: "1"
     SWIFT_VERSION: "5.0"
     ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
 targets:
   MiniAppHeaven:
     type: application
     platform: iOS
+    # 타깃에 적지 않으면 xcodegen 기본값(아이패드 포함)이 이긴다
+    settings: {base: {TARGETED_DEVICE_FAMILY: "1"}}
     sources:
       - path: Sources
       - path: Assets.xcassets
