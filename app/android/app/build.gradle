@@ -1,11 +1,11 @@
 apply plugin: "com.android.application"
-// 올릴 때 쓰는 키는 저장소에 두지 않는다: app/android/keystore.properties (storeFile, storePassword, keyAlias, keyPassword)
-def keys = new Properties(), keyFile = rootProject.file("keystore.properties")
+// 올릴 때 쓰는 키는 저장소에 두지 않는다: ~/.config/mini-app-heaven/keystore.properties (storeFile, storePassword, keyAlias, keyPassword)
+def keys = new Properties(), keyFile = new File(System.getProperty("user.home"), ".config/mini-app-heaven/keystore.properties")
 if (keyFile.exists()) keyFile.withInputStream { keys.load(it) }
 android {
   namespace "com.minglelabs.miniappheaven"
   compileSdk 36
-  defaultConfig { applicationId "com.minglelabs.miniappheaven"; minSdk 26; targetSdk 36; versionCode 1; versionName "1.0.0" }
+  defaultConfig { applicationId "com.minglelabs.miniappheaven"; minSdk 26; targetSdk 36; versionCode 1; versionName "1.0" }
   if (keyFile.exists()) signingConfigs { upload { storeFile file(keys.storeFile); storePassword keys.storePassword; keyAlias keys.keyAlias; keyPassword keys.keyPassword } }
   buildTypes { release { minifyEnabled false; if (keyFile.exists()) signingConfig signingConfigs.upload } }
   compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }

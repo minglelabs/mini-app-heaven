@@ -50,7 +50,23 @@ import WebKit
     try? log.write(to: folder.appendingPathComponent("log.txt"), atomically: true, encoding: .utf8)
   }
 
+  /// 스토어에 쓸 화면 고르기: 층마다 0.6초 간격으로 여덟 장씩 찍는다.
+  func shots() async {
+    try? FileManager.default.removeItem(at: folder)
+    try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    while await js("document.querySelector('.floor.ready') ? 1 : 0") != "1" { await wait(0.05) }
+    _ = await js("localStorage.setItem('nudged', '1')")
+    for i in 1...6 {
+      await wait(0.7)
+      for k in 0..<8 { shot("\(i)-\(k)"); await wait(0.6) }
+      _ = await js("heavenFeed.settle(heavenFeed.current + 1); 1")
+    }
+    _ = await js("document.querySelector('#up').click(); 1"); await wait(1); shot("create")
+    try? "done".write(to: folder.appendingPathComponent("done"), atomically: true, encoding: .utf8)
+  }
+
   func run() async {
+    if CommandLine.arguments.contains("--shots") { return await shots() }
     if CommandLine.arguments.contains("--solo") { return await solo() }
     try? FileManager.default.removeItem(at: folder)
     try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

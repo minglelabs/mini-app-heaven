@@ -10,7 +10,7 @@ export const native = host ? (m) => host.postMessage(m)
   : null
 
 /** 앱 안의 주소는 남이 열 수 없으므로 공유할 때는 스토어 주소를 보낸다. */
-export const STORE = host ? 'https://apps.apple.com/app/id0000000000'
+export const STORE = host ? 'https://apps.apple.com/app/id6854257884'
   : android ? 'https://play.google.com/store/apps/details?id=com.minglelabs.miniappheaven'
   : null
 
