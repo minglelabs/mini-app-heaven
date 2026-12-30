@@ -24,6 +24,18 @@ npm start
 
 This opens on `http://localhost:4180`. It also prints an address for phones on the same Wi-Fi.
 
+## iPhone and Android apps
+
+Both apps are thin shells in `app/` that carry the whole `web/` folder inside, so they work offline. Copy the web files in first, every time they change.
+
+```bash
+node app/build.mjs
+cd app/ios && xcodegen && open MiniAppHeaven.xcodeproj
+cd app/android && gradle :app:bundleRelease
+```
+
+The Android upload key lives outside this repo. Store images are in `app/store/`.
+
 ## Languages
 
 The app and all six mini apps speak 15 languages: English, 한국어, 简体中文, 繁體中文, 日本語, Español, Tiếng Việt, ไทย, Bahasa Indonesia, हिन्दी, العربية, Français, Português, Italiano and Deutsch. The app follows the phone's language, falls back to English, and can be switched from the globe at the top. Mini apps are told which language to speak.
