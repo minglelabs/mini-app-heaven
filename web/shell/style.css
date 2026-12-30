@@ -48,6 +48,7 @@ svg { display: block; width: 1em; height: 1em }
 .act { flex: none; display: grid; place-items: center; width: 42px; height: 44px; font-size: 25px }
 .act:active, .cta:active, #up:active, .publish:active { transform: scale(.94) }
 .like.on path { fill: currentColor }
+.trash.sure { border-radius: 14px; background: #d9260b; color: #fff }
 @media (max-width: 379px) { /* 좁은 폰에서는 제목 자리를 넓힌다 */
   .dock { padding-inline: 17px 9px; gap: 4px }
   .cta { padding-inline: 13px 11px }

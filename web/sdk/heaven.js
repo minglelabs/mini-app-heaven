@@ -13,7 +13,8 @@
 
   // ── 언어: 피드가 이 틀의 이름에 적어 준다. 혼자 열렸을 때는 기기의 언어를 쓴다 ──
   const tidy = (tag) => /^zh/i.test(tag) ? (/hant|tw|hk|mo/i.test(tag) ? 'zh-Hant' : 'zh-Hans') : tag.split('-')[0].toLowerCase()
-  const lang = /^heaven:(.+)/.exec(window.name)?.[1] ?? tidy(navigator.language)
+  const [, told, notch] = /^heaven:([\w-]+)(?::(\d+))?/.exec(window.name) ?? []
+  const lang = told ?? tidy(navigator.language)
   let words = ''
 
   const base = new URL('..', document.currentScript?.src ?? location.href)
@@ -22,7 +23,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
     ${fonts.map((f) => `<link rel="stylesheet" href="${base}vendor/${f}">`).join('')}
     <style>
-      :root { --top: 68px }
+      :root { --top: ${68 + Number(notch ?? 0)}px } /* 피드의 위쪽 단추 줄과 폰의 노치 아래 */
       html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: none;
         -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
         font-family: Pretendard, 'Apple SD Gothic Neo', system-ui, sans-serif }
@@ -52,8 +53,34 @@
     time += dt
     for (const f of loops) f(dt, time)
   }
+  // ── 화질: 폰이 버거워하면 한 단계씩 낮춘다. 0(가장 곱게) … 3(가장 가볍게) ──
+  let quality = matchMedia('(pointer: coarse)').matches ? 1 : 0
+  const lighter = []
+  let pace = []
+  let before = 0
+  let settled = false
+  let touched = !inFeed
+  const setQuality = (q) => {
+    quality = q
+    for (const f of lighter) f(q)
+  }
+  const watch = (ms) => {
+    if (settled || !lighter.length || ms > 250) return
+    if (pace.push(ms) < 36) return
+    const avg = pace.slice(12).reduce((a, b) => a + b) / (pace.length - 12) // 바꾼 직후의 버벅임은 뺀다
+    pace = []
+    if (!touched && avg < 36) return // 사파리는 손가락이 닿기 전까지 안쪽 틀을 30장으로 묶는다. 느린 게 아니다
+    if (before && avg > 30 && avg < 36 && avg > before * 0.93) { // 낮춰도 그대로면 폰이 30장으로 묶어 둔 것이다(저전력 모드)
+      settled = true
+      return setQuality(quality - 1)
+    }
+    if (avg < 21 || quality >= 3) return
+    before = avg
+    setQuality(quality + 1)
+  }
   const tick = (now) => {
     raf = requestAnimationFrame(tick)
+    watch(now - last)
     const dt = Math.min((now - last) / 1000, 0.05)
     last = now
     if (dt > 0) step(dt)
@@ -61,6 +88,7 @@
   const enter = () => {
     if (active) return
     active = true
+    pace = []
     last = performance.now()
     raf = requestAnimationFrame(tick)
     ctx?.resume()
@@ -81,6 +109,7 @@
 
   addEventListener('pointerdown', (e) => {
     unlockAudio()
+    touched ||= e.isTrusted
     if (e.target.closest?.('input, textarea, button, a')) return
     if (touch !== 'all' && live.size === 0) swipe = { id: e.pointerId, x: e.screenX, y: e.screenY, mode: null }
     live.set(e.pointerId, { x: e.clientX, y: e.clientY })
@@ -202,6 +231,7 @@
   let asked = 0
   addEventListener('message', (e) => {
     if (e.source !== parent || !e.data?.heaven) return
+    if (e.data.notch !== undefined) document.documentElement.style.setProperty('--top', `${68 + e.data.notch}px`)
     if (e.data.type === 'enter') enter()
     if (e.data.type === 'leave') leave()
     if (e.data.type === 'loaded') {
@@ -248,5 +278,10 @@
     noise,
     get audio() { return ctx && { ctx, out, wet } },
     get active() { return active },
+    /** 폰에 맞는 화질. fn(0 … 3) 을 지금 한 번, 그리고 버거워서 낮출 때마다 부른다. */
+    onQuality(fn) {
+      lighter.push(fn)
+      fn(quality)
+    },
   }
 })()

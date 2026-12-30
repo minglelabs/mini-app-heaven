@@ -120,10 +120,11 @@ const glowMat = pass(`uniform sampler2D a; uniform vec2 d; void main(){ vec3 s =
   for (int i = -9; i <= 9; i++) { float k = exp(-float(i*i) / 28.); s += texture2D(a, u + d * float(i)).rgb * k; w += k; } gl_FragColor = vec4(s / w, 1.); }`, { a: { value: null }, d: { value: new THREE.Vector2() } })
 const addMat = pass('uniform sampler2D a, b; void main(){ vec3 g = texture2D(b, u).rgb; vec3 c = vec3(.039, .039, .125) + texture2D(a, u).rgb + g * 1.05; c = c / (1. + max(max(c.r, c.g), c.b) * .16); gl_FragColor = vec4(c, 1.); }', { a: { value: null }, b: { value: null } })
 let full, glow
+let sharp = 3
 const size = () => {
   const w = innerWidth
   const h = innerHeight
-  const dpr = Math.min(devicePixelRatio, 3)
+  const dpr = Math.min(devicePixelRatio, sharp)
   renderer.setPixelRatio(dpr)
   renderer.setSize(w, h)
   full?.dispose()
@@ -140,7 +141,7 @@ const size = () => {
   camera.updateMatrixWorld()
 }
 addEventListener('resize', size)
-size()
+heaven.onQuality((q) => { sharp = [3, 2, 1.5, 1.2][q]; size() })
 
 copy.uniforms.a.value = tex(seedPos)
 run(copy, pos[0])

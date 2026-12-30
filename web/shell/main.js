@@ -1,3 +1,4 @@
+import { bar } from './native.js'
 import { Feed } from './feed.js'
 import { icon } from './icons.js'
 import { myApps } from './store.js'
@@ -23,6 +24,7 @@ const feed = new Feed($('#feed'), apps, {
     if (i === shown) return
     shown = i
     level()
+    bar(app.color, app.ink ?? '#1b1713')
     document.body.style.setProperty('--c', app.color)
     document.body.style.setProperty('--ink', app.ink ?? '#1b1713')
     if (i > 0) {

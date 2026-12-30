@@ -1,0 +1,10 @@
+<resources>
+  <string name="name">Mini App Heaven</string>
+  <color name="launch">#ffcf9f</color>
+  <color name="brand">#ff5a1f</color>
+  <style name="App" parent="android:Theme.Material.Light.NoActionBar">
+    <item name="android:windowBackground">@color/launch</item>
+    <item name="android:statusBarColor">@color/launch</item>
+    <item name="android:navigationBarColor">@color/launch</item>
+  </style>
+</resources>

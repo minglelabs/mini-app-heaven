@@ -43,3 +43,7 @@ const run = async (mode, fn) => {
 }
 export const myApps = () => run('readonly', (s) => s.getAll())
 export const addMyApp = (app) => run('readwrite', (s) => s.put(app))
+export const removeMyApp = async (id) => {
+  await run('readwrite', (s) => s.delete(id))
+  for (const k of ['stats', 'save']) localStorage.removeItem(`${k}:${id}`)
+}

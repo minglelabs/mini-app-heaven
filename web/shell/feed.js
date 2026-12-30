@@ -1,7 +1,8 @@
 // 위로 넘기는 피드. 층(floor) 하나에 미니앱 하나가 산다. 층 사이에는 구름이 있다.
 import { icon } from './icons.js'
 import { lang, local, t } from './i18n.js'
-import { countUp, getStats, isLiked, loadSave, saveSave, toggleLike } from './store.js'
+import { countUp, getStats, isLiked, loadSave, removeMyApp, saveSave, toggleLike } from './store.js'
+import { native, STORE } from './native.js'
 
 const GAP = 132
 
@@ -52,7 +53,9 @@ export class Feed {
         </div>
         <button class="cta" hidden><span></span>${icon.arrow}</button>
         <button class="act like" aria-label="${t('like')}">${icon.heart}</button>
-        <button class="act share" aria-label="${t('share')}">${icon.share}</button>
+        ${app.mine
+          ? `<button class="act trash" aria-label="${t('remove')}">${icon.trash}</button>`
+          : `<button class="act share" aria-label="${t('share')}">${icon.share}</button>`}
       </footer>`
     el.querySelector('h2').textContent = local(app.title)
     el.querySelector('p').textContent = t('house')
@@ -66,14 +69,21 @@ export class Feed {
     const like = el.querySelector('.like')
     like.classList.toggle('on', isLiked(app.id))
     like.onclick = () => like.classList.toggle('on', toggleLike(app.id))
-    el.querySelector('.share').onclick = () => share(app)
+    el.querySelector('.share')?.addEventListener('click', () => share(app))
+    // 실수로 지우지 않게 두 번 눌러야 지운다. 첫 번째에는 버튼이 빨개진다
+    const trash = el.querySelector('.trash')
+    trash?.addEventListener('click', () => {
+      if (trash.classList.contains('sure')) return this.remove(app)
+      trash.classList.add('sure')
+      setTimeout(() => trash.classList.remove('sure'), 3000)
+    })
 
     const frame = document.createElement('iframe')
     // allow-same-origin 을 주지 않는다. 미니앱은 피드의 저장소와 화면에 손댈 수 없다.
     frame.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox')
     frame.setAttribute('allow', 'autoplay; accelerometer; gyroscope')
     frame.title = local(app.title)
-    frame.name = `heaven:${lang}` // 미니앱은 이 이름을 읽어 보는 사람의 언어를 안다
+    frame.name = `heaven:${lang}:${notch()}` // 미니앱은 이 이름을 읽어 보는 사람의 언어와 노치 높이를 안다
     if (app.html) frame.srcdoc = withSdk(app.html)
     else frame.src = `apps/${app.id}/`
     el.querySelector('.stage').append(frame)
@@ -245,6 +255,7 @@ export class Feed {
     const m = e.data
     if (m.type === 'ready') {
       f.ready = true
+      this.tell(i, 'notch', { notch: notch() }) // 앱이 막 켜졌을 때는 노치 높이를 아직 몰랐을 수 있다
       f.el.classList.add('ready')
       if (i === this.current && !document.hidden) this.tell(i, 'enter')
       return
@@ -256,7 +267,7 @@ export class Feed {
     if (m.type === 'dragend') this.dragEnd()
     if (m.type === 'wheel') this.onWheel(m.dy)
     if (m.type === 'key') this.onKey(m.key)
-    if (m.type === 'buzz') navigator.vibrate?.(Math.min(Number(m.ms) || 0, 60))
+    if (m.type === 'buzz') buzz(Math.min(Number(m.ms) || 0, 60))
     if (m.type === 'save') saveSave(f.app.id, m.key, m.value)
     if (m.type === 'link') this.openLink(i)
     if (m.type === 'end') {
@@ -273,6 +284,17 @@ export class Feed {
     countUp(f.app.id, 'link')
     this.refreshMine(i)
     window.open(url, '_blank', 'noopener')
+  }
+
+  /** 내가 올린 앱을 지운다. 그 자리에는 다음 앱이 온다. */
+  async remove(app) {
+    await removeMyApp(app.id)
+    this.apps.splice(this.apps.indexOf(app), 1)
+    const at = this.current
+    for (const i of [...this.floors.keys()]) this.unmount(i)
+    this.current = -1
+    this.settle(at)
+    this.place()
   }
 
   /** 새 미니앱을 바로 다음 층에 끼워 넣고 그 층으로 올라간다. */
@@ -316,8 +338,14 @@ export const withSdk = (html) => {
   return /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (m) => m + tag) : tag + html
 }
 
+/** 노치나 상태 표시줄이 가리는 높이(px). */
+const notch = () => Math.round(parseFloat(getComputedStyle(document.getElementById('bar')).paddingTop) - 16)
+
+const buzz = (ms) => native ? native({ type: 'buzz', ms }) : navigator.vibrate?.(ms)
+
 const share = async (app) => {
-  const data = { title: `${local(app.title)} · ${t('brand')}`, url: location.href }
+  const data = { title: `${local(app.title)} · ${t('brand')}`, url: STORE ?? location.href }
+  if (native) return native({ type: 'share', text: `${data.title}\n${data.url}` })
   if (navigator.share) await navigator.share(data).catch(() => {})
   else await navigator.clipboard?.writeText(data.url)
 }

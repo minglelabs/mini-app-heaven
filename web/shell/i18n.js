@@ -13,6 +13,7 @@ const TEXT = {
     house: 'Made in Heaven', mine: 'My app', counts: 'Plays {play} · Clicks {link}',
     create: 'Post your mini app', pick: 'Choose an HTML file', pickHint: 'One file is all it takes. Up to 5 MB',
     name: 'Name', nameHint: 'Mini app name', button: 'Button', buttonHint: 'Get my app', opens: 'Opens', publish: 'Post to Heaven', open: 'Open',
+    remove: 'Delete', here: 'Added to the feed on this device only.',
     badType: 'Only HTML files can be posted.', badSize: 'Choose a file under 5 MB.', badLink: 'Check that link.',
   },
   ko: {
@@ -21,6 +22,7 @@ const TEXT = {
     house: '천국 직영', mine: '내 앱', counts: '플레이 {play} · 클릭 {link}',
     create: '내 미니앱 올리기', pick: 'HTML 파일 고르기', pickHint: '파일 하나면 됩니다. 최대 5MB',
     name: '이름', nameHint: '미니앱 이름', button: '버튼', buttonHint: '내 앱 받기', opens: '누르면 열릴 곳', publish: '천국에 올리기', open: '열어보기',
+    remove: '삭제', here: '이 기기의 피드에만 추가돼요.',
     badType: 'HTML 파일만 올릴 수 있어요.', badSize: '5MB보다 작은 파일로 올려 주세요.', badLink: '링크 주소를 확인해 주세요.',
   },
   ja: {
@@ -29,6 +31,7 @@ const TEXT = {
     house: '天国直営', mine: 'マイアプリ', counts: 'プレイ {play} · クリック {link}',
     create: 'ミニアプリを投稿', pick: 'HTMLファイルを選ぶ', pickHint: 'ファイル1つでOK。最大5MB',
     name: '名前', nameHint: 'ミニアプリの名前', button: 'ボタン', buttonHint: 'アプリを入手', opens: 'リンク先', publish: '天国に投稿する', open: '開く',
+    remove: '削除', here: 'この端末のフィードにだけ追加されます。',
     badType: '投稿できるのはHTMLファイルだけです。', badSize: '5MBより小さいファイルを選んでください。', badLink: 'リンク先のURLを確認してください。',
   },
   'zh-Hans': {
@@ -37,6 +40,7 @@ const TEXT = {
     house: '天堂出品', mine: '我的小程序', counts: '游玩 {play} · 点击 {link}',
     create: '发布我的小程序', pick: '选择 HTML 文件', pickHint: '一个文件就够了，最大 5MB',
     name: '名称', nameHint: '小程序名称', button: '按钮', buttonHint: '下载我的应用', opens: '点击后打开', publish: '发布到天堂', open: '打开',
+    remove: '删除', here: '只会添加到这台设备的信息流。',
     badType: '只能发布 HTML 文件。', badSize: '请选择小于 5MB 的文件。', badLink: '请检查链接地址。',
   },
   'zh-Hant': {
@@ -45,6 +49,7 @@ const TEXT = {
     house: '天堂直營', mine: '我的小程式', counts: '遊玩 {play} · 點擊 {link}',
     create: '發布我的小程式', pick: '選擇 HTML 檔案', pickHint: '一個檔案就夠了，最大 5MB',
     name: '名稱', nameHint: '小程式名稱', button: '按鈕', buttonHint: '下載我的 App', opens: '點擊後開啟', publish: '發布到天堂', open: '開啟',
+    remove: '刪除', here: '只會加到這台裝置的動態。',
     badType: '只能發布 HTML 檔案。', badSize: '請選擇小於 5MB 的檔案。', badLink: '請檢查連結網址。',
   },
   es: {
@@ -53,6 +58,7 @@ const TEXT = {
     house: 'Hecho en el cielo', mine: 'Mi app', counts: 'Partidas {play} · Clics {link}',
     create: 'Publica tu miniapp', pick: 'Elige un archivo HTML', pickHint: 'Basta con un archivo. Máximo 5 MB',
     name: 'Nombre', nameHint: 'Nombre de la miniapp', button: 'Botón', buttonHint: 'Ver mi app', opens: 'Enlace', publish: 'Publicar en el cielo', open: 'Abrir',
+    remove: 'Eliminar', here: 'Se añade solo al feed de este dispositivo.',
     badType: 'Solo se pueden publicar archivos HTML.', badSize: 'Elige un archivo de menos de 5 MB.', badLink: 'Revisa el enlace.',
   },
   pt: {
@@ -61,6 +67,7 @@ const TEXT = {
     house: 'Feito no céu', mine: 'Meu app', counts: 'Jogadas {play} · Cliques {link}',
     create: 'Poste seu miniapp', pick: 'Escolher arquivo HTML', pickHint: 'Basta um arquivo. Até 5 MB',
     name: 'Nome', nameHint: 'Nome do miniapp', button: 'Botão', buttonHint: 'Baixar app', opens: 'Link', publish: 'Postar no céu', open: 'Abrir',
+    remove: 'Excluir', here: 'Entra só no feed deste aparelho.',
     badType: 'Só dá para postar arquivos HTML.', badSize: 'Escolha um arquivo com menos de 5 MB.', badLink: 'Confira o link.',
   },
   fr: {
@@ -69,6 +76,7 @@ const TEXT = {
     house: 'Fait au paradis', mine: 'Mon appli', counts: 'Parties {play} · Clics {link}',
     create: 'Publie ta mini-app', pick: 'Choisir un fichier HTML', pickHint: 'Un seul fichier suffit. 5 Mo maximum',
     name: 'Nom', nameHint: 'Nom de la mini-app', button: 'Bouton', buttonHint: 'Mon appli', opens: 'Lien', publish: 'Publier au paradis', open: 'Ouvrir',
+    remove: 'Supprimer', here: 'Ajoutée au fil de cet appareil uniquement.',
     badType: 'Seuls les fichiers HTML sont acceptés.', badSize: 'Choisis un fichier de moins de 5 Mo.', badLink: 'Vérifie le lien.',
   },
   de: {
@@ -77,6 +85,7 @@ const TEXT = {
     house: 'Aus dem Himmel', mine: 'Meine App', counts: 'Gespielt {play} · Klicks {link}',
     create: 'Deine Mini-App posten', pick: 'HTML-Datei auswählen', pickHint: 'Eine Datei reicht. Höchstens 5 MB',
     name: 'Name', nameHint: 'Name der Mini-App', button: 'Button', buttonHint: 'Zur App', opens: 'Link', publish: 'Ab in den Himmel', open: 'Öffnen',
+    remove: 'Löschen', here: 'Erscheint nur im Feed auf diesem Gerät.',
     badType: 'Nur HTML-Dateien sind möglich.', badSize: 'Wähle eine Datei unter 5 MB.', badLink: 'Prüfe den Link.',
   },
   it: {
@@ -85,6 +94,7 @@ const TEXT = {
     house: 'Fatto in paradiso', mine: 'La mia app', counts: 'Partite {play} · Clic {link}',
     create: 'Pubblica la tua mini app', pick: 'Scegli un file HTML', pickHint: 'Basta un solo file. Massimo 5 MB',
     name: 'Nome', nameHint: 'Nome della mini app', button: 'Pulsante', buttonHint: 'Vai all’app', opens: 'Link', publish: 'Pubblica in paradiso', open: 'Apri',
+    remove: 'Elimina', here: 'Viene aggiunta solo al feed di questo dispositivo.',
     badType: 'Puoi pubblicare solo file HTML.', badSize: 'Scegli un file sotto i 5 MB.', badLink: 'Controlla il link.',
   },
   vi: {
@@ -93,6 +103,7 @@ const TEXT = {
     house: 'Nhà trời làm', mine: 'App của tôi', counts: 'Lượt chơi {play} · Lượt nhấn {link}',
     create: 'Đăng mini app của bạn', pick: 'Chọn tệp HTML', pickHint: 'Chỉ cần một tệp. Tối đa 5 MB',
     name: 'Tên', nameHint: 'Tên mini app', button: 'Nút', buttonHint: 'Tải app', opens: 'Liên kết', publish: 'Đăng lên thiên đường', open: 'Mở',
+    remove: 'Xóa', here: 'Chỉ thêm vào bảng tin trên thiết bị này.',
     badType: 'Chỉ đăng được tệp HTML.', badSize: 'Hãy chọn tệp dưới 5 MB.', badLink: 'Hãy kiểm tra lại liên kết.',
   },
   th: {
@@ -101,6 +112,7 @@ const TEXT = {
     house: 'สวรรค์ทำเอง', mine: 'แอปของฉัน', counts: 'เล่น {play} · คลิก {link}',
     create: 'โพสต์มินิแอปของคุณ', pick: 'เลือกไฟล์ HTML', pickHint: 'แค่ไฟล์เดียวก็พอ ไม่เกิน 5 MB',
     name: 'ชื่อ', nameHint: 'ชื่อมินิแอป', button: 'ปุ่ม', buttonHint: 'โหลดแอป', opens: 'ลิงก์', publish: 'โพสต์บนสวรรค์', open: 'เปิด',
+    remove: 'ลบ', here: 'เพิ่มในฟีดของเครื่องนี้เท่านั้น',
     badType: 'โพสต์ได้เฉพาะไฟล์ HTML', badSize: 'เลือกไฟล์ที่เล็กกว่า 5 MB', badLink: 'ตรวจสอบลิงก์อีกครั้ง',
   },
   id: {
@@ -109,6 +121,7 @@ const TEXT = {
     house: 'Buatan Surga', mine: 'App-ku', counts: 'Dimainkan {play} · Diklik {link}',
     create: 'Unggah mini app-mu', pick: 'Pilih file HTML', pickHint: 'Cukup satu file. Maksimal 5 MB',
     name: 'Nama', nameHint: 'Nama mini app', button: 'Tombol', buttonHint: 'Unduh app', opens: 'Tautan', publish: 'Unggah ke Surga', open: 'Buka',
+    remove: 'Hapus', here: 'Hanya masuk ke feed di perangkat ini.',
     badType: 'Hanya file HTML yang bisa diunggah.', badSize: 'Pilih file di bawah 5 MB.', badLink: 'Periksa lagi tautannya.',
   },
   hi: {
@@ -117,6 +130,7 @@ const TEXT = {
     house: 'स्वर्ग में बना', mine: 'मेरा ऐप', counts: 'खेला गया {play} · क्लिक {link}',
     create: 'अपना मिनी ऐप पोस्ट करें', pick: 'HTML फ़ाइल चुनें', pickHint: 'बस एक फ़ाइल काफ़ी है। अधिकतम 5 MB',
     name: 'नाम', nameHint: 'मिनी ऐप का नाम', button: 'बटन', buttonHint: 'मेरा ऐप पाएँ', opens: 'लिंक', publish: 'स्वर्ग में पोस्ट करें', open: 'खोलें',
+    remove: 'हटाएँ', here: 'सिर्फ़ इसी डिवाइस की फ़ीड में जुड़ेगा।',
     badType: 'सिर्फ़ HTML फ़ाइल पोस्ट हो सकती है।', badSize: '5 MB से छोटी फ़ाइल चुनें।', badLink: 'लिंक दोबारा जाँचें।',
   },
   ar: { // heaven 은 종교적인 낙원(الجنة) 대신 하늘(السماء)로 옮긴다
@@ -125,6 +139,7 @@ const TEXT = {
     house: 'صُنع في السماء', mine: 'تطبيقي', counts: 'مرات اللعب {play} · النقرات {link}',
     create: 'انشر تطبيقك المصغّر', pick: 'اختر ملف HTML', pickHint: 'ملف واحد يكفي. بحد أقصى 5 ميغابايت',
     name: 'الاسم', nameHint: 'اسم التطبيق المصغّر', button: 'الزر', buttonHint: 'حمّل تطبيقي', opens: 'الرابط', publish: 'أرسله إلى السماء', open: 'افتح',
+    remove: 'حذف', here: 'يُضاف إلى الخلاصة على هذا الجهاز فقط.',
     badType: 'يمكن نشر ملفات HTML فقط.', badSize: 'اختر ملفًا أصغر من 5 ميغابايت.', badLink: 'تحقّق من الرابط.',
   },
 }

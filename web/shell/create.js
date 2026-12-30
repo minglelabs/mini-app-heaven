@@ -3,6 +3,7 @@ import { icon } from './icons.js'
 import { safeUrl, withSdk } from './feed.js'
 import { addMyApp } from './store.js'
 import { lang, t } from './i18n.js'
+import { bar } from './native.js'
 
 const MAX = 5 * 1024 * 1024
 
@@ -17,7 +18,7 @@ export const openCreate = (onPublish) => {
       </header>
       <label class="drop">
         <input type="file" accept=".html,text/html" hidden>
-        <span class="pick">${icon.file}<b>${t('pick')}</b><small>${t('pickHint')}</small></span>
+        <span class="pick">${icon.file}<b>${t('pick')}</b><small>${t('pickHint')}</small><small>${t('here')}</small></span>
       </label>
       <label class="field"><span>${t('name')}</span><input name="title" maxlength="32" dir="auto" placeholder="${t('nameHint')}" required></label>
       <div class="pair">
@@ -28,6 +29,7 @@ export const openCreate = (onPublish) => {
       <button class="publish" disabled><i>${icon.logo}</i>${t('publish')}</button>
     </form>`
   document.body.append(el)
+  const before = bar('#fff6e6', '#1b1713')
   requestAnimationFrame(() => el.classList.add('open'))
 
   const form = el.querySelector('form')
@@ -38,6 +40,7 @@ export const openCreate = (onPublish) => {
 
   const close = () => {
     el.classList.remove('open')
+    bar(...before)
     removeEventListener('message', onReady)
     setTimeout(() => el.remove(), 420)
   }

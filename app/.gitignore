@@ -1,0 +1,10 @@
+www/
+ios/*.xcodeproj/
+ios/Info.plist
+ios/build/
+android/.gradle/
+android/**/build/
+android/keystore.properties
+android/local.properties
+*.keystore
+*.jks

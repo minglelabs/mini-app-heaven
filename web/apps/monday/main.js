@@ -177,14 +177,21 @@ const q = new THREE.Quaternion()
 const v = new THREE.Vector3()
 const one = new THREE.Vector3(1, 1, 1)
 let carry = 0
+let light = false
+heaven.onQuality((q) => {
+  if (light === (light = q > 0) || !light) return
+  // 폰에서는 물리 계산을 절반만 하고, 수백 개나 되는 벽돌의 둥근 모서리도 단순하게 깎는다
+  box.geometry.dispose()
+  box.geometry = new THREE.RoundedBoxGeometry(0.98, 0.98, 0.98, 1, 0.13)
+})
 
 heaven.loop((dt) => {
   if (!world) return
   if (slowFor > 0) slowFor -= dt
   else slow += (1 - slow) * Math.min(1, dt * 3.2)
   if (dropIn > 0) dropIn = Math.max(0, dropIn - dt)
-  carry += dt * slow
-  const H = 1 / 120
+  carry = Math.min(carry + dt * slow, 1 / 30) // 버거운 폰에서는 밀린 계산을 쌓지 않고 천천히 흐르게 둔다
+  const H = light ? 1 / 60 : 1 / 120
   world.timestep = H
   while (carry >= H) {
     carry -= H

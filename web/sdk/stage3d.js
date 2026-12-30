@@ -17,9 +17,6 @@ export const makeStage = ({ fov = 32, light = [6, 14, 9], area = 16, shade = 0.2
   const key = new THREE.DirectionalLight(0xfff4e2, sun)
   key.position.set(...light)
   key.castShadow = true
-  key.shadow.mapSize.set(2048, 2048)
-  key.shadow.radius = 5
-  key.shadow.blurSamples = 14
   key.shadow.bias = -0.0004
   key.shadow.normalBias = 0.03
   // 그림자 계산이 보이는 바닥 안에서 끝나면 그림자가 직선으로 잘리고 그 자리에 실선이 남는다. 빛이 멀면 끝을 더 뒤로 민다
@@ -37,16 +34,31 @@ export const makeStage = ({ fov = 32, light = [6, 14, 9], area = 16, shade = 0.2
 
   const camera = new THREE.PerspectiveCamera(fov, 1, 0.1, 400)
   const fits = []
+  let sharp = 3
   const resize = () => {
     const w = innerWidth
     const h = innerHeight
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 3))
+    renderer.setPixelRatio(Math.min(devicePixelRatio, sharp))
     renderer.setSize(w, h)
     camera.aspect = w / h
     fits.forEach((f) => f(w, h))
     camera.updateProjectionMatrix()
   }
   addEventListener('resize', resize)
+  heaven.onQuality((q) => {
+    const [ratio, size, radius, samples] = [[3, 2048, 5, 14], [2, 1024, 2.5, 8], [1.5, 1024, 2.5, 8], [1.2, 512, 1.4, 6]][q]
+    sharp = ratio
+    renderer.transmissionResolutionScale = q ? 0.5 : 1 // 비치는 재질 뒤에 깔리는 그림
+    if (key.shadow.mapSize.x !== size) {
+      key.shadow.mapSize.set(size, size)
+      key.shadow.map?.dispose()
+      key.shadow.mapPass?.dispose()
+      key.shadow.map = key.shadow.mapPass = null
+    }
+    key.shadow.radius = radius
+    key.shadow.blurSamples = samples
+    resize()
+  })
 
   let shake = 0
   return {

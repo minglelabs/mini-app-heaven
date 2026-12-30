@@ -1,0 +1,49 @@
+name: MiniAppHeaven
+options: {bundleIdPrefix: com.minglelabs, deploymentTarget: {iOS: "16.4"}, developmentLanguage: en}
+settings:
+  base:
+    PRODUCT_BUNDLE_IDENTIFIER: com.minglelabs.miniappheaven
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: 3RFBMN8TKZ
+    CODE_SIGN_STYLE: Automatic
+    TARGETED_DEVICE_FAMILY: "1"
+    SWIFT_VERSION: "5.0"
+    ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+targets:
+  MiniAppHeaven:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+      - path: Assets.xcassets
+      - path: Names
+      - path: PrivacyInfo.xcprivacy
+        buildPhase: resources
+      - {path: ../www, type: folder, buildPhase: resources}
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: Mini App Heaven
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {UIColorName: Launch}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIRequiresFullScreen: true
+        ITSAppUsesNonExemptEncryption: false
+        CFBundleLocalizations: [en, ko, ja, zh-Hans, zh-Hant, es, pt, fr, de, it, vi, th, id, hi, ar]
+  UITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies: [{target: MiniAppHeaven}]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.minglelabs.miniappheaven.uitests
+        GENERATE_INFOPLIST_FILE: true
+schemes:
+  MiniAppHeaven:
+    build: {targets: {MiniAppHeaven: all}}
+  UITests:
+    build: {targets: {MiniAppHeaven: all, UITests: [test]}}
+    test: {targets: [UITests]}
