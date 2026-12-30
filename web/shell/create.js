@@ -27,6 +27,7 @@ export const openCreate = (onPublish) => {
       </div>
       <p class="error" role="alert"></p>
       <button class="publish" disabled><i>${icon.logo}</i>${t('publish')}</button>
+      <a class="privacy" href="https://github.com/minglelabs/mini-app-heaven/blob/main/PRIVACY.md" target="_blank" rel="noopener">${t('privacy')}</a>
     </form>`
   document.body.append(el)
   const before = bar('#fff6e6', '#1b1713')

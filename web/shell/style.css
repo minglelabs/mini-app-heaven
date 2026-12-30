@@ -106,6 +106,8 @@ svg { display: block; width: 1em; height: 1em }
 .publish i { font-size: 32px }
 .publish:disabled { background: #e6d8c4; color: #a8957c }
 
+.privacy { align-self: center; padding: 6px 12px; margin-bottom: -10px; font-size: 13.5px; color: #9a4a12; text-decoration: underline; text-underline-offset: 3px }
+
 @media (prefers-reduced-motion: reduce) {
   .ended .cta, #nudge { animation: none }
 }
