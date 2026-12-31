@@ -11,21 +11,31 @@ final class Review: XCTestCase {
     app.launch()
     sleep(3)
   }
-  func list(_ name: String) {
-    print("LIST \(name)")
-    for q in [app.buttons, app.textFields, app.links, app.cells, app.staticTexts] {
-      for e in q.allElementsBoundByIndex.prefix(40) { print("  \(e.elementType.rawValue) '\(e.label)' id=\(e.identifier) \(e.frame) \(e.isHittable)") }
-    }
-  }
 
-  /// 녹화 전에 무엇이 어디 있는지 본다
+  /// 녹화 전에 파일 고르는 화면이 무엇을 보여 주는지 본다
   func testLook() {
     start()
-    list("feed")
     app.buttons["Post"].firstMatch.tap(); sleep(2)
-    list("create")
     at(0.5, 0.35).tap(); sleep(4)
-    list("picker")
+    let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot()); a.lifetime = .keepAlways; a.name = "picker"; add(a)
+    print("TREE\n" + app.debugDescription)
+  }
+
+  /// 녹화 전 준비: 파일 화면의 시작 위치를 앱 폴더로 옮긴다. "최근"에는 폰 주인의 개인 파일이 보이기 때문이다
+  func testPrepare() {
+    start()
+    app.buttons["Post"].firstMatch.tap(); sleep(2)
+    at(0.5, 0.35).tap(); sleep(3)
+    app.buttons["Browse"].firstMatch.tap(); sleep(2)
+    print("ROOT\\n" + app.debugDescription)
+    let phone = app.cells.containing(NSPredicate(format: "label CONTAINS 'On My iPhone'")).firstMatch
+    if phone.waitForExistence(timeout: 3) { phone.tap(); sleep(2) }
+    let folder = app.cells.matching(NSPredicate(format: "label CONTAINS 'Mini App Heaven'")).firstMatch
+    if folder.waitForExistence(timeout: 3) { folder.tap(); sleep(2) }
+    print("FOLDER\\n" + app.debugDescription)
+    app.buttons["Cancel"].firstMatch.tap(); sleep(1)
+    at(0.5, 0.35).tap(); sleep(3)
+    let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot()); a.lifetime = .keepAlways; a.name = "reopened"; add(a)
   }
 
   /// 심사용 녹화. 결과는 xcresult 안의 화면 녹화로 남는다
@@ -46,7 +56,7 @@ final class Review: XCTestCase {
 
     app.buttons["Post"].firstMatch.tap(); sleep(2)
     at(0.5, 0.35).tap(); sleep(3)
-    let file = app.cells.containing(NSPredicate(format: "label CONTAINS 'reflex-age'")).firstMatch
+    let file = app.cells.matching(NSPredicate(format: "label CONTAINS 'reflex-age'")).firstMatch
     XCTAssertTrue(file.waitForExistence(timeout: 5)); file.tap(); sleep(3)
     app.buttons["Post to Heaven"].firstMatch.tap(); sleep(3)
     at(0.5, 0.5).tap(); sleep(2); at(0.5, 0.5).tap(); sleep(2)

@@ -23,6 +23,8 @@ export class Feed {
     this.shownAt = 0
 
     addEventListener('message', (e) => this.onMessage(e))
+    // 아이폰 웹뷰는 바깥 화면이 손가락을 듣고 있어야 안쪽 틀(미니앱)에도 손가락을 전해 준다. 지우면 게임이 눌리지 않는다
+    addEventListener('pointerdown', () => {})
     addEventListener('resize', () => (this.place(), this.fitAll()))
     document.fonts.addEventListener('loadingdone', () => this.fitAll())
     addEventListener('keydown', (e) => !e.target.closest('input, textarea') && this.onKey(e.key))
