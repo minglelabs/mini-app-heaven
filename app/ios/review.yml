@@ -1,0 +1,19 @@
+# 심사용 화면 녹화 전용. 올리는 빌드(project.yml)와 코드가 같고, 파일 앱에 샘플 폴더가 보이는 것만 다르다:
+# xcodegen --spec review.yml && xcodebuild test -project Review.xcodeproj -scheme Review ...
+include: project.yml
+name: Review
+targets:
+  MiniAppHeaven:
+    info:
+      path: build/Review.plist
+      properties:
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+schemes:
+  Review:
+    build: {targets: {MiniAppHeaven: all, UITests: [test]}}
+    test:
+      config: Release
+      targets: [UITests]
+      preferredScreenCaptureFormat: screenRecording
+      deleteScreenshotsWhenEachTestSucceeds: false
