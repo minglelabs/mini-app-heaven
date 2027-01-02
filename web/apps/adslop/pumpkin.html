@@ -546,7 +546,7 @@ addEventListener('pointermove',e=>{if(!down)return;const x=(e.clientX-ox)/sc,y=(
 addEventListener('pointerup',()=>{down=null});addEventListener('pointercancel',()=>{down=null});
 $('endB').onclick=()=>{unlock();start(game.state==='win'?level+1:level)};
 // for the home page's feed (frame.js): start over, played by itself or by the player. An opening that is running goes on
-function feed(self){DEMO=self;demoT=1.2;playing=true;if(!self)unlock();if(intro<0)start(0)}
+function feed(self,l=0){DEMO=self;demoT=1.2;playing=true;if(!self)unlock();if(l){level=l;replay()}else if(intro<0)start(0)}
 // start this round over, without the opening (again.js)
 function replay(){intro=-1;start(level)}
 

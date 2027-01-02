@@ -12,6 +12,7 @@ const read = (f) => readFileSync(join(site, f), 'utf8')
 
 // 층 순서. [칸, 게임 파일, 맵, 손짓, 바탕색]
 const FLOORS = [
+  ['hole', 'hole', '', '#a9cf8f'], ['wheat', 'shooter', 'cannon.14', '#efd28a'],
   ['castle', 'castle', '', '#b9d98a'], ['ice', 'ice', '', '#bfe6fb'], ['gorge', 'shooter', 'cannon.4', '#e8c79a'],
   ['king', 'king', '', '#d9c6a5'], ['gear', 'gear', '', '#cfe08e'], ['gold', 'shooter', 'cannon.13', '#ffd97a'],
   ['pour', 'pour', '', '#e6dccb'], ['hedge', 'shooter', 'cannon.12', '#b7dc9a'], ['hill', 'wool', 'hill', '#c4e3a1'],
@@ -32,8 +33,7 @@ const words = new Map(readFileSync(join(here, 'words.txt'), 'utf8').trim().split
 const UNUSED = new Set(['pick', 'menu', 'back', 'cannonAd']) // 맵 고르는 화면. 피드에서는 나오지 않는다
 
 /** I18N = { … } 이 끝나는 자리와 그 내용. */
-const i18n = (html, name) => {
-  const from = html.indexOf('{', html.search(/const I18N ?=/))
+const i18n = (html, name, from = html.indexOf('{', html.search(/const I18N ?=/))) => {
   let depth = 0
   let quote = ''
   for (let i = from; i < html.length; i++) {
@@ -57,7 +57,7 @@ const swap = (html, from, to, name) => {
 
 rmSync(out, { recursive: true, force: true })
 mkdirSync(out, { recursive: true })
-for (const d of ['bridge', 'cannon', 'cart', 'gear', 'king', 'wool']) {
+for (const d of ['bridge', 'cannon', 'cart', 'gear', 'hole', 'king', 'wool']) {
   cpSync(join(site, 'assets', d), join(out, 'assets', d), { recursive: true, filter: (f) => !/\/(pick_[^/]*|\.DS_Store)$/.test(f) })
 }
 cpSync(three, join(out, 'three.r128.min.js'))
@@ -68,6 +68,13 @@ for (const game of new Set(FLOORS.map((f) => f[1]))) {
   const name = `${game}.html`
   let html = read(name)
   const { end, all } = i18n(html, name)
+  // 나중에 덧붙인 말: for(const[l,t]of Object.entries({언어: [말…]}))['열쇠'…].forEach(…)
+  for (const m of html.matchAll(/for\(const\[l,t\]of Object\.entries\(/g)) {
+    const late = i18n(html, name, m.index + m[0].length)
+    const keys = /^\)\)(\[[^\]]*\])\.forEach/.exec(html.slice(late.end))
+    if (!keys) throw new Error(`${name}: 덧붙인 말을 읽지 못했다`)
+    new Function(`return ${keys[1]}`)().forEach((key, i) => (all.en[key] = late.all.en[i]))
+  }
   const extra = Object.fromEntries(MORE.map((lang, k) => [lang,
     Object.fromEntries(Object.entries(all.en).filter(([key]) => !UNUSED.has(key)).map(([key, en]) => [key, translate(en, k, name)]))]))
   html = `${html.slice(0, end)};Object.assign(I18N,${JSON.stringify(extra)})${html.slice(end)}`

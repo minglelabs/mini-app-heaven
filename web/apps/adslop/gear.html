@@ -97,13 +97,13 @@ const num=n=>({k:'num',n}),man=u=>({k:'man',u,q:0});
 const LV=[
  {start:[[3,3,'club'],[1,3,1]],drops:[1,2,1,'spear',1,4,1,'sword',4,'club',4,2,'spear',8,4,'sword',8,4,8,8],
   first:[[0,'club',516],[1.9,'club'],[1.95,'spear'],[2.15,'club'],[4.9,'club'],[5.3,'club'],[7.4,'club'],[8.8,'club'],[9.2,'spear'],[9.6,'sword'],[10,'club'],[10.4,'club'],[10.9,'club'],[11.3,'spear']],
-  rate:[[11.3,1.9],[14,2.3],[17,3],[18.5,4.7],[21,6.3],[24,7.6],[60,7.8]],flag:[600,420],boss:[1000],much:1.5},
+  rate:[[11.3,1.9],[14,2.3],[17,3],[18.5,4.7],[21,6.3],[24,7.6],[60,7.8]],flag:[600,420],boss:[1000],much:1.4},
  {start:[[3,3,'club'],[1,3,'spear'],[2,1,1]],gap:[[0,0],[4,0],[0,4],[4,4]],drops:[1,2,1,'sword',2,4,2,'club',4,'spear',4,2,'sword',8,4,'club',8,8,4,8],
   first:[[0,'club',560],[1.6,'club'],[1.7,'spear'],[2,'club'],[3.4,'club'],[3.9,'sword'],[5.2,'club'],[5.6,'club'],[6.4,'spear'],[7,'sword'],[7.6,'club'],[8.1,'club'],[8.6,'spear'],[9.1,'club']],
-  rate:[[9.1,2.3],[12,3],[15,4],[18,6.4],[21,8.4],[24,9.8],[60,10.6]],flag:[600,520],boss:[1100,3200],much:3.15},
+  rate:[[9.1,2.3],[12,3],[15,4],[18,6.4],[21,8.4],[24,9.8],[60,10.6]],flag:[600,520],boss:[1100,3200],much:2.95},
  {start:[[3,3,'sword'],[1,3,1]],gap:[[1,1],[3,1],[0,4],[4,4]],drops:[1,2,'club',1,2,4,'spear',2,4,'sword',4,8,'club',4,8,'spear',8,8,4,8],
   first:[[0,'club',560],[1.5,'spear'],[1.6,'club'],[1.9,'club'],[3,'sword'],[3.6,'club'],[4.6,'club'],[5.2,'spear'],[5.7,'club'],[6.2,'sword'],[6.8,'club'],[7.3,'club'],[7.8,'spear'],[8.3,'sword']],
-  rate:[[8.3,2.5],[12,3.4],[15,4.6],[18,7],[21,9],[24,10.6],[60,11.6]],flag:[600,620],boss:[1300,4000],much:2.2}];
+  rate:[[8.3,2.5],[12,3.4],[15,4.6],[18,7],[21,9],[24,10.6],[60,11.6]],flag:[600,620],boss:[1300,4000],much:2.06}];
 class Gears{
  constructor(l=0,rnd=Math.random){this.L=LV[Math.min(l,LV.length-1)];this.r=rnd;this.t=0;this.state='play';this.endT=0;this.ev=[];
   this.grid=PX.map(()=>PY.map(()=>null));this.loose=[];this.men=[[],[]];this.air=[];this.spears=[];this.a=-47;this.since=1e3;this.pushes=0;this.sides=0;
@@ -629,7 +629,7 @@ addEventListener('visibilitychange',()=>{if(!document.hidden&&ac)ac.resume().cat
 $('start').addEventListener('click',()=>{unlock();if(!ready)return;$('start').style.display='none';playing=true;sfx(660,.08,'triangle',.06,1.5)});
 $('endB').addEventListener('click',()=>{unlock();start(game.state==='win'?(level+1)%LV.length:level)});
 // for the home page's feed (frame.js): start over, played by itself or by the player
-function feed(self){DEMO=self;if(!self)unlock();start(0);playing=true}
+function feed(self,l=0){DEMO=self;if(!self)unlock();start(l);playing=true}
 // start this round over, without the opening (again.js)
 function replay(){start(level)}
 /* a gear is taken with the finger, put on a peg by letting go. Under a finger it is held a little higher, so it can be seen */

@@ -3,6 +3,7 @@
    takes over the page's clock, timers and sound: a paused game stops exactly where it is and later goes on from there without noticing.
    A game page offers one function for it, feed(self): start again from the first scene, played by itself (true) or by the player (false).
    feed(false) runs inside the player's tap, so it is the place to switch the sound on. An opening that is already running just goes on.
+   A game with levels gets the one to start with as feed(false,l), counted from 0: the player goes on after the last one they beat.
    A game page opened on its own (solo, without ?feed=1) only uses adslop.pause() and go(), for the button that starts a round over (again.js). */
 (()=>{
 // Cloudflare puts a script of its own into every page it passes on to a browser. A game page may not load it, and that failure must not look like a broken game (the pages report every failed load, and the feed then closes them)
@@ -48,7 +49,7 @@ W.adslop={
  go(){if(!paused)return;off+=real()-since;paused=false;for(const f of frames.values())ask(f);for(const t of timers.values())arm(t);
   for(const s of sounds)s.resume().catch(()=>{});for(const m of media)if(m.held){m.held=false;play.call(m).catch(()=>{})}},
  demo(){self=true;root.classList.add('demo');W.feed(true)},
- play(){self=false;root.classList.remove('demo');this.go();W.feed(false);W.focus()},
+ play(l=0){self=false;root.classList.remove('demo');this.go();W.feed(false,l);W.focus()},
  // the end card's button under the finger (x and y from 0 to 1), or its main one
  press(x,y){this.go();(document.elementFromPoint(x*innerWidth,y*innerHeight)?.closest('#end button')||document.getElementById('endB')).click();W.focus()},
  // the same round over, for the player

@@ -68,7 +68,7 @@ const W=650,H=813,CX=325.5,CY=409.4;        // the ad's frame, and the point the
 const DEEP=.957;                            // the stones lie a little behind the front of the wall, so they are drawn this much smaller around that point
 const B={x:114.2,y:448.2,c:12,r:8,t:35.25},NT=B.c*B.r,MOUTH=3;
 const ROOM={l:246,r:481,t:267.2,b:432.4},RH=ROOM.b-ROOM.t,KW=46,TICK=1/60;
-const LEVELS=[{v:16.5,seed:11},{v:15.2,seed:23},{v:15,seed:9}];
+const LEVELS=[{v:15.1,seed:11},{v:14,seed:23},{v:13.8,seed:9}];
 const deep=(x,y)=>[CX+(x-CX)*DEEP,CY+(y-CY)*DEEP],px=a=>a.map(p=>[p[0]/2.2154,p[1]/2.2154]);
 // the edge of the hollow, traced on the ad (its frame at 1440 pixels), once around: up the left side, down the right side, the king's room, back to the mouth
 const HOLE=px([[243,993],[243,620],[247,570],[253,530],[265,490],[285,455],[313,420],[350,387],[400,353],[450,329],[500,309],[550,293],[600,280],[650,268],[700,258],[750,250.5],[800,247],[843,245.5],[851,242],[853,236],[850,229],[842,226],[800,222],[750,217],[700,210.5],[650,201],[600,187],[550,168.5],[500,148],[450,124],[400,93],[350,49],[305,0],[281,-45],[270,-100],[267,-170],[267,-3100],
@@ -417,7 +417,7 @@ let filmKind='tall';
 function setFilm(){if(!FILM){intro=-1;return}filmKind=shape();const u=`assets/king/open_${filmKind}`;film.poster=`${u}.webp?v=${FILM.v}`;film.src=`${u}.mp4?v=${FILM.v}`;film.style.display='block';fitFilm()}
 function playFilm(){if(intro<0)return;const p=film.play();if(p)p.catch(e=>{if(e.name!=='AbortError')endFilm(0)})}   // AbortError: it was only held while it loaded (frame.js)
 // for the home page's feed (frame.js): start over, played by itself, film and all, or by the player. A film that is running goes on when the player takes over
-function feed(self){DEMO=self;demoT=1.2;playing=true;if(!self)unlock();if(self||intro<0){start(0);arrive=rush=0}if(self){icue=0;intro=0;film.style.opacity=1;setFilm();playFilm()}}
+function feed(self,l=0){DEMO=self;demoT=1.2;playing=true;if(!self)unlock();if(l){level=l;arrive=rush=0;return replay()}if(self||intro<0){start(0);arrive=rush=0}if(self){icue=0;intro=0;film.style.opacity=1;setFilm();playFilm()}}
 // start this round over, without the opening (again.js)
 function replay(){endFilm(0);start(level)}
 function endFilm(seen=1){if(intro<0)return;intro=-1;arrive=1;rush=seen?360:0;film.style.opacity=0;setTimeout(()=>{film.pause();film.removeAttribute('src');film.style.display='none'},280)}

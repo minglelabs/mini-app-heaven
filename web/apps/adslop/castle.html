@@ -27,6 +27,9 @@ canvas{display:block}
 #tip{position:fixed;left:0;right:0;bottom:14%;text-align:center;pointer-events:none;transition:opacity .5s}
 #tip.wait{opacity:0}
 #tip span{background:rgba(255,255,255,.94);border-radius:14px;padding:11px 16px;display:inline-block;font-size:17px;box-shadow:0 4px 14px rgba(0,0,0,.15)}
+#hand{position:fixed;left:50%;bottom:24%;width:130px;height:130px;margin-left:-65px;border-radius:50%;border:3px solid rgba(255,255,255,.85);background:rgba(19,35,47,.28);pointer-events:none;display:none}
+#hand.on{display:block}#hand svg{position:absolute;left:43px;top:52px;width:64px;height:76px;filter:drop-shadow(0 4px 5px rgba(0,0,0,.4));animation:drag 2.4s ease-in-out infinite}
+@keyframes drag{0%,12%{transform:none}38%{transform:translate(-46px,-8px)}62%{transform:translate(0,-46px)}84%,100%{transform:none}}
 #stick{position:fixed;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;border:3px solid rgba(255,255,255,.75);background:rgba(19,35,47,.14);pointer-events:none;display:none}
 #stick b{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:rgba(255,255,255,.92)}
 #start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding-top:30%;background:rgba(19,35,47,.18);cursor:pointer}
@@ -44,6 +47,7 @@ html:not(:lang(ko)):not(:lang(ja)):not(:lang(zh)) #win{font-size:44px}
 <div id="flash"></div>
 <div id="win" data-tr="victory"></div>
 <div id="tip" class="wait"><span data-tr="tip"></span></div>
+<div id="hand"><svg viewBox="0 0 64 76"><path d="M20 6a7 7 0 0 1 14 0v24l16 4c6 1.5 9 6 8 12l-3 17c-1 6-5 10-11 10H32c-5 0-8-2-11-6L6 47c-3-5 3-10 8-6l6 5z" transform="translate(0 1)" fill="#fff" stroke="#13232f" stroke-width="3.5" stroke-linejoin="round"/></svg></div>
 <div id="stick"><b></b></div>
 <div id="start"><span data-tr="start"></span></div>
 <div id="end"><h2 id="endH"></h2><p id="endP"></p><button id="endB" data-tr="again"></button></div>
@@ -65,7 +69,9 @@ th:{title:"ปกป้องปราสาทซากุระ",tip:"ลา�
 id:{title:"Pertahankan Kastil Sakura",tip:"Geser untuk bergerak, menembak otomatis",castle:"Kastil",victory:"Menang!",start:"Ketuk untuk mulai",win:"Kastil berhasil dipertahankan",lose:"Kastil runtuh",winP:"Kamu menahan {kills} musuh dan mengumpulkan {coins} koin.",loseP:"Kamu menahan {kills} musuh dengan {towers} menara.",upAll:"Tingkatkan semua",town:"Kota",again:"Main lagi"},
 tl:{title:"Ipagtanggol ang Kastilyong Sakura",tip:"I-drag para gumalaw, kusang bumabaril",castle:"Kastilyo",victory:"Panalo!",start:"I-tap para magsimula",win:"Naipagtanggol mo ang kastilyo",lose:"Bumagsak ang kastilyo",winP:"Napigilan mo ang {kills} kalaban at nakaipon ng {coins} barya.",loseP:"Napigilan mo ang {kills} kalaban gamit ang {towers} tore.",upAll:"I-upgrade lahat",town:"Bayan",again:"Maglaro ulit"},
 ar:{title:"دافع عن قلعة الساكورا",tip:"اسحب للتحرك، والرمي تلقائي",castle:"القلعة",victory:"انتصار!",start:"اضغط للبدء",win:"حميت القلعة",lose:"سقطت القلعة",winP:"الأعداء الذين أوقفتهم: {kills} · العملات: {coins}",loseP:"الأعداء الذين أوقفتهم: {kills} · الأبراج: {towers}",upAll:"ترقية الكل",town:"البلدة",again:"العب مجددًا"},
-arz:{title:"دافع عن قلعة الساكورا",tip:"اسحب عشان تتحرك، والضرب لوحده",castle:"القلعة",victory:"كسبنا!",start:"دوس عشان تبدأ",win:"حميت القلعة",lose:"القلعة وقعت",winP:"الأعداء اللي وقّفتهم: {kills} · العملات: {coins}",loseP:"الأعداء اللي وقّفتهم: {kills} · الأبراج: {towers}",upAll:"ترقية الكل",town:"البلد",again:"العب تاني"}};Object.assign(I18N,{"es":{"title":"Defiende el castillo de los cerezos","tip":"Arrastra para moverte, el disparo es automático","castle":"Castillo","victory":"¡Victoria!","start":"Toca para empezar","win":"Defendiste el castillo","lose":"El castillo ha caído","winP":"Frenaste a {kills} enemigos y reuniste {coins} monedas.","loseP":"Frenaste a {kills} enemigos con {towers} torres.","upAll":"Mejorar todo","town":"Pueblo","again":"Jugar otra vez"},"pt":{"title":"Defesa do castelo das cerejeiras","tip":"Arraste para se mover, o tiro é automático","castle":"Castelo","victory":"Vitória!","start":"Toque para começar","win":"Você defendeu o castelo","lose":"O castelo caiu","winP":"Você parou {kills} inimigos e juntou {coins} moedas.","loseP":"Você parou {kills} inimigos com {towers} torres.","upAll":"Melhorar tudo","town":"Vila","again":"Jogar de novo"},"fr":{"title":"Le château aux cerisiers","tip":"Glisse pour bouger, le tir est automatique","castle":"Château","victory":"Victoire !","start":"Touche pour commencer","win":"Tu as défendu le château","lose":"Le château est tombé","winP":"Tu as arrêté {kills} ennemis et ramassé {coins} pièces.","loseP":"Tu as arrêté {kills} ennemis avec {towers} tours.","upAll":"Tout améliorer","town":"Village","again":"Rejouer"},"de":{"title":"Verteidige die Kirschblütenburg","tip":"Zieh zum Bewegen, geschossen wird von selbst","castle":"Burg","victory":"Sieg!","start":"Tippen zum Starten","win":"Du hast die Burg verteidigt","lose":"Die Burg ist gefallen","winP":"Du hast {kills} Gegner gestoppt und {coins} Münzen gesammelt.","loseP":"Du hast {kills} Gegner mit {towers} Türmen gestoppt.","upAll":"Alles verbessern","town":"Dorf","again":"Nochmal spielen"},"it":{"title":"Difendi il castello dei ciliegi","tip":"Trascina per muoverti, si spara da soli","castle":"Castello","victory":"Vittoria!","start":"Tocca per iniziare","win":"Hai difeso il castello","lose":"Il castello è caduto","winP":"Hai fermato {kills} nemici e raccolto {coins} monete.","loseP":"Hai fermato {kills} nemici con {towers} torri.","upAll":"Migliora tutto","town":"Villaggio","again":"Gioca ancora"},"hi":{"title":"चेरी के फूलों वाला किला","tip":"चलने के लिए खींचो, गोली अपने आप चलती है","castle":"किला","victory":"जीत!","start":"शुरू करने के लिए टैप करो","win":"तुमने किला बचा लिया","lose":"किला गिर गया","winP":"तुमने {kills} दुश्मन रोके और {coins} सिक्के जुटाए।","loseP":"तुमने {towers} मीनारों से {kills} दुश्मन रोके।","upAll":"सब अपग्रेड","town":"गाँव","again":"फिर खेलो"}});
+arz:{title:"دافع عن قلعة الساكورا",tip:"اسحب عشان تتحرك، والضرب لوحده",castle:"القلعة",victory:"كسبنا!",start:"دوس عشان تبدأ",win:"حميت القلعة",lose:"القلعة وقعت",winP:"الأعداء اللي وقّفتهم: {kills} · العملات: {coins}",loseP:"الأعداء اللي وقّفتهم: {kills} · الأبراج: {towers}",upAll:"ترقية الكل",town:"البلد",again:"العب تاني"}};Object.assign(I18N,{"es":{"title":"Defiende el castillo de los cerezos","tip":"Arrastra para moverte, el disparo es automático","castle":"Castillo","victory":"¡Victoria!","start":"Toca para empezar","win":"Defendiste el castillo","lose":"El castillo ha caído","winP":"Frenaste a {kills} enemigos y reuniste {coins} monedas.","loseP":"Frenaste a {kills} enemigos con {towers} torres.","upAll":"Mejorar todo","town":"Pueblo","again":"Jugar otra vez","gCoin":"Recoge las monedas ({n}/{m})","gPad":"Ve aquí para construir una torre","gMore":"¡Bien! Junta más monedas y construye más torres"},"pt":{"title":"Defesa do castelo das cerejeiras","tip":"Arraste para se mover, o tiro é automático","castle":"Castelo","victory":"Vitória!","start":"Toque para começar","win":"Você defendeu o castelo","lose":"O castelo caiu","winP":"Você parou {kills} inimigos e juntou {coins} moedas.","loseP":"Você parou {kills} inimigos com {towers} torres.","upAll":"Melhorar tudo","town":"Vila","again":"Jogar de novo","gCoin":"Pegue as moedas ({n}/{m})","gPad":"Venha aqui para construir uma torre","gMore":"Boa! Junte mais moedas e construa mais torres"},"fr":{"title":"Le château aux cerisiers","tip":"Glisse pour bouger, le tir est automatique","castle":"Château","victory":"Victoire !","start":"Touche pour commencer","win":"Tu as défendu le château","lose":"Le château est tombé","winP":"Tu as arrêté {kills} ennemis et ramassé {coins} pièces.","loseP":"Tu as arrêté {kills} ennemis avec {towers} tours.","upAll":"Tout améliorer","town":"Village","again":"Rejouer","gCoin":"Ramasse les pièces ({n}/{m})","gPad":"Va ici pour bâtir une tour","gMore":"Bien ! Ramasse d’autres pièces et bâtis d’autres tours"},"de":{"title":"Verteidige die Kirschblütenburg","tip":"Zieh zum Bewegen, geschossen wird von selbst","castle":"Burg","victory":"Sieg!","start":"Tippen zum Starten","win":"Du hast die Burg verteidigt","lose":"Die Burg ist gefallen","winP":"Du hast {kills} Gegner gestoppt und {coins} Münzen gesammelt.","loseP":"Du hast {kills} Gegner mit {towers} Türmen gestoppt.","upAll":"Alles verbessern","town":"Dorf","again":"Nochmal spielen","gCoin":"Sammle die Münzen ein ({n}/{m})","gPad":"Geh hierher, um einen Turm zu bauen","gMore":"Super! Sammle mehr Münzen und bau mehr Türme"},"it":{"title":"Difendi il castello dei ciliegi","tip":"Trascina per muoverti, si spara da soli","castle":"Castello","victory":"Vittoria!","start":"Tocca per iniziare","win":"Hai difeso il castello","lose":"Il castello è caduto","winP":"Hai fermato {kills} nemici e raccolto {coins} monete.","loseP":"Hai fermato {kills} nemici con {towers} torri.","upAll":"Migliora tutto","town":"Villaggio","again":"Gioca ancora","gCoin":"Raccogli le monete ({n}/{m})","gPad":"Vai qui per costruire una torre","gMore":"Bene! Raccogli altre monete e costruisci altre torri"},"hi":{"title":"चेरी के फूलों वाला किला","tip":"चलने के लिए खींचो, गोली अपने आप चलती है","castle":"किला","victory":"जीत!","start":"शुरू करने के लिए टैप करो","win":"तुमने किला बचा लिया","lose":"किला गिर गया","winP":"तुमने {kills} दुश्मन रोके और {coins} सिक्के जुटाए।","loseP":"तुमने {towers} मीनारों से {kills} दुश्मन रोके।","upAll":"सब अपग्रेड","town":"गाँव","again":"फिर खेलो","gCoin":"सिक्के उठाओ ({n}/{m})","gPad":"मीनार बनाने के लिए यहाँ जाओ","gMore":"बढ़िया! और सिक्के जमा करो और मीनारें बनाओ"}});
+// the lesson of a first game (guide())
+for(const[l,t]of Object.entries({"en":["Pick up the coins ({n}/{m})","Go here to build a tower","Nice! Collect more coins and build more towers"],"ko":["떨어진 동전을 주워요 ({n}/{m})","여기로 가면 탑이 지어져요","좋아요! 동전을 모아 탑을 더 지어요"],"ja":["落ちたコインを拾おう ({n}/{m})","ここへ行くとタワーが建つ","いいね！コインを集めてタワーを増やそう"],"zh-Hans":["捡起掉落的金币（{n}/{m}）","走到这里就能建塔","很好！继续收集金币，建更多的塔"],"zh-Hant":["撿起掉落的金幣（{n}/{m}）","走到這裡就能建塔","很好！繼續收集金幣，建更多的塔"],"vi":["Nhặt xu rơi ({n}/{m})","Đến đây để xây tháp","Tốt lắm! Gom thêm xu và xây thêm tháp"],"th":["เก็บเหรียญที่ตก ({n}/{m})","เดินมาตรงนี้เพื่อสร้างหอคอย","เยี่ยม! เก็บเหรียญแล้วสร้างหอคอยเพิ่ม"],"id":["Ambil koin yang jatuh ({n}/{m})","Pergi ke sini untuk membangun menara","Bagus! Kumpulkan koin dan bangun menara lagi"],"tl":["Pulutin ang mga barya ({n}/{m})","Pumunta rito para magtayo ng tore","Ayos! Mag-ipon ng barya at magtayo pa ng mga tore"],"ar":["اجمع العملات ({n}/{m})","اذهب إلى هنا لبناء برج","رائع! اجمع المزيد من العملات وابنِ أبراجًا أكثر"],"arz":["لمّ العملات ({n}/{m})","روح هنا عشان تبني برج","جامد! لمّ عملات أكتر وابني أبراج كمان"]}))['gCoin','gPad','gMore'].forEach((k,i)=>I18N[l][k]=t[i]);
 const LANG=(()=>{const a=[];try{a.push(heaven.lang)}catch{}try{a.push(localStorage.getItem('adslop-lang'))}catch{}try{a.push(...(navigator.languages||[navigator.language]))}catch{}
  for(const x of a){const l=String(x||'').toLowerCase(),b=l.split('-')[0],k=b==='zh'?(/hant|-tw|-hk|-mo/.test(l)?'zh-Hant':'zh-Hans'):b==='ar'&&l.endsWith('-eg')?'arz':({in:'id',fil:'tl'})[b]||b;if(Object.hasOwn(I18N,k))return k}return'en'})();
 const tr=(k,v={})=>(I18N[LANG][k]??I18N.en[k]??k).replace(/\{(\w+)\}/g,(_,n)=>v[n]??'');
@@ -91,13 +97,14 @@ const STAGE=[{s:.86,o:6,m:1},{s:.75,o:6,m:1},{s:.68,o:6,m:2},{s:.62,o:6,m:2},{s:
 const START=[['s',10.3],['s',9.1],['o',7.6],['s',6.2],['s',5],['s',3.8],['s',2.6],['o',.8]],O_FIRST=5;
 // LAST: once every tower is powered up this lot comes out within LAST_T seconds, and nobody after it
 const LAST='osososssssss',LAST_T=4.4;
-// enemies have TOUGH times their own health from the very start (more of them alone would only mean more coins); with the last towers it goes up by HP_UP a tower
-const TOUGH=1.1,HP_UP=.1,PAY_R=2.4,UP_DMG=2.2,UP_FIRE=.6;
+// enemies have TOUGH times their own health (more of them alone would only mean more coins), less before the first two towers stand (EASY: people new to it lost within half a minute); with the last towers it goes up by HP_UP a tower
+const EASY=[.88,.97],TOUGH=1.03,HP_UP=.1,FIRST_T=45,FIRST_SLOW=.6,PAY_R=2.4,UP_DMG=2.2,UP_FIRE=.6;
 function pathLen(){let L=0;for(let i=1;i<PATH.length;i++)L+=Math.hypot(PATH[i][0]-PATH[i-1][0],PATH[i][1]-PATH[i-1][1]);return L}
 const PLEN=pathLen();
 function pathAt(d){for(let i=1;i<PATH.length;i++){const[a,b]=[PATH[i-1],PATH[i]],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(d<=L||i===PATH.length-1){const k=Math.max(0,Math.min(1,d/L));return[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,Math.atan2(b[0]-a[0],b[1]-a[1])]}d-=L}}
 class Castle{
- constructor(){this.ev=[];this.state='play';this.t=0;this.id=1;this.coins=0;this.got=0;this.kills=0;this.hp=CASTLE;this.jx=this.jz=0;
+ // first: somebody who has never raised a tower here. Nothing moves until they do, and until the first tower stands (at most FIRST_T seconds) the enemies come at FIRST_SLOW of their pace
+ constructor(first=false){this.first=first;this.ev=[];this.state='play';this.t=0;this.id=1;this.coins=0;this.got=0;this.kills=0;this.hp=CASTLE;this.jx=this.jz=0;
   this.p={x:.3,z:2.2,face:Math.PI*.75,move:false,cd:.4,aim:null};
   this.foes=[];this.drops=[];this.shots=[];this.towers=[];this.pads=PADS.map(p=>({...p,paid:0,done:false,vis:!p.after}));
   this.sCd=1;this.oCd=O_FIRST;this.ogres=0;this.final=null;this.winT=0;
@@ -105,7 +112,7 @@ class Castle{
   for(const[k,d]of START)this.spawn(k,d);this.ev.length=0}
  get stage(){return this.towers.length}
  open(q){return!q.done}
- spawn(k,d=0){const K=KIND[k],[x,z,f]=pathAt(d),hp=K.hp*Math.max(TOUGH,1+HP_UP*(this.stage-4));
+ spawn(k,d=0){const K=KIND[k],[x,z,f]=pathAt(d),hp=K.hp*(EASY[this.stage]||Math.max(TOUGH,1+HP_UP*(this.stage-4)));
   // ogres keep to the two sides of the path in turn, so they don't walk through each other
   this.foes.push({id:this.id++,k,d,x,z,f,hp,max:hp,lane:k==='o'?(this.ogres++%2?1:-1)*(.5+Math.random()*.2):(Math.random()-.5)*1.3,hit:0});this.ev.push({k:'spawn'})}
  walk(o,dx,dz,dt){let x=o.x+dx*SPEED*dt,z=o.z+dz*SPEED*dt;x=Math.max(-11.5,Math.min(5.2,x));z=Math.max(-6,Math.min(6.4,z));
@@ -119,7 +126,8 @@ class Castle{
  hurt(f,dmg){if(f.hp<=0)return;f.hp-=dmg;f.hit=.12;this.ev.push({k:'hit',f});if(f.hp>0)return;
   this.kills++;this.ev.push({k:'die',f});const n=KIND[f.k].coins;
   for(let i=0;i<n;i++){const a=Math.random()*6.283,r=.3+Math.random()*(f.k==='o'?1.6:.8);this.drops.push({id:this.id++,x:f.x+Math.cos(a)*r,z:f.z+Math.sin(a)*r,fly:false,t:0});this.ev.push({k:'drop',d:this.drops[this.drops.length-1],fx:f.x,fz:f.z})}}
- update(dt){if(this.state!=='play')return;this.t+=dt;const p=this.p,ev=this.ev;
+ update(dt){if(this.state!=='play')return;if(this.first&&!this.moved){if(Math.hypot(this.jx,this.jz)<=.08)return;this.moved=true}
+  this.t+=dt;const p=this.p,ev=this.ev,pace=this.first&&!this.towers.length&&this.t<FIRST_T?FIRST_SLOW:1;
   // the archer moves and shoots on his own
   const m=Math.hypot(this.jx,this.jz),jx=m>1?this.jx/m:this.jx,jz=m>1?this.jz/m:this.jz;
   if(m>.08)this.walk(p,jx,jz,dt);else p.move=false;
@@ -129,12 +137,12 @@ class Castle{
    if(d<=st+.2||f.hp<=0){this.shots.splice(i,1);if(f.hp>0)this.hurt(f,s.dmg);continue}s.x+=dx/d*st;s.z+=dz/d*st}
   // enemies march; the ones that reach the gate hurt the castle
   for(let i=this.foes.length;i--;){const f=this.foes[i];if(f.hp<=0){this.foes.splice(i,1);continue}f.hit=Math.max(0,f.hit-dt);
-   f.d+=KIND[f.k].sp*dt*(f.hit>0?.35:1);const[x,z,a]=pathAt(f.d),lane=f.lane*Math.min(1,(PLEN-f.d)/2.5);f.x=x+Math.cos(a)*lane;f.z=z-Math.sin(a)*lane;f.f=a;
+   f.d+=KIND[f.k].sp*dt*pace*(f.hit>0?.35:1);const[x,z,a]=pathAt(f.d),lane=f.lane*Math.min(1,(PLEN-f.d)/2.5);f.x=x+Math.cos(a)*lane;f.z=z-Math.sin(a)*lane;f.f=a;
    if(f.d>=PLEN){this.foes.splice(i,1);this.hp-=KIND[f.k].dmg;ev.push({k:'harm',f});if(this.hp<=0){this.hp=0;this.state='lose';ev.push({k:'lose'});return}}}
   // waves: steady soldiers and ogres, then one last short burst
-  if(!this.final){const S=STAGE[Math.min(8,this.stage)];this.sCd-=dt;const ramp=Math.max(.8,1-this.t/250);if(this.sCd<=0){this.sCd=S.s*ramp;this.spawn('s')}
+  if(!this.final){const S=STAGE[Math.min(8,this.stage)];this.sCd-=dt*pace;const ramp=Math.max(.8,1-this.t/250);if(this.sCd<=0){this.sCd=S.s*ramp;this.spawn('s')}
    // the next ogre waits while S.m of them are still on the path
-   if(this.foes.filter(f=>f.k==='o').length<S.m&&(this.oCd-=dt)<=0){this.oCd=S.o*ramp;this.spawn('o')}}
+   if(this.foes.filter(f=>f.k==='o').length<S.m&&(this.oCd-=dt*pace)<=0){this.oCd=S.o*ramp;this.spawn('o')}}
   else{const F=this.final;F.t-=dt;if(F.t<=0&&F.list.length){this.spawn(F.list.shift());F.t+=LAST_T/LAST.length}
    if(!F.list.length&&!this.foes.length&&!this.winT){this.winT=.9;ev.push({k:'end'})}}
   if(this.winT>0){this.winT-=dt;if(this.winT<=0){this.state='win';ev.push({k:'win'})}}
@@ -301,6 +309,17 @@ const arrowG=new THREE.Group();scene.add(arrowG);{const c=mesh(G.cone,mats.arrow
 
 /* Sound after the first touch */
 let ac=null,out=null;function sfx(f,d=.08,type='square',v=.05,slide=0){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(f*slide,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(out);o.start(t);o.stop(t+d)}
+// a blow: a body whose pitch drops fast, a dull knock of low noise at its start, both driven hard so that a phone's small speaker still gives the weight. No hiss: a hit must sound like a fist, not like frying (the owner's wish)
+// f0 -> f1: pitch at the start and the end; d: seconds; k: share of the knock; lp: Hz above which the knock is cut; drive
+const BLOW={hit:{f0:560,f1:190,d:.1,k:1,lp:1300,drive:2.6},die:{f0:760,f1:150,d:.19,k:1.5,lp:1900,drive:3.6},big:{f0:480,f1:62,d:.48,k:1.6,lp:1200,drive:4}};
+function blowWave(B,rate){const n=Math.floor(rate*B.d),a=new Float32Array(n),c=1-Math.exp(-6.283*B.lp/rate);let ph=0,l1=0,l2=0,top=0;
+ for(let i=0;i<n;i++){const t=i/rate,q=t/B.d,f=B.f1+(B.f0-B.f1)*Math.exp(-q*7);ph+=6.283*f/rate;l1+=c*(Math.random()*2-1-l1);l2+=c*(l1-l2);
+  a[i]=Math.tanh((Math.sin(ph)*Math.exp(-q*3.6)+l2*3*B.k*Math.exp(-t/.022))*B.drive)*Math.min(1,t/.0015)*Math.min(1,(1-q)*5);top=Math.max(top,Math.abs(a[i]))}
+ for(let i=0;i<n;i++)a[i]/=top;return a}
+const blows={},blowT={};
+function blow(kind,v,gap=.05){if(!ac||ac.currentTime-(blowT[kind]??-1)<gap)return;blowT[kind]=ac.currentTime;
+ const b=blows[kind]||=[0,1,2].map(()=>{const w=blowWave(BLOW[kind],ac.sampleRate),b=ac.createBuffer(1,w.length,ac.sampleRate);b.copyToChannel(w,0);return b}),s=ac.createBufferSource(),g=ac.createGain();
+ s.buffer=b[Math.random()*3|0];s.playbackRate.value=rnd(.9,1.12);g.gain.value=v*rnd(.85,1);s.connect(g).connect(out);s.start()}
 function noise(v=.12,d=.08,hp=800){if(!ac)return;const b=ac.createBuffer(1,ac.sampleRate*d,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(1-i/a.length)**2;
  const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();f.type='highpass';f.frequency.value=hp;g.gain.value=v;s.buffer=b;s.connect(f).connect(g).connect(out);s.start()}
 let coinSnd=0;
@@ -328,11 +347,29 @@ function keyAim(){let x=0,z=0;for(const k of keys){x+=KM[k][0];z+=KM[k][1]}aim(x
 addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;if(KM[k]){begin();keys.add(k);keyAim();e.preventDefault()}});
 addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;if(keys.delete(k))keyAim()});
 
+/* The first game explains itself, one thing at a time: drag to move (nothing else moves until then), pick up coins, take them to the pad. Over for good once a tower stands */
+const KNOWN='adslop-castle-known',knows=()=>{try{return!!localStorage.getItem(KNOWN)}catch{return false}};
+const trail=[0,1,2].map(()=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([-.34,0,-.2,0,0,.36,.34,0,-.2],3));const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0xffd02b,transparent:true,depthTest:false,side:THREE.DoubleSide}));m.renderOrder=3;m.visible=false;scene.add(m);return m});
+let doneT=0,said='';
+function say(t){if(said===t)return;said=t;$('tip').firstElementChild.textContent=t||tr('tip');$('tip').style.opacity=t?1:0}
+// returns where to go, for the arrow over it
+function guide(dt){const g=game,p=g.p,on=g.first&&playing&&!DEMO&&g.state==='play';let to=null;
+ if(on&&!g.towers.length){const q=g.pads[0],need=q.cost-q.paid;doneT=3.5;
+  if(!g.moved)say(tr('tip'));
+  else if(g.coins>=need){say(tr('gPad'));to=q}
+  else{say(tr('gCoin',{n:q.paid+g.coins,m:q.cost}));let bd=1e9;for(const c of g.drops){const d=Math.hypot(c.x-p.x,c.z-p.z);if(c.t>.45&&d<bd){bd=d;to=c}}}}
+ else if(on&&doneT>0){doneT-=dt;say(doneT>0?tr('gMore'):'')}
+ else if(said&&g.first)say('');
+ $('hand').classList.toggle('on',on&&!g.moved);
+ const dx=to?to.x-p.x:0,dz=to?to.z-p.z:0,d=Math.hypot(dx,dz);
+ trail.forEach((m,i)=>{const k=(clock*1.3+i/3)%1,at=.7+k*Math.min(2.4,d-1);m.visible=d>1.5;if(!m.visible)return;m.position.set(p.x+dx/d*at,.08,p.z+dz/d*at);m.rotation.y=Math.atan2(dx,dz);m.material.opacity=Math.sin(k*Math.PI)});
+ return to}
+
 /* Start or restart */
 let shake=0,shownCoins=-1,ended=false;
 function build(){for(const v of foeV.values())foePut(v);foeV.clear();for(const v of towerV.values())scene.remove(v.g);towerV.clear();for(const v of padV.values())scene.remove(v.m);padV.clear();
  for(const b of boltV)scene.remove(b.m);boltV.length=0;coinFx.clear();flying.length=0;for(const t of town)t.visible=false;
- game=new Castle();townT=0;pullT=0;for(const q of game.pads)if(q.vis)padMesh(q);$('end').style.display='none';$('win').classList.remove('on');hpShow();ended=false;camAt.set(game.p.x,0,game.p.z)}
+ game=new Castle(!DEMO&&!knows());said='';$('tip').firstElementChild.textContent=tr('tip');townT=0;pullT=0;for(const q of game.pads)if(q.vis)padMesh(q);$('end').style.display='none';$('win').classList.remove('on');hpShow();ended=false;camAt.set(game.p.x,0,game.p.z)}
 $('endB').onclick=()=>build();
 // for the home page's feed (frame.js): start over, played by itself or by the player
 function feed(self){DEMO=self;if(!self){unlock();started=false;$('tip').style.opacity=1;$('tip').classList.remove('wait')}build();playing=true}
@@ -355,15 +392,15 @@ const advance=(()=>{const S=1/120;let left=0;return(g,dt)=>{left=left*.98+dt;con
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;const g=game,p=g.p;if(playing){if(DEMO)BOT(g);advance(g,dt)}
  for(const e of g.ev){
   if(e.k==='shot'){const m=new THREE.Mesh(boltGeo,mats.bolt);scene.add(m);boltV.push({m,f:e.f,x:e.x,z:e.z,y:e.who==='hero'?1:2.5,sp:e.who==='hero'?24:20});
-   if(e.who==='hero'){heroV.kick=1;sfx(rnd(330,380),.07,'triangle',.05,.5);noise(.05,.05,1800)}else{const v=towerV.get(g.towers.find(w=>w.x===e.x&&w.z===e.z)?.id);if(v)v.kick=1;sfx(rnd(200,240),.09,'triangle',.04,.5)}}
-  if(e.k==='hit'){const v=foeV.get(e.f.id);if(v)v.flash=.09;burst(e.f.x,.8,e.f.z,3,mats.spark,2.5,.1,.3,2);noise(.05,.04,2500)}
-  if(e.k==='die'){const v=foeV.get(e.f.id);if(v)v.die=.35;burst(e.f.x,.6,e.f.z,e.f.k==='o'?18:8,mats.dust,2.5,.22,.6,2.5);noise(e.f.k==='o'?.2:.09,.12,500);if(e.f.k==='o'){shake=.25;sfx(120,.25,'sine',.1,.5)}}
+   if(e.who==='hero'){heroV.kick=1;sfx(rnd(330,380),.07,'triangle',.05,.5);}else{const v=towerV.get(g.towers.find(w=>w.x===e.x&&w.z===e.z)?.id);if(v)v.kick=1;sfx(rnd(200,240),.09,'triangle',.04,.5)}}
+  if(e.k==='hit'){const v=foeV.get(e.f.id);if(v)v.flash=.09;burst(e.f.x,.8,e.f.z,3,mats.spark,2.5,.1,.3,2);blow('hit',.11,.06)}
+  if(e.k==='die'){const v=foeV.get(e.f.id);if(v)v.die=.35;burst(e.f.x,.6,e.f.z,e.f.k==='o'?18:8,mats.dust,2.5,.22,.6,2.5);if(e.f.k==='o'){shake=.25;blow('big',.42,0)}else blow('die',.24,.045)}
   if(e.k==='drop')coinFx.set(e.d.id,{fx:e.fx,fz:e.fz,t:0});
   if(e.k==='coin'){if(coinSnd<=0){sfx(rnd(1300,1500),.05,'sine',.03,1.2);coinSnd=.03}}
   if(e.k==='pay'){const v=padV.get(e.q.id);v.pulse=1;for(let i=0;i<Math.min(3,e.n);i++)flying.push({from:V(p.x+rnd(-.3,.3),1.4,p.z+rnd(-.3,.3)),to:V(e.q.x,.1,e.q.z),t:-i*.04});if(coinSnd<=0){sfx(rnd(900,1100),.03,'square',.015);coinSnd=.04}}
   if(e.k==='pad'){const v=padMesh(e.q);v.pulse=3;burst(e.q.x,.3,e.q.z,16,mats.spark,3,.16,.6,3);sfx(780,.12,'triangle',.07,1.4)}
   if(e.k==='build'||e.k==='town'||e.k==='up'){const v=padV.get(e.q.id);scene.remove(v.m);padV.delete(e.q.id)}
-  if(e.k==='build'){towerMesh(g.towers[g.towers.length-1]);burst(e.q.x,.3,e.q.z,26,mats.dust,3.5,.25,.8,4);shake=.3;
+  if(e.k==='build'){if(!DEMO)try{localStorage.setItem(KNOWN,1)}catch{}towerMesh(g.towers[g.towers.length-1]);burst(e.q.x,.3,e.q.z,26,mats.dust,3.5,.25,.8,4);shake=.3;
    noise(.25,.2,200);sfx(150,.3,'sine',.12,.5);setTimeout(()=>sfx(660,.12,'triangle',.07,1.5),120)}
   if(e.k==='harm'){shake=.2;hpShow();const h=$('hp');h.classList.remove('hit');void h.offsetWidth;h.classList.add('hit');$('flash').style.transition='none';$('flash').style.opacity=1;requestAnimationFrame(()=>{$('flash').style.transition='';$('flash').style.opacity=0});noise(.15,.15,300);burst(0,1,-6.6,8,mats.rock,2,.2,.6,3)}
   if(e.k==='town'){townT=.01;shake=.3;noise(.25,.2,200);sfx(520,.2,'triangle',.08,1.5)}
@@ -403,7 +440,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;co
   if(h.visible&&h.scale.x<1)h.scale.setScalar(Math.min(1,h.scale.x+dt*3))})}
  stepPts(dt);
  // guide arrow to the next pad you can afford
- const pad=g.pads.filter(q=>!q.done&&g.coins>=q.cost-q.paid).sort((a,b)=>a.cost-b.cost)[0];arrowG.visible=!!pad&&g.state==='play';if(pad)arrowG.position.set(pad.x,1.6+Math.abs(Math.sin(clock*4))*.4,pad.z);
+ const pad=guide(dt)||g.pads.filter(q=>!q.done&&g.coins>=q.cost-q.paid).sort((a,b)=>a.cost-b.cost)[0];arrowG.visible=!!pad&&g.state==='play';if(pad)arrowG.position.set(pad.x,1.6+Math.abs(Math.sin(clock*4))*.4,pad.z);
  // camera follows the archer from above, like the ad
  // once the town grows the camera pulls back to show all of it at dusk, like the ad's last shot
  if(pullT>0)pullT+=dt;const tk=Math.min(1,pullT/2.5),tx=pullT>0?-3:Math.max(-8,Math.min(2.5,p.x)),tz=pullT>0?-2.5:Math.max(-6,Math.min(3.5,p.z));

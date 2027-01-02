@@ -533,7 +533,7 @@ function build(l){level=l;B1.slab.count=B1.posts.count=B99.slab.count=B99.posts.
 $('endB').onclick=()=>build(game.state==='win'?(level+1)%LEVELS.length:level);
 $('endR').onclick=()=>build(level);
 // for the home page's feed (frame.js): start over, played by itself or by the player
-function feed(self){DEMO=self;playing=!self;if(!self){unlock();started=false;$('tip').style.opacity=1;$('tip').style.display=''}build(0)}
+function feed(self,l=0){DEMO=self;playing=!self;if(!self){unlock();started=false;$('tip').style.opacity=1;$('tip').style.display=''}build(l)}
 // start this round over, without the opening (again.js)
 function replay(){build(level)}
 function finish(win){if(ended)return;ended=true;const e=$('end');e.classList.toggle('lose',!win);e.classList.toggle('win',win);$('endH').textContent=tr(win?'win':'lose');

@@ -155,6 +155,56 @@
     }
   },
   {
+    "id": "adslop-hole",
+    "src": "apps/adslop/hole.html?feed=1",
+    "web": true,
+    "below": true,
+    "color": "#a9cf8f",
+    "ink": "#1f1a14",
+    "title": {
+      "en": "Swallow the city",
+      "ko": "구멍으로 도시 삼키기",
+      "ja": "穴で街をまるのみ",
+      "zh-Hans": "黑洞吞城",
+      "zh-Hant": "黑洞吞城",
+      "es": "Trágate la ciudad",
+      "pt": "Engula a cidade",
+      "fr": "Avale la ville",
+      "de": "Verschluck die Stadt",
+      "it": "Ingoia la città",
+      "hi": "शहर निगल जाओ",
+      "vi": "Hố nuốt thành phố",
+      "th": "หลุมกลืนเมือง",
+      "id": "Lubang penelan kota",
+      "ar": "ابتلع المدينة"
+    }
+  },
+  {
+    "id": "adslop-wheat",
+    "src": "apps/adslop/shooter.html?feed=1&m=cannon.14",
+    "web": true,
+    "below": true,
+    "color": "#efd28a",
+    "ink": "#1f1a14",
+    "title": {
+      "en": "Wheat plaza",
+      "ko": "밀밭 광장",
+      "ja": "麦畑の広場",
+      "zh-Hans": "麦田广场",
+      "zh-Hant": "麥田廣場",
+      "es": "Plaza del trigo",
+      "pt": "Praça do trigo",
+      "fr": "La place aux blés",
+      "de": "Weizenplatz",
+      "it": "Piazza del grano",
+      "hi": "गेहूँ का चौक",
+      "vi": "Quảng trường lúa mì",
+      "th": "ลานทุ่งข้าวสาลี",
+      "id": "Alun-alun gandum",
+      "ar": "ساحة القمح"
+    }
+  },
+  {
     "id": "adslop-castle",
     "src": "apps/adslop/castle.html?feed=1",
     "web": true,

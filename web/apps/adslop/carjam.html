@@ -322,7 +322,7 @@ function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth||1;H=innerHei
 addEventListener('resize',resize);
 function start(l){level=l;game=new Lot(l);parts=[];puffs.length=0;idle=0;wait=0;shuf=0;seenQi=0;endShown=false;$('end').style.display='none';firstHint=true;buildCars();crowd();ren.shadowMap.needsUpdate=true}
 // for the home page's feed (frame.js): start over, played by itself or by the player
-function feed(self){DEMO=self;demoT=1.2;if(self){start(0);intro=0}else{unlock();if(intro<0)start(0)}}
+function feed(self,l=0){DEMO=self;demoT=1.2;if(self){start(0);intro=0}else{unlock();if(l){level=l;replay()}else if(intro<0)start(0)}}
 // start this round over, without the opening (again.js)
 function replay(){intro=-1;start(level)}
 

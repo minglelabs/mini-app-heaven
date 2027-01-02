@@ -436,7 +436,7 @@ addEventListener('visibilitychange',()=>{if(!document.hidden&&ac)ac.resume().cat
 $('start').addEventListener('click',()=>{unlock();$('start').style.display='none';if(intro)intro.t=0;else playing=true;sfx(660,.08,'triangle',.06,1.5)});
 $('endB').addEventListener('click',()=>{unlock();start(game.state==='win'?(level+1)%LV.length:level)});
 // for the home page's feed (frame.js): start over, played by itself with the close-up first, or by the player. A close-up that is running goes on
-function feed(self){DEMO=self;if(!self)unlock();if(self||!intro){start(0);playing=!self}if(self){intro={t:0,hit:false,pic:null};intro.pic=closeUp()}}
+function feed(self,l=0){DEMO=self;if(!self)unlock();if(l){level=l;return replay()}if(self||!intro){start(0);playing=!self}if(self){intro={t:0,hit:false,pic:null};intro.pic=closeUp()}}
 // start this round over, without the opening (again.js)
 function replay(){if(intro){intro=null;playing=true}start(level)}
 // drag anywhere: the cup follows the finger's movement, a little faster than the finger. Arrow keys or A/D on a computer.

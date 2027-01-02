@@ -38,7 +38,7 @@ The Android upload key lives outside this repo. Store images are in `app/store/`
 
 ## Games from AdSlop
 
-28 floors come from [AdSlop](https://github.com/minglelabs/adslop) (14 game pages, some with several maps). They live in `web/apps/adslop` and are generated, so change them in AdSlop or in `scripts/adslop` and import again:
+30 floors come from [AdSlop](https://github.com/minglelabs/adslop) (15 game pages, some with several maps). They live in `web/apps/adslop` and are generated, so change them in AdSlop or in `scripts/adslop` and import again:
 
 ```sh
 node scripts/adslop/import.mjs <adslop>/site <three@0.128>/build/three.min.js

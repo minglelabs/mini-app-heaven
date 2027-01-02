@@ -81,8 +81,8 @@ const HEAP=[[2,12],[2,12],[0,12],[0,12],[2,9],[2,9],[3,8]];
 function open2(x,z){const c=Math.floor((x+86)/CX),r=HEAP[Math.floor((z-14)/CZ)];return!r||c<r[0]||c>=r[1]}
 // again: how the blocks of the coil are laid when it comes round again; most layouts of it cannot be won in time, these are about as hard as the first
 const LV=[
- {C:30,R:35,x0:-210,z0:-345,L:55,trk:59.5,p0:34,N:400,slots:2,v:3.8,rage:.6,reach:57,two:.42,loose:.05,open:open1,seed:7,again:[22,30,39]},
- {C:12,R:7,x0:-86,z0:14,L:31,trk:35.5,p0:2,N:720,slots:4,v:5.4,rage:2.8,reach:1e9,two:.5,loose:0,open:open2,seed:21}];
+ {C:30,R:35,x0:-210,z0:-345,L:55,trk:59.5,p0:34,N:400,slots:2,v:3.8,rage:.35,reach:57,two:.42,loose:.05,open:open1,seed:7,again:[22,30,39]},
+ {C:12,R:7,x0:-86,z0:14,L:31,trk:35.5,p0:2,N:720,slots:4,v:5.4,rage:2.3,reach:1e9,two:.5,loose:0,open:open2,seed:21}];
 
 class Wool{
  constructor(l=0,L=LV[Math.min(l,LV.length-1)],round=0){this.L=L;const A=L.again,R=this.R=rng(L.seed+(!round?0:A?A[(round-1)%A.length]:round*131));
@@ -196,7 +196,7 @@ const TRAY={hill:'Yu373,919S Ou426,920S Rr524,920S Bl262,921M Gl186,922L Gr592,9
    it; rope = the first runs from the head as in the ad, then runs of run[0] to run[1] rings; from, rush = where the head is at the start and how it runs in; stop = where it stands when
    it burns the cat; mix = the tray is shuffled that often; hold = how freely it crawls while spools pull; rage = how much faster it is with its last ring than with its first; burn = the seconds of fire the cat can take; hide = the rope is grey and out of reach behind this place */
 const MORE=[
- {key:'hill',...view(738.5,38),road:HILL,W:17.4,d:15.5,R:18,N:284,v:4.8,pads:[[55.5,431],[113.5,431],[250,431],[308.5,431]],rope:'T1M7P1G5O2M3O1Y4P3G5R3B4T2Y3R5',run:[1,6],mix:5,hold:.85,rage:3.8,burn:2.6,warn:10,seed:20},
+ {key:'hill',...view(738.5,38),road:HILL,W:17.4,d:15.5,R:18,N:284,v:4.8,pads:[[55.5,431],[113.5,431],[250,431],[308.5,431]],rope:'T1M7P1G5O2M3O1Y4P3G5R3B4T2Y3R5',run:[1,6],mix:5,hold:.85,rage:2.6,burn:2.6,warn:10,seed:20},
  {key:'sea',...SEAV,road:SEA,W:21.2,d:18.8,R:22,N:164,v:3.2,pads:[[39.5,330],[115,330],[245,330],[321.5,330],[39.5,355],[115,355],[245,355],[321.5,355]],rope:'R17G21T10P10Y13M12O14',run:[7,14],mix:0,hold:.8,rage:5,burn:6.5,warn:3.6,seed:1},
  {key:'sand',...SANDV,road:SAND,W:25.4,d:18,R:21.5,N:110,v:7.4,pads:[[50,387],[138,387],[225.5,387],[313.5,387]],rope:'B2Y3T4Y5B1P2R4T3Y5T6G2T5',run:[1,5],mix:0,hold:.6,rage:2,burn:3,warn:11,seed:4}];
 for(const L of MORE){const at=(x,y,a,b)=>-along(L.road,...L.ground(x,y),a,b)/L.d;L.slots=L.pads.length;L.trk=0;L.reach=1e9;
@@ -838,7 +838,7 @@ addEventListener('visibilitychange',()=>{if(!document.hidden&&ac)ac.resume().cat
 $('start').addEventListener('click',()=>{unlock();$('start').style.display='none';playing=true;sfx(660,.08,'triangle',.06,1.5)});
 $('endB').addEventListener('click',()=>start(game.state==='win'?level+1:level));
 // for the home page's feed (frame.js): start over, played by itself or by the player
-function feed(self){DEMO=self;demoT=0;if(!self)unlock();start(0);playing=true}
+function feed(self,l=0){DEMO=self;demoT=0;if(!self)unlock();start(l);playing=true}
 // start this round over, without the opening (again.js)
 function replay(){start(level)}
 cv.addEventListener('pointerdown',e=>{if(!playing||game.state!=='play')return;const x=(e.clientX-LX-OX)/S,y=(e.clientY-OY)/S,id=game.blockAt(...(game.l>1?game.L.ground(x,y,game.L.W*.82):ground(x,y,BH*.7)));if(id>=0){game.tap(id);idle=0;hintId=-1;tapped++}});
