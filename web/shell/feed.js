@@ -309,6 +309,14 @@ export class Feed {
     this.place()
   }
 
+  /** 새 목록으로 갈아 끼운다. 이미 떠 있는 층까지는 그대로 두어 놀던 것이 끊기지 않는다. */
+  refresh(list) {
+    const top = Math.max(...this.floors.keys()) + 1
+    if (top > this.apps.length) return // 한 바퀴를 넘게 돌았으면 다음에 켤 때 바뀐다
+    const kept = this.apps.slice(0, top)
+    this.apps = [...kept, ...list.filter((app) => !kept.some((k) => k.id === app.id))]
+  }
+
   /** 새 미니앱을 바로 다음 층에 끼워 넣고 그 층으로 올라간다. */
   insertNext(app) {
     const at = (this.current % this.apps.length) + 1

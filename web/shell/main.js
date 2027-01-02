@@ -1,4 +1,4 @@
-import { bar } from './native.js'
+import { bar, native, WEB } from './native.js'
 import { Feed } from './feed.js'
 import { icon } from './icons.js'
 import { myApps } from './store.js'
@@ -15,7 +15,8 @@ const [builtin, mine] = await Promise.all([
   fetch('apps/index.json').then((r) => r.json()),
   myApps().catch(() => []),
 ])
-const apps = [builtin[0], ...mine.reverse(), ...builtin.slice(1)]
+const mix = (list, mine) => [list[0], ...mine, ...list.slice(1)]
+const apps = mix(builtin, mine.reverse())
 
 let shown = -1
 let shownApp
@@ -58,3 +59,20 @@ picker.onchange = () => {
 }
 words()
 window.heavenFeed = feed
+
+// ── 폰 앱에서 새 미니앱 받기 ─────────────────────────────────────
+// 앱 안에 든 것으로 바로 시작하고, 그동안 웹의 목록을 받는다. 앱 안의 것과 지문(v)이 다른 미니앱만 웹에서 연다.
+const swap = (list) => feed.refresh(mix(list, feed.apps.filter((a) => a.mine)))
+const renew = async () => {
+  const list = await fetch(`${WEB}apps/index.json`, { signal: AbortSignal.timeout(10_000) }).then((r) => r.ok && r.json()).catch(() => null)
+  if (!Array.isArray(list) || !list.length) return
+  swap(list.map((app) => {
+    const src = app.src ?? `apps/${app.id}/`
+    return builtin.some((b) => b.id === app.id && b.v === app.v) ? app : { ...app, src: WEB + src }
+  }))
+}
+if (native) {
+  renew()
+  addEventListener('online', renew)
+  addEventListener('offline', () => swap(builtin))
+}

@@ -14,6 +14,9 @@ export const STORE = host ? 'https://apps.apple.com/app/id6854257884'
   : android ? 'https://play.google.com/store/apps/details?id=com.minglelabs.miniappheaven'
   : null
 
+/** 폰 앱이 새 미니앱을 받아 오는 곳. */
+export const WEB = 'https://heaven.minglelabs.app/'
+
 let now = ['#ffcf9f', '#3b1407']
 /** 폰 위쪽 상태 표시줄을 지금 화면의 색에 맞춘다. 앞서 쓰던 색을 돌려준다. */
 export const bar = (color, ink) => {

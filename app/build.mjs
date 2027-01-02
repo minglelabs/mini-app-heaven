@@ -1,10 +1,12 @@
 // 웹 전체를 app/www 에 모으고 언어별 앱 이름을 만든다: node app/build.mjs
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { stamp } from '../scripts/versions.mjs'
 
 const here = import.meta.dirname
 rmSync(join(here, 'www'), { recursive: true, force: true })
 cpSync(join(here, '../web'), join(here, 'www'), { recursive: true, filter: (f) => !/\.DS_Store$/.test(f) })
+stamp(join(here, 'www'))
 
 // 앱 이름은 web/shell/i18n.js 의 brand 를 그대로 쓴다. [아이폰, 안드로이드] 폴더 이름
 const names = { ko: ['ko', 'ko'], ja: ['ja', 'ja'], 'zh-Hans': ['zh-Hans', 'zh'], 'zh-Hant': ['zh-Hant', 'zh-rTW'] }
