@@ -68,7 +68,7 @@ const renew = async () => {
   if (!Array.isArray(list) || !list.length) return
   swap(list.map((app) => {
     const src = app.src ?? `apps/${app.id}/`
-    return builtin.some((b) => b.id === app.id && b.v === app.v) ? app : { ...app, src: WEB + src }
+    return builtin.some((b) => b.id === app.id && b.v === app.v) ? app : { ...app, src: `${WEB}v/${app.v}/${src}` }
   }))
 }
 if (native) {

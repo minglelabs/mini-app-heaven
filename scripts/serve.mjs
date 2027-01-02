@@ -16,6 +16,8 @@ const types = {
   '.webp': 'image/webp', '.jpg': 'image/jpeg', '.mp4': 'video/mp4',
   '.txt': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json',
 }
+// /v/<지문>/… 은 그 지문의 미니앱 파일이다. 내용이 바뀌면 주소도 바뀌므로 Cloudflare 와 폰이 오래 간직해도 된다
+const known = new Set(JSON.parse(await readFile(join(root, 'apps/index.json'), 'utf8')).map((app) => app.v).filter(Boolean))
 const small = new Map() // 줄인 글 파일
 const shrink = async (file, tag) => {
   if (small.get(file)?.tag !== tag) small.set(file, { tag, body: await promisify(gzip)(await readFile(file)) })
@@ -26,7 +28,8 @@ createServer(async (req, res) => {
   const no = (code, text) => res.writeHead(code, { 'content-type': 'text/plain; charset=utf-8', 'access-control-allow-origin': '*' }).end(text)
   try {
     if (!['GET', 'HEAD'].includes(req.method)) return no(405, 'Method not allowed')
-    let file = join(root, normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)))
+    const [, v, rest] = /^\/v\/(\w+)(\/.*)$/.exec(new URL(req.url, 'http://x').pathname) ?? []
+    let file = join(root, normalize(decodeURIComponent(rest ?? new URL(req.url, 'http://x').pathname)))
     if (file !== root && !file.startsWith(root + sep)) return no(403, 'Forbidden')
     let s = await stat(file)
     if (s.isDirectory()) s = await stat((file = join(file, 'index.html')))
@@ -41,7 +44,7 @@ createServer(async (req, res) => {
       etag: tag,
       vary: 'accept-encoding',
       // no-transform: 중간의 Cloudflare 가 페이지에 자기 통계 스크립트를 끼워 넣지 못하게 한다
-      'cache-control': text ? 'no-cache, no-transform' : 'public, max-age=3600',
+      'cache-control': known.has(v) ? 'public, max-age=31536000, immutable, no-transform' : text ? 'no-cache, no-transform' : 'public, max-age=3600',
     }
     if (req.headers['if-none-match']?.replace(/W\//g, '').includes(tag)) return res.writeHead(304, head).end()
     if (text && /\bgzip\b/.test(req.headers['accept-encoding'] ?? '')) {
