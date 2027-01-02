@@ -66,6 +66,7 @@ import WebKit
   }
 
   func run() async {
+    await MainActor.run { UIApplication.shared.isIdleTimerDisabled = true }
     if CommandLine.arguments.contains("--shots") { return await shots() }
     if CommandLine.arguments.contains("--solo") { return await solo() }
     try? FileManager.default.removeItem(at: folder)
@@ -74,10 +75,13 @@ import WebKit
     var log = ""
     while await js("document.querySelector('.floor.ready') ? 1 : 0") != "1", Date().timeIntervalSince(start) < 20 { await wait(0.05) }
     log += "first floor ready after \(Int(Date().timeIntervalSince(start) * 1000)) ms\n"
-    for i in 1...36 {
+    let floors = CommandLine.arguments.last.flatMap { Int($0) } ?? 36 // --selftest 9 이면 9층까지만
+    for i in 1...floors {
       await wait(4.2)
       shot("floor\(i)")
-      log += "\(i) " + (await js("heavenFeed.appAt(heavenFeed.current).id + ' ready=' + heavenFeed.floors.get(heavenFeed.current).ready")) + "\n"
+      log += "\(i) " + (await js("heavenFeed.appAt(heavenFeed.current).id + ' ' + (heavenFeed.appAt(heavenFeed.current).src ?? '') + ' ready=' + heavenFeed.floors.get(heavenFeed.current).ready")) + "\n"
+      log += "  \(Int(Date().timeIntervalSince(start)))s 앱 상태 \(await MainActor.run { UIApplication.shared.applicationState.rawValue }) 회색 \(UIAccessibility.isGrayscaleEnabled) 절전 \(ProcessInfo.processInfo.isLowPowerModeEnabled)\n"
+      try? log.write(to: folder.appendingPathComponent("log.txt"), atomically: true, encoding: .utf8)
       _ = await js("heavenFeed.settle(heavenFeed.current + 1); 1")
     }
     // 올리기 → 피드 → 지우기
