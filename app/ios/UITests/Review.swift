@@ -38,6 +38,18 @@ final class Review: XCTestCase {
     let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot()); a.lifetime = .keepAlways; a.name = "reopened"; add(a)
   }
 
+  /// 모든 층을 손가락으로 한 번씩 놀아 보고 층마다 두 장씩 남긴다
+  func testAll() {
+    start()
+    for n in 1...36 {
+      if n > 1 { up() }
+      let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot(), quality: .low); a.lifetime = .keepAlways; a.name = String(format: "f%02d-1", n); add(a)
+      at(0.4, 0.5).tap(); drag((0.35, 0.6), (0.65, 0.55)); usleep(700_000)
+      let b = XCTAttachment(screenshot: XCUIScreen.main.screenshot(), quality: .low); b.lifetime = .keepAlways; b.name = String(format: "f%02d-2", n); add(b)
+    }
+    XCTAssertTrue(app.staticTexts["Floor 36"].exists)
+  }
+
   /// 심사용 녹화. 결과는 xcresult 안의 화면 녹화로 남는다
   func testReview() {
     XCUIDevice.shared.press(.home); sleep(2)

@@ -4,10 +4,7 @@ import { join } from 'node:path'
 
 const here = import.meta.dirname
 rmSync(join(here, 'www'), { recursive: true, force: true })
-cpSync(join(here, '../web'), join(here, 'www'), { recursive: true, filter: (f) => !/\.DS_Store$|\/apps\/adslop$/.test(f) })
-// 목록에 web 이라고 적힌 미니앱(AdSlop 게임)은 웹 피드에만 나오고 스토어 앱에는 담지 않는다
-const list = JSON.parse(readFileSync(join(here, 'www/apps/index.json'), 'utf8')).filter((a) => !a.web)
-writeFileSync(join(here, 'www/apps/index.json'), JSON.stringify(list))
+cpSync(join(here, '../web'), join(here, 'www'), { recursive: true, filter: (f) => !/\.DS_Store$/.test(f) })
 
 // 앱 이름은 web/shell/i18n.js 의 brand 를 그대로 쓴다. [아이폰, 안드로이드] 폴더 이름
 const names = { ko: ['ko', 'ko'], ja: ['ja', 'ja'], 'zh-Hans': ['zh-Hans', 'zh'], 'zh-Hant': ['zh-Hant', 'zh-rTW'] }

@@ -58,7 +58,7 @@ const swap = (html, from, to, name) => {
 rmSync(out, { recursive: true, force: true })
 mkdirSync(out, { recursive: true })
 for (const d of ['bridge', 'cannon', 'cart', 'gear', 'hole', 'king', 'wool']) {
-  cpSync(join(site, 'assets', d), join(out, 'assets', d), { recursive: true, filter: (f) => !/\/(pick_[^/]*|\.DS_Store)$/.test(f) })
+  cpSync(join(site, 'assets', d), join(out, 'assets', d), { recursive: true, filter: (f) => !/\/(pick_[^/]*|[^/]*\.mp4|\.DS_Store)$/.test(f) })
 }
 cpSync(three, join(out, 'three.r128.min.js'))
 cpSync(join(here, 'bridge.js'), join(out, 'bridge.js'))
@@ -80,6 +80,9 @@ for (const game of new Set(FLOORS.map((f) => f[1]))) {
   html = `${html.slice(0, end)};Object.assign(I18N,${JSON.stringify(extra)})${html.slice(end)}`
   html = swap(html, "new URLSearchParams(location.search).get('lang')", 'heaven.lang', name)
   html = swap(html, 'parent.postMessage({adslop:', 'adslopSays({adslop:', name)
+  // 여는 영상은 쓰지 않는다. 넘기자마자 손이 움직여야 한다
+  if (game === 'king') html = swap(html, 'const FILM=ART.film,', 'const FILM=null,', name)
+  if (game === 'shooter') html = swap(html, 'if(skip)dropFilm();else rollFilm();', 'dropFilm();', name)
   html = html.replaceAll('/assets/', 'assets/').replace(/url\(assets\/cannon\/pick_[^)]*\)/g, 'none')
   html = html.replace(/<script[^>]*cdnjs[^>]*three\.min\.js[^>]*>/, '<script src="three.r128.min.js">')
   html = html.replace(/<video /g, '<video crossorigin="anonymous" ')
@@ -99,7 +102,7 @@ const list = JSON.parse(readFileSync(join(apps, 'index.json'), 'utf8')).filter((
 for (const [id, game, map, color] of FLOORS) {
   const en = all.en[`${id}Name`]
   list.push({
-    id: `adslop-${id}`, src: `apps/adslop/${game}.html?feed=1${map && `&m=${map}`}`, web: true, below: true, color, ink: '#1f1a14',
+    id: `adslop-${id}`, src: `apps/adslop/${game}.html?feed=1${map && `&m=${map}`}`, below: true, color, ink: '#1f1a14',
     title: Object.fromEntries(LANGS.map((l) => [l, MORE.includes(l) ? translate(en, MORE.indexOf(l), id) : all[l][`${id}Name`]])),
   })
 }

@@ -93,7 +93,7 @@ final class Files: NSObject, WKURLSchemeHandler {
   private let work = DispatchQueue(label: "files", qos: .userInitiated, attributes: .concurrent)
   private var open = Set<ObjectIdentifier>() // 메인 스레드에서만 만진다. 멈춘 요청에는 답하면 안 된다
   private let types = ["html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8", "css": "text/css; charset=utf-8",
-                       "json": "application/json; charset=utf-8", "svg": "image/svg+xml", "png": "image/png", "woff2": "font/woff2"]
+                       "json": "application/json; charset=utf-8", "svg": "image/svg+xml", "png": "image/png", "webp": "image/webp", "woff2": "font/woff2"]
 
   func webView(_ w: WKWebView, stop t: WKURLSchemeTask) { open.remove(ObjectIdentifier(t)) }
 

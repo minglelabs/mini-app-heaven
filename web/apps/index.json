@@ -157,7 +157,6 @@
   {
     "id": "adslop-hole",
     "src": "apps/adslop/hole.html?feed=1",
-    "web": true,
     "below": true,
     "color": "#a9cf8f",
     "ink": "#1f1a14",
@@ -182,7 +181,6 @@
   {
     "id": "adslop-wheat",
     "src": "apps/adslop/shooter.html?feed=1&m=cannon.14",
-    "web": true,
     "below": true,
     "color": "#efd28a",
     "ink": "#1f1a14",
@@ -207,7 +205,6 @@
   {
     "id": "adslop-castle",
     "src": "apps/adslop/castle.html?feed=1",
-    "web": true,
     "below": true,
     "color": "#b9d98a",
     "ink": "#1f1a14",
@@ -232,7 +229,6 @@
   {
     "id": "adslop-ice",
     "src": "apps/adslop/ice.html?feed=1",
-    "web": true,
     "below": true,
     "color": "#bfe6fb",
     "ink": "#1f1a14",
@@ -257,7 +253,6 @@
   {
     "id": "adslop-gorge",
     "src": "apps/adslop/shooter.html?feed=1&m=cannon.4",
-    "web": true,
     "below": true,
     "color": "#e8c79a",
     "ink": "#1f1a14",
@@ -282,7 +277,6 @@
   {
     "id": "adslop-king",
     "src": "apps/adslop/king.html?feed=1",
-    "web": true,
     "below": true,
     "color": "#d9c6a5",
     "ink": "#1f1a14",
@@ -307,7 +301,6 @@
   {
     "id": "adslop-gear",
     "src": "apps/adslop/gear.html?feed=1",
-    "web": true,
     "below": true,
     "color": "#cfe08e",
     "ink": "#1f1a14",
@@ -332,7 +325,6 @@
   {
     "id": "adslop-gold",
     "src": "apps/adslop/shooter.html?feed=1&m=cannon.13",
-    "web": true,
     "below": true,
     "color": "#ffd97a",
     "ink": "#1f1a14",
@@ -357,7 +349,6 @@
   {
     "id": "adslop-pour",
     "src": "apps/adslop/pour.html?feed=1",
-    "web": true,
     "below": true,
     "color": "#e6dccb",
     "ink": "#1f1a14",
@@ -382,7 +373,6 @@
   {
     "id": "adslop-hedge",
     "src": "apps/adslop/shooter.html?feed=1&m=cannon.12",
-    "web": true,
     "below": true,
     "color": "#b7dc9a",
     "ink": "#1f1a14",
@@ -407,7 +397,6 @@
   {
     "id": "adslop-hill",
     "src": "apps/adslop/wool.html?feed=1&m=hill",
-    "web": true,
     "below": true,
     "color": "#c4e3a1",
     "ink": "#1f1a14",
@@ -432,7 +421,6 @@
   {
     "id": "adslop-rift",
     "src": "apps/adslop/shooter.html?feed=1&m=cannon.10",
-    "web": true,
     "below": true,
     "color": "#e3c7b0",
     "ink": "#1f1a14",
@@ -457,7 +445,6 @@
   {
     "id": "adslop-carjam",
     "src": "apps/adslop/carjam.html?feed=1",
-    "web": true,
     "below": true,
     "color": "#cdd3dc",
     "ink": "#1f1a14",
@@ -482,7 +469,6 @@
   {
     "id": "adslop-burg",
     "src": "apps/adslop/shooter.html?feed=1&m=cannon.11",
-    "web": true,
     "below": true,
     "color": "#c6e6f7",
     "ink": "#1f1a14",
@@ -507,7 +493,6 @@
   {
     "id": "adslop-cart",
     "src": "apps/adslop/cart.html?feed=1",
-    "web": true,
     "below": true,
     "color": "#f0c9a0",
     "ink": "#1f1a14",
@@ -532,7 +517,6 @@
   {
     "id": "adslop-pier",
     "src": "apps/adslop/shooter.html?feed=1&m=cannon.9",
-    "web": true,
     "below": true,
     "color": "#c3dcec",
     "ink": "#1f1a14",
@@ -557,7 +541,6 @@
   {
     "id": "adslop-sea",
     "src": "apps/adslop/wool.html?feed=1&m=sea",
-    "web": true,
     "below": true,
     "color": "#a9def0",
     "ink": "#1f1a14",
@@ -582,7 +565,6 @@
   {
     "id": "adslop-watch",
     "src": "apps/adslop/shooter.html?feed=1&m=cannon.7",
-    "web": true,
     "below": true,
     "color": "#e4d3a4",
     "ink": "#1f1a14",
@@ -607,7 +589,6 @@
   {
     "id": "adslop-net",
     "src": "apps/adslop/net.html?feed=1",
-    "web": true,
     "below": true,
     "color": "#bfe2f5",
     "ink": "#1f1a14",
@@ -632,7 +613,6 @@
   {
     "id": "adslop-skull",
     "src": "apps/adslop/shooter.html?feed=1&m=cannon.8",
-    "web": true,
     "below": true,
     "color": "#d8cbb8",
     "ink": "#1f1a14",
@@ -657,7 +637,6 @@
   {
     "id": "adslop-army",
     "src": "apps/adslop/army.html?feed=1",
-    "web": true,
     "below": true,
     "color": "#cfd9e6",
     "ink": "#1f1a14",
@@ -682,7 +661,6 @@
   {
     "id": "adslop-keg",
     "src": "apps/adslop/shooter.html?feed=1&m=cannon.6",
-    "web": true,
     "below": true,
     "color": "#dfc9a6",
     "ink": "#1f1a14",
@@ -707,7 +685,6 @@
   {
     "id": "adslop-wool",
     "src": "apps/adslop/wool.html?feed=1",
-    "web": true,
     "below": true,
     "color": "#f3cfdc",
     "ink": "#1f1a14",
@@ -732,7 +709,6 @@
   {
     "id": "adslop-cliff",
     "src": "apps/adslop/shooter.html?feed=1&m=cannon.2",
-    "web": true,
     "below": true,
     "color": "#e6c4a0",
     "ink": "#1f1a14",
@@ -757,7 +733,6 @@
   {
     "id": "adslop-bridge",
     "src": "apps/adslop/bridge.html?feed=1",
-    "web": true,
     "below": true,
     "color": "#c9d0d8",
     "ink": "#1f1a14",
@@ -782,7 +757,6 @@
   {
     "id": "adslop-fork",
     "src": "apps/adslop/shooter.html?feed=1&m=cannon.5",
-    "web": true,
     "below": true,
     "color": "#cfe0a8",
     "ink": "#1f1a14",
@@ -807,7 +781,6 @@
   {
     "id": "adslop-horde",
     "src": "apps/adslop/horde.html?feed=1",
-    "web": true,
     "below": true,
     "color": "#c2dc9c",
     "ink": "#1f1a14",
@@ -832,7 +805,6 @@
   {
     "id": "adslop-sand",
     "src": "apps/adslop/shooter.html?feed=1&m=cannon",
-    "web": true,
     "below": true,
     "color": "#f2d8a0",
     "ink": "#1f1a14",
@@ -857,7 +829,6 @@
   {
     "id": "adslop-pumpkin",
     "src": "apps/adslop/pumpkin.html?feed=1",
-    "web": true,
     "below": true,
     "color": "#ffc58a",
     "ink": "#1f1a14",
@@ -882,7 +853,6 @@
   {
     "id": "adslop-snow",
     "src": "apps/adslop/shooter.html?feed=1&m=cannon.3",
-    "web": true,
     "below": true,
     "color": "#d5ebf8",
     "ink": "#1f1a14",

@@ -410,7 +410,7 @@ function resize(){dpr=Math.min(devicePixelRatio||1,2);cv.width=ui.width=Math.rou
 function look(x,y,w,h,kx=0,ky=0){sc=Math.min(innerWidth/w,innerHeight/h);ox=innerWidth/2-(x+kx)*sc;oy=Math.max(0,innerHeight-h*sc)*.55-(y-h/2+ky)*sc}
 
 /* the opening is a film: the scenes of tools/art/king/intro.py. Its last picture is the first one of the puzzle */
-const FILM=ART.film,CUES=[[.05,'slide'],[.7,'thud'],[1.15,'clang'],[1.55,'pour'],[2.0,'hiss'],[3.16,'clang'],[3.36,'step'],[3.6,'hop'],[3.95,'slide'],[5.4,'scrape'],[6.3,'hiss'],[7.2,'scrape'],[7.95,'clang'],[8.22,'thud']];let icue=0;
+const FILM=null,CUES=[[.05,'slide'],[.7,'thud'],[1.15,'clang'],[1.55,'pour'],[2.0,'hiss'],[3.16,'clang'],[3.36,'step'],[3.6,'hop'],[3.95,'slide'],[5.4,'scrape'],[6.3,'hiss'],[7.2,'scrape'],[7.95,'clang'],[8.22,'thud']];let icue=0;
 function fitFilm(){if(!FILM||intro<0)return;const f=FILM[filmKind];if(!f)return;look(...PUZZLE());film.style.left=ox+f[0]*sc+'px';film.style.top=oy+f[1]*sc+'px';film.style.width=(f[2]-f[0])*sc+'px';film.style.height=(f[3]-f[1])*sc+'px'}
 // the picture under the start button is the film's first one; the film itself loads while the button waits
 let filmKind='tall';

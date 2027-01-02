@@ -44,7 +44,7 @@ The Android upload key lives outside this repo. Store images are in `app/store/`
 node scripts/adslop/import.mjs <adslop>/site <three@0.128>/build/three.min.js
 ```
 
-They are marked `"web": true` in `web/apps/index.json`: the web feed shows them, `app/build.mjs` leaves them out of the store apps. To check them, run `PORT=4181 node scripts/serve.mjs` and the `app/store/adslop-*.mjs` scripts.
+The store apps carry them too. Their opening films are left out: a floor starts playing at once. To check them, run `PORT=4181 node scripts/serve.mjs` and the `app/store/adslop-*.mjs` scripts.
 
 ## Languages
 

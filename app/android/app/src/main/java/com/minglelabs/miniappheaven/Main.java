@@ -131,6 +131,7 @@ public class Main extends Activity {
       case "json": return "application/json";
       case "svg": return "image/svg+xml";
       case "png": return "image/png";
+      case "webp": return "image/webp";
       case "woff2": return "font/woff2";
       default: return "application/octet-stream";
     }
@@ -141,7 +142,7 @@ public class Main extends Activity {
     // 미니앱은 출처가 없는 틀에서 돌기 때문에 다른 출처에도 파일을 내준다
     Map<String, String> h = Map.of("Access-Control-Allow-Origin", "*", "Cache-Control", "no-store");
     try {
-      return new WebResourceResponse(t, t.startsWith("image/png") || t.startsWith("font/") ? null : "utf-8", 200, "OK", h, getAssets().open("www" + f));
+      return new WebResourceResponse(t, t.matches("image/(png|webp)|font/.*|application/octet-stream") ? null : "utf-8", 200, "OK", h, getAssets().open("www" + f));
     } catch (IOException e) {
       return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", h, new ByteArrayInputStream(new byte[0]));
     }

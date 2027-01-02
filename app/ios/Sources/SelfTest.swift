@@ -74,8 +74,8 @@ import WebKit
     var log = ""
     while await js("document.querySelector('.floor.ready') ? 1 : 0") != "1", Date().timeIntervalSince(start) < 20 { await wait(0.05) }
     log += "first floor ready after \(Int(Date().timeIntervalSince(start) * 1000)) ms\n"
-    for i in 1...6 {
-      await wait(5.2)
+    for i in 1...36 {
+      await wait(4.2)
       shot("floor\(i)")
       log += "\(i) " + (await js("heavenFeed.appAt(heavenFeed.current).id + ' ready=' + heavenFeed.floors.get(heavenFeed.current).ready")) + "\n"
       _ = await js("heavenFeed.settle(heavenFeed.current + 1); 1")

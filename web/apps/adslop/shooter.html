@@ -5600,7 +5600,7 @@ let game,clock=0,camX=0,shake=0,recoil=0,fallK=0,hurt=0,hpWas=0,stepT=0,tickT=0,
 // again after a defeat starts without the film; who takes over from the page that plays by itself sees it from its first picture
 function build(skip){game=new Hedge(Math.random);clock=0;pan=0;zoom=1.3;dip=DIP;away=0;fresh=true;wreck=0;resize(asp);camera.updateProjectionMatrix();camX=.004;shake=recoil=fallK=hurt=0;lostR=lostB=0;
  for(const L of boards)for(const b of L){b.on=0;b.down=0;b.o.visible=true;b.o.rotation.x=0;b.step(0)}
- for(const f of FOES){f.g.visible=false;f.g.position.set(0,0,0);f.g.rotation.set(0,0,0);f.life.set(1)}boss=FOES[0];shade.visible=false;for(const o of[men,fx,greens,planks,scraps])o.clear();if(skip)dropFilm();else rollFilm();built(11)}
+ for(const f of FOES){f.g.visible=false;f.g.position.set(0,0,0);f.g.rotation.set(0,0,0);f.life.set(1)}boss=FOES[0];shade.visible=false;for(const o of[men,fx,greens,planks,scraps])o.clear();dropFilm();built(11)}
 const finish=win=>fortEnd(win,12,win?700:0);
 
 /* ---- what happened in the rules since the last frame ---- */
