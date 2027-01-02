@@ -1,10 +1,12 @@
 # Mini App Heaven Privacy Policy
 
-Last updated: December 31, 2026
+Last updated: January 3, 2027
 
-Mini App Heaven (iOS and Android) does not collect, send, or share any personal data. There is no account, no server, no advertising SDK, and no analytics.
+Mini App Heaven (iOS, Android and heaven.minglelabs.app) does not collect or share any personal data. There is no account, no advertising SDK, and no analytics.
 
 **What stays on your device.** Your likes, play and click counts, saved scores, chosen language, and any HTML mini apps you add are stored only on your device. We cannot see them. Deleting the app deletes them.
+
+**Our server.** From version 1.2 the apps download the list of mini apps, and new or updated mini apps, from heaven.minglelabs.app. As with any website, your IP address reaches the server and Cloudflare, which carries the traffic, so that the files can be sent to you. Our server keeps no record of visits, and the app sends nothing about you or what you play. Without a connection the app uses the mini apps it came with.
 
 **Files.** When you add a mini app, the app reads only the HTML file you choose.
 
@@ -20,11 +22,13 @@ Mini App Heaven (iOS and Android) does not collect, send, or share any personal 
 
 # 미니 앱 천국 개인정보처리방침
 
-최종 수정: 2026년 12월 31일
+최종 수정: 2027년 1월 3일
 
-미니 앱 천국(iOS, Android)은 개인정보를 수집하거나 보내거나 공유하지 않습니다. 계정, 서버, 광고 도구, 통계 도구가 없습니다.
+미니 앱 천국(iOS, Android, heaven.minglelabs.app)은 개인정보를 수집하거나 공유하지 않습니다. 계정, 광고 도구, 통계 도구가 없습니다.
 
 **기기에만 남는 것.** 좋아요, 플레이와 클릭 수, 저장된 점수, 고른 언어, 직접 추가한 HTML 미니앱은 이 기기에만 저장됩니다. 저희는 볼 수 없으며, 앱을 지우면 함께 지워집니다.
+
+**서버.** 1.2 버전부터 앱은 미니앱 목록과 새로 나오거나 바뀐 미니앱을 heaven.minglelabs.app에서 받습니다. 다른 웹사이트와 마찬가지로, 파일을 보내 주기 위해 IP 주소가 서버와 통신을 중계하는 Cloudflare에 전달됩니다. 저희 서버는 방문 기록을 남기지 않으며, 앱은 이용자나 플레이에 관한 정보를 보내지 않습니다. 인터넷이 없으면 앱에 들어 있는 미니앱을 씁니다.
 
 **파일.** 미니앱을 추가할 때 직접 고른 HTML 파일만 읽습니다.
 

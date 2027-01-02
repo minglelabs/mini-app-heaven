@@ -36,6 +36,16 @@ cd app/android && gradle :app:bundleRelease
 
 The Android upload key lives outside this repo. Store images are in `app/store/`.
 
+## The public feed
+
+https://heaven.minglelabs.app runs on our own Windows computer (Docker, container `heaven`, with its own Cloudflare tunnel `heaven-tunnel`). To publish what you committed:
+
+```sh
+scripts/deploy.sh
+```
+
+It rolls back by itself if the new version does not start. The apps (1.2 and later) start with the mini apps they carry, read this feed's list, and open only new or changed mini apps from here, so a new mini app needs no store update. Each mini app's fingerprint (`v`, `scripts/versions.mjs`) tells them which ones changed.
+
 ## Games from AdSlop
 
 30 floors come from [AdSlop](https://github.com/minglelabs/adslop) (15 game pages, some with several maps). They live in `web/apps/adslop` and are generated, so change them in AdSlop or in `scripts/adslop` and import again:
@@ -59,4 +69,4 @@ The app and all six mini apps speak 15 languages: English, 한국어, 简体中�
 
 The first goal was the promo film, and it is done. Every phone screen in it is a recording of the real app in this repo being touched.
 
-What is missing is a server. A mini app you post today is stored only in the browser you posted it from. Putting it in other people's feeds is the next step.
+What is missing is posting for everyone. A mini app you post today is stored only on the device you posted it from. Putting it in other people's feeds is the next step.

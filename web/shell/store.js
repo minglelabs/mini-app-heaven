@@ -1,4 +1,4 @@
-// 아직 서버가 없다. 올린 앱은 IndexedDB 에, 숫자와 좋아요는 localStorage 에, 전부 이 기기에만 남긴다.
+// 올린 앱을 받는 서버는 아직 없다. 올린 앱은 IndexedDB 에, 숫자와 좋아요는 localStorage 에, 전부 이 기기에만 남긴다.
 const read = (k, d) => {
   try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d }
 }
