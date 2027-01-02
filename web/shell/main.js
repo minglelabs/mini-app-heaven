@@ -16,7 +16,9 @@ const [builtin, mine] = await Promise.all([
   myApps().catch(() => []),
 ])
 const mix = (list, mine) => [list[0], ...mine, ...list.slice(1)]
-const apps = mix(builtin, mine.reverse())
+// 공개 서버의 목록에는 지문(v)이 있다. 지문이 든 주소의 파일은 브라우저가 오래 간직해서 다음에는 바로 켜진다
+const from = (base, app) => ({ ...app, src: `${base}v/${app.v}/${app.src ?? `apps/${app.id}/`}` })
+const apps = mix(native ? builtin : builtin.map((app) => (app.v ? from('', app) : app)), mine.reverse())
 
 let shown = -1
 let shownApp
@@ -66,10 +68,7 @@ const swap = (list) => feed.refresh(mix(list, feed.apps.filter((a) => a.mine)))
 const renew = async () => {
   const list = await fetch(`${WEB}apps/index.json`, { signal: AbortSignal.timeout(10_000) }).then((r) => r.ok && r.json()).catch(() => null)
   if (!Array.isArray(list) || !list.length) return
-  swap(list.map((app) => {
-    const src = app.src ?? `apps/${app.id}/`
-    return builtin.some((b) => b.id === app.id && b.v === app.v) ? app : { ...app, src: `${WEB}v/${app.v}/${src}` }
-  }))
+  swap(list.map((app) => (builtin.some((b) => b.id === app.id && b.v === app.v) ? app : from(WEB, app))))
 }
 if (native) {
   renew()

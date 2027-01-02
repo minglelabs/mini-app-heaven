@@ -43,8 +43,9 @@ createServer(async (req, res) => {
       'x-content-type-options': 'nosniff',
       etag: tag,
       vary: 'accept-encoding',
+      // private: Cloudflare 가 마음대로 4시간씩 간직하게 바꾸지 못하게 한다
       // no-transform: 중간의 Cloudflare 가 페이지에 자기 통계 스크립트를 끼워 넣지 못하게 한다
-      'cache-control': known.has(v) ? 'public, max-age=31536000, immutable, no-transform' : text ? 'no-cache, no-transform' : 'public, max-age=3600',
+      'cache-control': known.has(v) ? 'public, max-age=31536000, immutable, no-transform' : text ? 'private, no-cache, no-transform' : 'public, max-age=3600',
     }
     if (req.headers['if-none-match']?.replace(/W\//g, '').includes(tag)) return res.writeHead(304, head).end()
     if (text && /\bgzip\b/.test(req.headers['accept-encoding'] ?? '')) {
